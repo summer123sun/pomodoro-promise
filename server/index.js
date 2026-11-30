@@ -1,0 +1,207 @@
+'use strict';
+
+/**
+ * Pomodoro Promise —— HTTP 服务入口 + 路由分发。
+ * 只用 Node 标准库（node:http / node:fs），零第三方依赖。
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const config = require('./config');
+const store = require('./store');
+const rules = require('./domain/rules');
+const timer = require('./domain/timer');
+const activitiesApi = require('./api/activities');
+const todayApi = require('./api/today');
+const timerApi = require('./api/timer');
+const recordsApi = require('./api/records');
+const settingsApi = require('./api/settings');
+const common = require('./api/_common');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon'
+};
+
+/** 读取状态 -> 惰性日切 -> 惰性结算（任何读请求都会推进计时） */
+function readState() {
+  let state = store.load();
+  if (!state) {
+    state = rules.createInitialState();
+    store.save(state);
+  }
+  let dirty = false;
+  if (rules.ensureCurrentDay(state)) dirty = true;
+  if (timer.settleIfDue(state)) dirty = true;
+  if (dirty) store.save(state);
+  return state;
+}
+
+/** 写操作：读取 -> 执行 -> 落盘（原子写） -> 返回完整新状态 */
+function withState(fn) {
+  const state = readState();
+  let result;
+  try {
+    result = fn(state);
+  } catch (err) {
+    return common.fail(err);
+  }
+  rules.refreshTodayRecord(state);
+  store.save(state);
+  return result;
+}
+
+function sendJson(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body)
+  });
+  res.end(body);
+}
+
+function sendError(res, err) {
+  const payload = common.fail(err);
+  sendJson(res, payload.status || 400, payload);
+}
+
+function readBody(req) {
+  return new Promise(function (resolve, reject) {
+    let raw = '';
+    req.on('data', function (chunk) {
+      raw += chunk;
+      if (raw.length > 1024 * 512) { reject(new Error('请求体过大')); req.destroy(); }
+    });
+    req.on('end', function () {
+      if (!raw.trim()) return resolve({});
+      try { resolve(JSON.parse(raw)); } catch (e) { reject(new Error('请求体不是合法 JSON')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function serveStatic(req, res, pathname) {
+  if (pathname === '/favicon.ico') {
+    // 不提供 favicon 文件，返回 204 以免浏览器控制台出现 404（DoD 1 要求无控制台报错）
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+  let rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  if (rel === 'index.html') rel = 'index.html';
+  else if (rel.indexOf('public/') === 0) rel = rel;
+  else rel = path.join('public', rel);
+  const full = path.resolve(config.rootDir, rel);
+  if (full !== config.rootDir && full.indexOf(config.rootDir + path.sep) !== 0) {
+    sendJson(res, 403, { ok: false, error: '禁止访问' });
+    return;
+  }
+  fs.stat(full, function (err, st) {
+    if (err || !st.isFile()) {
+      sendJson(res, 404, { ok: false, error: '页面不存在' });
+      return;
+    }
+    const type = MIME[path.extname(full).toLowerCase()] || 'application/octet-stream';
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+    fs.createReadStream(full).pipe(res);
+  });
+}
+
+const ROUTES = [
+  { method: 'GET', pattern: /^\/api\/state$/, handler: function (state) { return common.ok(state); } },
+  { method: 'GET', pattern: /^\/api\/settings$/, handler: function (state) { return settingsApi.get(state); } },
+  { method: 'PUT', pattern: /^\/api\/settings$/, handler: function (state, body) { return settingsApi.update(state, body); } },
+  { method: 'GET', pattern: /^\/api\/activities$/, handler: function (state) { return activitiesApi.list(state); } },
+  { method: 'POST', pattern: /^\/api\/activities$/, handler: function (state, body) { return activitiesApi.create(state, body); } },
+  { method: 'PATCH', pattern: /^\/api\/activities\/([^/]+)$/, handler: function (state, body, m) { return activitiesApi.update(state, m[1], body); } },
+  { method: 'DELETE', pattern: /^\/api\/activities\/([^/]+)$/, handler: function (state, body, m) { return activitiesApi.remove(state, m[1]); } },
+  { method: 'POST', pattern: /^\/api\/today\/commit$/, handler: function (state, body) { return todayApi.commit(state, body); } },
+  { method: 'POST', pattern: /^\/api\/today\/pick$/, handler: function (state, body) { return todayApi.pick(state, body); } },
+  { method: 'POST', pattern: /^\/api\/today\/mark$/, handler: function (state, body) { return todayApi.mark(state, body); } },
+  { method: 'POST', pattern: /^\/api\/today\/slot$/, handler: function (state, body) { return todayApi.slot(state, body); } },
+  { method: 'POST', pattern: /^\/api\/today\/finish$/, handler: function (state, body) { return todayApi.finish(state, body); } },
+  { method: 'POST', pattern: /^\/api\/today\/undo-finish$/, handler: function (state, body) { return todayApi.undoFinish(state, body); } },
+  { method: 'POST', pattern: /^\/api\/timer\/start$/, handler: function (state, body) { return timerApi.start(state, body); } },
+  { method: 'POST', pattern: /^\/api\/timer\/pause$/, handler: function (state) { return timerApi.pause(state); } },
+  { method: 'POST', pattern: /^\/api\/timer\/resume$/, handler: function (state) { return timerApi.resume(state); } },
+  { method: 'POST', pattern: /^\/api\/timer\/stop$/, handler: function (state, body) { return timerApi.stop(state, body); } },
+  { method: 'GET', pattern: /^\/api\/timer\/state$/, handler: function (state) { return timerApi.state(state); } },
+  { method: 'POST', pattern: /^\/api\/timer\/ack$/, handler: function (state) { return timerApi.ack(state); } },
+  { method: 'GET', pattern: /^\/api\/records$/, handler: function (state) { return recordsApi.list(state); } },
+  { method: 'POST', pattern: /^\/api\/review$/, handler: function (state, body) { return recordsApi.review(state, body); } },
+  { method: 'GET', pattern: /^\/api\/stats$/, handler: function (state) { return recordsApi.stats(state); } },
+  { method: 'POST', pattern: /^\/api\/import$/, handler: function (state, body) { return settingsApi.importState(state, body); } }
+];
+
+function handleApi(req, res, pathname, body) {
+  let matched = null;
+  let pathExists = false;
+  for (const route of ROUTES) {
+    const m = route.pattern.exec(pathname);
+    if (!m) continue;
+    pathExists = true;
+    if (route.method === req.method) { matched = { route: route, m: m }; break; }
+  }
+  if (!matched) {
+    sendJson(res, pathExists ? 405 : 404, { ok: false, error: pathExists ? '方法不被允许' : '接口不存在' });
+    return;
+  }
+  if (req.method === 'GET') {
+    const state = readState();
+    let result;
+    try { result = matched.route.handler(state, body, matched.m); } catch (err) { sendError(res, err); return; }
+    sendJson(res, 200, result);
+    return;
+  }
+  const result = withState(function (state) { return matched.route.handler(state, body, matched.m); });
+  if (!result || result.ok === false) {
+    sendJson(res, (result && result.status) || 400, result || { ok: false, error: '请求无法处理' });
+    return;
+  }
+  sendJson(res, 200, result);
+}
+
+function createServer() {
+  return http.createServer(function (req, res) {
+    const parsed = new URL(req.url, 'http://localhost');
+    const pathname = decodeURIComponent(parsed.pathname || '/');
+    if (pathname.indexOf('/api/') === 0) {
+      readBody(req).then(function (body) {
+        handleApi(req, res, pathname, body);
+      }).catch(function (err) {
+        sendError(res, err);
+      });
+      return;
+    }
+    serveStatic(req, res, pathname);
+  });
+}
+
+function start() {
+  const server = createServer();
+  server.listen(config.port, config.host, function () {
+    const addr = server.address();
+    const shown = addr.address === '::' || addr.address === '0.0.0.0' ? 'localhost' : addr.address;
+    console.log('Pomodoro Promise 已启动');
+    console.log('  访问地址: http://' + shown + ':' + addr.port + '/');
+    console.log('  监听地址: ' + config.host + '（环境变量 PP_HOST / PP_PORT 可覆盖）');
+    console.log('  数据文件: ' + config.dataFile);
+  });
+  server.on('error', function (err) {
+    if (err.code === 'EADDRINUSE') console.error('端口 ' + config.port + ' 已被占用，请用 PP_PORT 指定其它端口');
+    else console.error(err);
+    process.exit(1);
+  });
+  return server;
+}
+
+if (require.main === module) start();
+
+module.exports = { createServer: createServer, start: start, readState: readState };

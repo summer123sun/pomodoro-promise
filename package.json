@@ -1,0 +1,14 @@
+{
+  "name": "pomodoro-promise",
+  "version": "1.0.0",
+  "private": true,
+  "description": "番茄承诺 —— 把《番茄工作法图解》做成真正能跑起来的应用（零第三方运行时依赖）",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test server/__tests__/"
+  }
+}

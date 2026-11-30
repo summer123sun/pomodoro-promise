@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#E4572E">
+  <title>番茄承诺 · Pomodoro Promise</title>
+  <link rel="stylesheet" href="public/styles.css">
+</head>
+<body>
+  <header id="app-header" class="app-header"></header>
+  <main class="app-main">
+    <section id="view-today" class="view"></section>
+    <section id="view-list" class="view"></section>
+    <section id="view-review" class="view"></section>
+    <section id="view-settings" class="view"></section>
+  </main>
+  <nav id="tabbar" class="tabbar"></nav>
+  <!-- 传统 script 顺序加载：禁止 type="module"（file:// 下 ESM 会被 CORS 拦截） -->
+  <script src="public/js/util.js"></script>
+  <script src="public/js/api.js"></script>
+  <script src="public/js/state.js"></script>
+  <script src="public/js/symbols.js"></script>
+  <script src="public/js/sound.js"></script>
+  <script src="public/js/timer.js"></script>
+  <script src="public/js/views/today.js"></script>
+  <script src="public/js/views/list.js"></script>
+  <script src="public/js/views/review.js"></script>
+  <script src="public/js/views/settings.js"></script>
+  <script src="public/js/app.js"></script>
+</body>
+</html>

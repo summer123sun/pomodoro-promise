@@ -16,7 +16,7 @@ node server/index.js
 
 ```bash
 npm start     # 等价于 node server/index.js
-npm test      # node --test，运行全部单元测试
+npm test      # node --test "server/__tests__/*.test.js"，运行全部单元测试
 ```
 
 **零第三方运行时依赖**：`package.json` 没有 `dependencies`，后端只用 Node 标准库（`node:http` / `node:fs`），前端是原生 HTML/CSS/JS。

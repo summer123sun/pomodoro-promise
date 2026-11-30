@@ -20,7 +20,11 @@ function commit(state, body) {
   return common.ok(state, { warnings: warnings });
 }
 
-/** R14：任一时刻只有一个当前活动；旧活动自动落回清单（committed 移除，activity 保留）。 */
+/**
+ * R14：当下清单是二进制的 —— 任一时刻只有一个"当前活动"。
+ * 今日待办本身仍可有多条承诺（原书：承诺是当天的一组活动）；
+ * 切换只改焦点 currentActivityId，不把旧条目移出今日待办。
+ */
 function pick(state, body) {
   const activityId = body && body.activityId;
   const entry = rules.findCommitted(state, activityId);

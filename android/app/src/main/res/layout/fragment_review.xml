@@ -144,6 +144,9 @@
                     android:text="跟踪" 
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:textSize="13sp"
                     android:maxLines="1" />
 
                 <com.google.android.material.button.MaterialButton
@@ -155,6 +158,9 @@
                     android:text="记录" 
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:textSize="13sp"
                     android:maxLines="1" />
 
                 <com.google.android.material.button.MaterialButton
@@ -166,6 +172,9 @@
                     android:text="处理" 
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:textSize="13sp"
                     android:maxLines="1" />
 
                 <com.google.android.material.button.MaterialButton
@@ -177,6 +186,9 @@
                     android:text="可视化" 
                     android:insetLeft="0dp"
                     android:insetRight="0dp"
+                    android:paddingStart="2dp"
+                    android:paddingEnd="2dp"
+                    android:textSize="13sp"
                     android:maxLines="1" />
             </LinearLayout>
 

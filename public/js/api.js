@@ -4,8 +4,32 @@
 window.PP = window.PP || {};
 
 PP.api = (function () {
+  /**
+   * 访问令牌：与服务端 PP_TOKEN 对应，存 localStorage['pp_token']。
+   * 留空（默认）-> 不发送 Authorization 头，请求头与之前完全一致。
+   * 键名与安卓端 SharedPreferences 的 pp_token 统一。
+   */
+  var TOKEN_KEY = 'pp_token';
+
+  function token() {
+    try {
+      return (window.localStorage && window.localStorage.getItem(TOKEN_KEY)) || '';
+    } catch (e) { return ''; }
+  }
+
+  function setToken(value) {
+    try {
+      var v = String(value === null || value === undefined ? '' : value).trim();
+      if (v) window.localStorage.setItem(TOKEN_KEY, v);
+      else window.localStorage.removeItem(TOKEN_KEY);
+      return v;
+    } catch (e) { return ''; }
+  }
+
   function request(method, path, body) {
     var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+    var t = token();
+    if (t && path.indexOf('/api/') === 0) opts.headers['Authorization'] = 'Bearer ' + t;
     if (body !== undefined) opts.body = JSON.stringify(body);
     return fetch(path, opts).then(function (res) {
       return res.text().then(function (text) {
@@ -30,6 +54,7 @@ PP.api = (function () {
 
   return {
     get: get, post: post, put: put, patch: patch, del: del,
+    token: token, setToken: setToken,
     state: function () { return get('/api/state'); },
     activities: function () { return get('/api/activities'); },
     createActivity: function (b) { return post('/api/activities', b); },

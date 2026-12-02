@@ -1,0 +1,10 @@
+<resources>
+    <color name="tomato">#E4572E</color>
+    <color name="paper">#FBF6EE</color>
+    <color name="card">#FFFDF8</color>
+    <color name="ink">#33322E</color>
+    <color name="ink_light">#7A766C</color>
+    <color name="warn">#C8892B</color>
+    <color name="line">#E4DCCE</color>
+    <color name="ic_launcher_background">#E4572E</color>
+</resources>

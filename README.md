@@ -32,6 +32,70 @@ npm test      # node --test "server/__tests__/*.test.js"，运行全部单元测
 | `PP_HOST` | `localhost` | 监听地址。局域网访问用 `PP_HOST=0.0.0.0` |
 | `PP_PORT` | `3017` | 监听端口 |
 | `PP_DATA_FILE` | `data/state.json` | 数据文件路径 |
+| `PP_TOKEN` | （空） | 访问令牌。非空时 `/api/*` 必须带 `Authorization: Bearer <token>`，否则 `401`；静态资源不鉴权。为空时行为完全不变 |
+
+---
+
+## 局域网 + 手机访问（安卓客户端）
+
+安卓客户端复用同一套 `/api/*`。后端要监听局域网，并且**必须设置访问令牌**——
+否则同网段任何人都能读写你的番茄数据。
+
+### 1. 启动服务端（电脑上）
+
+```powershell
+$env:PP_HOST='0.0.0.0'
+$env:PP_TOKEN='换成你自己的令牌'
+node server/index.js
+```
+
+| 变量 | 作用 |
+|---|---|
+| `PP_HOST=0.0.0.0` | 监听所有网卡，局域网内可访问 |
+| `PP_TOKEN` | 访问令牌。**不设置则为空**，此时后端不鉴权（本地单机用） |
+
+### 2. 安卓端填什么
+
+打开安卓端「设置」页：
+
+| 字段 | 填什么 |
+|---|---|
+| 服务器地址 | 电脑的局域网 IP，例如 `http://192.168.1.100:3017`。**不能用 localhost**（手机的 localhost 指的是手机自己） |
+| 访问令牌 | 与服务端的 `PP_TOKEN` **完全一致**，两端必须用同一个令牌 |
+
+保存后点「保存连接设置并刷新」。
+
+### 3. Web 端也要填同一个令牌
+
+Web 端「设置」页新增了「访问令牌」输入框，同样填 `PP_TOKEN` 的值（只存在本机浏览器的
+`localStorage['pp_token']`，不会上传）。令牌为空时两端行为与之前完全一致。
+
+> 令牌比较用常量时间实现，避免逐字符早退带来的时序泄漏。
+
+---
+
+## 安卓客户端
+
+源码在 `android/`，**Java + XML 视图**（不用 Kotlin / Compose）。
+
+| 项 | 值 |
+|---|---|
+| 包名 | `com.xy.promisepromise` |
+| Gradle / AGP | 9.8.0 / 9.3.0 |
+| compileSdk / minSdk / targetSdk | 37 / 30 / 37 |
+| 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
+| HTTP / JSON | `java.net.HttpURLConnection` / 自研纯 Java JSON 解析器（零依赖，生产与单测共用） |
+
+### 构建
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug      # 产出 app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat test                # JVM 单元测试（JSON 解析 / slots 顺序 / 符号映射）
+```
+
+APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）；
+`android/local.properties` 记录本机 SDK 路径，同样不入库。
 
 ---
 
@@ -56,7 +120,8 @@ public/
     views/today.js list.js review.js settings.js
 data/state.json           运行时生成，不入版本库
 docs/SPEC.md              硬规范（用户拥有）
-docs/PLAN/PLAN-1.md       执行计划
+docs/PLAN/                执行计划
+android/                   安卓客户端工程（Java + XML 视图，零新增第三方依赖）
 ```
 
 ---

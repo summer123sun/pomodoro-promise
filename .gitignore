@@ -11,3 +11,10 @@ _extract/
 *.epub
 
 .DS_Store
+
+# 安卓工程（构建产物与本机配置不入库）
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk

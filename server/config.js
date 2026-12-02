@@ -20,6 +20,7 @@ const config = {
   rootDir: rootDir,
   host: process.env.PP_HOST || 'localhost',
   port: intFromEnv('PP_PORT', 3017),
+  token: process.env.PP_TOKEN || '',
   dataFile: process.env.PP_DATA_FILE || path.join(rootDir, 'data', 'state.json'),
   publicDir: path.join(rootDir, 'public'),
   indexFile: path.join(rootDir, 'index.html')

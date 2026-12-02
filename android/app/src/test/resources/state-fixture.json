@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "settings": {
+    "userName": "summer",
+    "pomodoroMinutes": 25,
+    "shortBreakMinutes": 5,
+    "longBreakMinutes": 20,
+    "longBreakEvery": 4,
+    "bufferDays": 10,
+    "soundEnabled": true
+  },
+  "activityList": [
+    {
+      "id": "a_1",
+      "title": "客厅整洁",
+      "estimate": 3,
+      "deadline": null,
+      "unplanned": false,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-01T01:00:00Z",
+      "committedOn": "2026-12-02"
+    },
+    {
+      "id": "a_2",
+      "title": "打电话订票",
+      "estimate": 0,
+      "deadline": "2026-12-05",
+      "unplanned": true,
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-12-02T02:10:00Z",
+      "committedOn": null
+    }
+  ],
+  "today": {
+    "date": "2026-12-02",
+    "committed": [
+      {
+        "activityId": "a_1",
+        "title": "客厅整洁",
+        "slots": [
+          { "kind": "box", "filled": true },
+          { "kind": "box", "filled": true },
+          { "kind": "box", "filled": false },
+          { "kind": "circle", "filled": false }
+        ],
+        "completed": false,
+        "used": 2,
+        "internalMarks": [ { "id": "m_1", "at": "2026-12-02T02:10:00Z", "title": "想喝水" } ],
+        "externalMarks": [ { "id": "m_2", "at": "2026-12-02T03:00:00Z", "title": "电话比娜" } ],
+        "reestimateLevel": 1,
+        "pendingReestimate": { "next": "circle", "count": 1 },
+        "pendingFill": false,
+        "needsSplit": false
+      }
+    ],
+    "unplannedUrgent": [
+      { "id": "u_1", "title": "打电话订票", "from": "internal", "at": "2026-12-02T02:10:00Z", "done": false }
+    ],
+    "currentActivityId": "a_1",
+    "pomodorosCompleted": 2,
+    "pomodorosByMinutes": { "25": 2, "40": 1 }
+  },
+  "records": [
+    { "date": "2026-12-01", "pomodoros": 7, "estimateError": -2, "reestimates": 1, "reviewed": true }
+  ],
+  "timer": {
+    "status": "running",
+    "kind": "focus",
+    "minutes": 25,
+    "activityId": "a_1",
+    "startedAt": "2026-12-02T10:00:00Z",
+    "endsAt": "2026-12-02T10:25:00Z",
+    "remainingSeconds": 900,
+    "voidedCount": 1,
+    "ringing": false,
+    "settled": null
+  }
+}

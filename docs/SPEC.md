@@ -296,3 +296,92 @@ D:\summer\Pomodoro Promise\
 - **阶段四（可选）**：公网部署（静态前端 + Node 后端 + 反向代理）
 
 > **注意**：阶段三要求后端可被移动端访问，因此 `server/config.js` 中的监听地址与端口必须做成配置项，不得硬编码 `127.0.0.1`。
+
+---
+
+## 12. 移动端阶段（Android 客户端）
+
+> **阶段定位**：本节是 §11「阶段三（Android）」的正式契约。
+>
+> **与 §2 的关系**：§2「明确排除项」中「原生 Android / iOS 代码」一条，**在移动端阶段豁免**；§2 其余排除项（多人实时协作、云端账号体系、排行榜、第三方运行时依赖等）**继续有效**。§0 决策表中的「Web 优先、Android 客户端后续单独开发」由本节兑现。
+
+### 12.1 安卓端职责边界
+
+| 项 | 约定 |
+|---|---|
+| 职责 | **只做 UI + API 调用**：调用 `/api/*`、解析 JSON、渲染界面 |
+| 禁止 | 不得在客户端重新实现 R1~R15（原子性、预估序列、计数口径、统计、鼓-缓冲区-绳子一律以服务端返回为准） |
+| 状态同步 | 任何写操作后，服务端返回**完整新状态**（`{ok:true,state:{...}}`），客户端**整体刷新**，不做增量 diff |
+| 计时归属 | 番茄钟由服务端计时；客户端用 `endsAt` 与本机时间插值显示剩余秒数，每次轮询再校准 |
+| 轮询频率 | 仅 `status=running` 时每秒轮询 `GET /api/timer/state`；其余状态不轮询 |
+| 线程 | 所有网络操作在子线程执行，**绝不在主线程做网络请求** |
+
+### 12.2 token 鉴权契约（新增）
+
+| 项 | 约定 |
+|---|---|
+| 环境变量 | `PP_TOKEN`：服务端令牌；**未设置则为空** |
+| 生效范围 | 所有 `/api/*` 请求。静态资源（`/`、`/styles.css`、`/js/*`）**不鉴权** |
+| 请求头 | `Authorization: Bearer <token>` |
+| 未携带 / 错误 | 返回 `401` + `{ "ok": false, "error": "未授权" }` |
+| 兼容 | `PP_TOKEN` 为空时行为**完全不变**（本地单机使用不受影响） |
+| 令牌存储 | **两端键名一致**：Web 端 `localStorage['pp_token']`；安卓端 SharedPreferences 键 `pp_token`。令牌只存本机，不上传 |
+| 两端一致 | Web 端与安卓端必须使用**同一个令牌**，否则未带令牌的一端会 401 |
+
+### 12.3 依赖约定（安卓端）
+
+- **零新增第三方依赖**：依赖集合 ⊆ 既有安卓工程的依赖集合。
+- HTTP 用系统自带 `java.net.HttpURLConnection`；**不引入** OkHttp / Retrofit / Gson / Room / Glide / Compose。
+- **JSON 解析偏离说明（已批准）**：`android.jar` 中的 `org.json` 仅为抛出 `RuntimeException("Stub!")` 的桩类，JVM 单元测试无法使用；而本阶段要求单测**真实覆盖 JSON 解析**。因此安卓端采用**自研纯 Java JSON 解析器**（`com.xy.promisepromise.json.Json`），**生产代码与单元测试共用同一实现**，保证设备端与测试端行为完全一致。
+- 传递依赖的版本用 `constraints` 钉到本机 Gradle 缓存中已存在的版本（不新增依赖）。
+- 语言与视图：**Java + XML 视图**，不使用 Kotlin / Compose / DataBinding。
+
+### 12.4 工程约定（安卓端）
+
+| 项 | 值 |
+|---|---|
+| namespace / applicationId | `com.xy.promisepromise` |
+| Gradle / AGP | wrapper 9.8.0；AGP 9.3.0（经 `gradle/libs.versions.toml` 引用） |
+| compileSdk / minSdk / targetSdk | `release(37)` / 30 / 37 |
+| Java 兼容 | `sourceCompatibility` / `targetCompatibility` = `VERSION_11` |
+| 仓库 | 阿里云镜像 + google() + mavenCentral() |
+| JDK 工具链 | `org.gradle.java.installations.paths` 指向 Android Studio jbr；`org.gradle.java.installations.auto-download=false`（保险丝：防止 foojay 自动下载 OpenJDK 25 拖死构建） |
+| 明文 HTTP | `network_security_config.xml` 放行局域网明文（Android 9+ 默认禁止明文流量） |
+
+### 12.5 符号渲染约定（安卓端）
+
+严格按服务端 `slots` 数组顺序渲染，**客户端不重排、不另立标记规则**：
+
+| 符号 | 判定 | 画法 |
+|---|---|---|
+| `□` | `kind=box` 且 `filled=false` | 空心方格 |
+| 方格内 `X` | `kind=box` 且 `filled=true` | 方格内画红色 X |
+| `○` | `kind=circle` | 空心圆 |
+| 圆内 `X` | `kind=circle` 且 `filled=true` | 圆内画红色 X |
+| `△` | `kind=triangle` | 空心三角 |
+| 三角内 `X` | `kind=triangle` 且 `filled=true` | 三角内画红色 X |
+| `'` | 该活动 `internalMarks` 非空 | 活动标题右侧撇号（每个标记一个字形） |
+| `-` | 该活动 `externalMarks` 非空 | 活动标题右侧减号（每个标记一个字形） |
+| 整行划掉 | `completed=true` | 划掉该行 |
+
+### 12.6 与 §8 的出入记录
+
+| 项 | §8 记载 | 实现实际 | 客户端按 |
+|---|---|---|---|
+| `POST /api/review` 入参 | `{date}` | `{date, stage}`，`stage ∈ tracked\|recorded\|processed\|visualized`（缺省 `recorded`）；走到 `visualized` 时 `reviewed=true` | 按实现发送 `{date, stage}`；四阶段依次 `tracked → recorded → processed → visualized` |
+| 静态资源鉴权 | §8 未提及 | `/api/*` 需鉴权；`/`、`/styles.css`、`/js/*` 不鉴权 | 按实现 |
+
+> §8 的 API 表本身**未修改**（§8 属用户拥有的硬规范）；本节如实记录实现与 §8 的出入，供后续修订 §8 时参考。
+
+### 12.7 模拟器验证结果（2026-12-02）
+
+| 项 | 结果 |
+|---|---|
+| 环境 | Android 模拟器 37.1.11.0；系统镜像 `system-images/android-36/google_apis/x86_64`（API 36）；WHPX 硬件加速可用 |
+| AVD | 本机 SDK 无 `cmdline-tools`（无 `avdmanager`），故**手工写 AVD 配置文件**创建 `pp_test` |
+| 安装 | `app-debug.apk` 安装成功（`adb install -r -t`） |
+| 连接 | 安卓端连接**带 `PP_TOKEN` 的服务端**（`PP_HOST=0.0.0.0`），两端令牌一致 → 数据正常加载，证明 `Authorization` 头在设备端生效 |
+| 四视图 | 今日 / 清单 / 回顾 / 设置 均正常渲染 |
+| 真实交互 | 启动番茄钟（圆环倒数走到 24:29）、放弃作废（`voidedCount` +1 且番茄计数不变，验证 R1）、清单勾选并提交今日承诺、回顾四阶段逐级点击（`reviewed=true`） |
+
+> 移动端阶段契约，2026-12-02 由 Mavis 授权追加

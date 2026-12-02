@@ -8,6 +8,7 @@ PP.views.settings = (function () {
   var U = PP.util;
 
   function render(root, state) {
+    var keep = keepToken(root);
     U.clear(root);
     var s = state.settings;
 
@@ -25,6 +26,59 @@ PP.views.settings = (function () {
         U.h('button', { class: 'btn btn-ghost', text: '导入数据（覆盖当前）', onclick: importData })
       ])
     ]));
+
+    root.appendChild(tokenCard());
+    restoreToken(root, keep);
+  }
+
+  /**
+   * 访问令牌卡片。令牌只存在本机浏览器（localStorage['pp_token']），
+   * 不会提交给服务端；服务端通过环境变量 PP_TOKEN 持有同一个值。
+   */
+  function tokenCard() {
+    var input = U.h('input', {
+      class: 'input', type: 'password', id: 'settings-token',
+      value: PP.api.token(), placeholder: '与服务端 PP_TOKEN 相同的令牌'
+    });
+    input.addEventListener('change', function () { PP.api.setToken(input.value); });
+    return U.h('section', { class: 'card' }, [
+      U.h('h2', { class: 'card-title', text: '访问令牌' }),
+      U.h('p', { class: 'muted', text: '服务端设置了 PP_TOKEN 时填入同一个令牌；留空则不发送 Authorization 头（默认，本地单机即如此）。令牌只保存在本机浏览器。' }),
+      U.h('div', { class: 'form-grid' }, [
+        U.h('div', { class: 'field field-grow' }, [U.h('label', { text: '令牌' }), input]),
+        U.h('div', { class: 'field field-actions' }, [
+          U.h('button', { class: 'btn btn-primary', type: 'button', text: '保存令牌', onclick: function () {
+            PP.api.setToken(input.value);
+            alert('访问令牌已保存');
+          }})
+        ])
+      ])
+    ]);
+  }
+
+  /**
+   * 视图每秒随状态刷新被重建，令牌输入框的值与焦点需要保留，
+   * 否则刚输入的字符会被清空。只针对令牌框，不改变其他字段的既有行为。
+   */
+  function keepToken(root) {
+    var n = root.querySelector('[id="settings-token"]');
+    if (!n) return null;
+    var keep = { value: n.value, focused: (document.activeElement === n), start: null, end: null };
+    try { keep.start = n.selectionStart; keep.end = n.selectionEnd; } catch (e) { /* ignore */ }
+    return keep;
+  }
+
+  function restoreToken(root, keep) {
+    if (!keep) return;
+    var n = root.querySelector('[id="settings-token"]');
+    if (!n) return;
+    n.value = keep.value;
+    if (keep.focused) {
+      n.focus();
+      if (keep.start !== null && n.setSelectionRange) {
+        try { n.setSelectionRange(keep.start, keep.end); } catch (e) { /* ignore */ }
+      }
+    }
   }
 
   function form(s) {

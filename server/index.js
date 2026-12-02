@@ -168,11 +168,36 @@ function handleApi(req, res, pathname, body) {
   sendJson(res, 200, result);
 }
 
+/**
+ * /api/* 鉴权：PP_TOKEN 非空时必须带 Authorization: Bearer <token>。
+ * 静态资源（/、/styles.css、/js/*）不鉴权。
+ * PP_TOKEN 为空时完全放行 —— 本地单机使用行为不变。
+ */
+function isAuthorized(req) {
+  if (!config.token) return true;
+  const header = req.headers['authorization'] || '';
+  return timingSafeEqual(header, 'Bearer ' + config.token);
+}
+
+/** 常量时间比较，避免逐字符早退带来的时序泄漏 */
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 function createServer() {
   return http.createServer(function (req, res) {
     const parsed = new URL(req.url, 'http://localhost');
     const pathname = decodeURIComponent(parsed.pathname || '/');
     if (pathname.indexOf('/api/') === 0) {
+      if (!isAuthorized(req)) {
+        sendJson(res, 401, { ok: false, error: '未授权' });
+        return;
+      }
       readBody(req).then(function (body) {
         handleApi(req, res, pathname, body);
       }).catch(function (err) {

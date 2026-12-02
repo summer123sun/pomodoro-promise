@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_today"
+        android:icon="@drawable/ic_nav_today"
+        android:title="今日" />
+    <item
+        android:id="@+id/nav_list"
+        android:icon="@drawable/ic_nav_list"
+        android:title="清单" />
+    <item
+        android:id="@+id/nav_review"
+        android:icon="@drawable/ic_nav_review"
+        android:title="回顾" />
+    <item
+        android:id="@+id/nav_settings"
+        android:icon="@drawable/ic_nav_settings"
+        android:title="设置" />
+</menu>

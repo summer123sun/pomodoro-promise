@@ -500,15 +500,8 @@ D:\summer\Pomodoro Promise\
 
 | 项 | §6 记载 | 服务端实现实际 | 桌面端按 |
 |---|---|---|---|
-| `settings.pomodoroMinutes` | 键名为 `pomodoroMinutes` | `server/domain/rules.js` 的 `createInitialState()` 实际写入 **`pomomodoroMinutes`**（多一个 "mo"）；`server/api/settings.js` 保存设置时写入的却是正确的 `pomodoroMinutes` | 桌面端采用**规范键 `pomodoroMinutes`**（与 §6 一致） |
+| `settings.pomodoroMinutes` | 键名为 `pomodoroMinutes` | 服务端 `server/domain/rules.js` 的 `createInitialState()` 与 `server/api/settings.js` **均使用规范键 `pomodoroMinutes`**，与 §6 一致；Web 前端与安卓端亦同 | 桌面端采用**规范键 `pomodoroMinutes`**，两端状态文件同构，导出/导入可手工互通 |
 
-> **服务端既有缺陷（非桌面端引入，桌面端未修改 server/ 任何文件）**：上述拼写差异导致——
+> **本节初稿曾记录「服务端把该键误写为 `pomomodoroMinutes`（多一个 "mo"）」，经程序化字符串比对复核，该说法不成立**：服务端、Web 前端、安卓端与桌面端使用的始终是同一个规范键，服务端**无需任何修改**。保留本条记录，是作为「键名必须保持一致」的验收提醒。
 >
-> - `server/api/today.js` 中 `Number(state.settings.pomodoroMinutes)` 读到 `undefined` → **R10「超过日均产能」软提示在服务端永不触发**；
-> - `server/domain/timer.js` 的 `defaultMinutes` 与结算口径在用户未保存过设置时**恒取 25 分钟**；
-> - Web 端 `public/js/views/settings.js` 读 `s.pomodoroMinutes` → 设置页的「番茄钟长度」初始为空。
->
-> 是否修订服务端该行，需另行授权。桌面端状态文件使用规范键 `pomodoroMinutes`，
-> 与服务端在用户保存过一次设置之后产生的状态文件**同构**，导出/导入可手工互通。
->
-> 桌面端自身的 R10 软提示按 §13.4 正常生效（以规范键读取 `pomodoroMinutes`）。
+> 配套守卫：`server/__tests__/settings-key.test.js` 断言设置项键集合与 §6 完全一致（多一个、少一个、拼错一个都会失败），并端到端验证 R10「超过日均产能」软提示确实触发——这类键名漂移不会让任何流程报错，只会静默失效。

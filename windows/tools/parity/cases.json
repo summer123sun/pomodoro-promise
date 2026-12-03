@@ -1,0 +1,546 @@
+{
+  "clock": "2026-12-03T02:00:00.000Z",
+  "_comment": "双实现一致性比对用例集。states 为共享初始状态；每个 case 执行 steps 序列，最后一步的返回值记为 value，状态机最终态记为 state。",
+  "states": {
+    "S0": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [],
+      "today": {"date": "2026-12-03", "committed": [], "unplannedUrgent": [], "currentActivityId": null, "pomodorosCompleted": 0, "pomodorosByMinutes": {}},
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S1": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 3, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_2", "title": "写季度报告", "estimate": 2, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_3", "title": "打电话订票", "estimate": 1, "deadline": null, "unplanned": true, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {"date": "2026-12-03", "committed": [], "unplannedUrgent": [], "currentActivityId": null, "pomodorosCompleted": 0, "pomodorosByMinutes": {}},
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S2": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 3, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_2", "title": "写季度报告", "estimate": 2, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_3", "title": "打电话订票", "estimate": 1, "deadline": null, "unplanned": true, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {
+        "date": "2026-12-03",
+        "committed": [
+          {"activityId": "a_1", "title": "客厅整洁", "slots": [{"kind": "box", "filled": false}, {"kind": "box", "filled": false}, {"kind": "box", "filled": false}], "completed": false, "used": 0, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": "a_1",
+        "pomodorosCompleted": 0,
+        "pomodorosByMinutes": {}
+      },
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S3": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 3, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {
+        "date": "2026-12-03",
+        "committed": [
+          {"activityId": "a_1", "title": "客厅整洁", "slots": [{"kind": "box", "filled": false}, {"kind": "box", "filled": false}, {"kind": "box", "filled": false}], "completed": false, "used": 0, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": "a_1",
+        "pomodorosCompleted": 0,
+        "pomodorosByMinutes": {}
+      },
+      "records": [],
+      "timer": {"status": "running", "kind": "focus", "minutes": 25, "activityId": "a_1", "startedAt": "2026-12-03T02:00:00.000Z", "endsAt": "2026-12-03T02:25:00.000Z", "remainingSeconds": 1500, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S4": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 3, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {
+        "date": "2026-12-03",
+        "committed": [
+          {"activityId": "a_1", "title": "客厅整洁", "slots": [{"kind": "box", "filled": true}, {"kind": "box", "filled": false}, {"kind": "box", "filled": false}], "completed": false, "used": 1, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": "a_1",
+        "pomodorosCompleted": 1,
+        "pomodorosByMinutes": {"25": 1}
+      },
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S5": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 30, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_2", "title": "写季度报告", "estimate": 20, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_3", "title": "打电话订票", "estimate": 50, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {"date": "2026-12-03", "committed": [], "unplannedUrgent": [], "currentActivityId": null, "pomodorosCompleted": 0, "pomodorosByMinutes": {}},
+      "records": [
+        {"date": "2026-12-02", "pomodoros": 6, "estimateError": 0, "reestimates": 0, "reviewed": true, "stages": {"tracked": true, "recorded": true, "processed": true, "visualized": true}},
+        {"date": "2026-12-01", "pomodoros": 4, "estimateError": 0, "reestimates": 0, "reviewed": true, "stages": {"tracked": true, "recorded": true, "processed": true, "visualized": true}},
+        {"date": "2026-11-30", "pomodoros": 5, "estimateError": 0, "reestimates": 0, "reviewed": true, "stages": {"tracked": true, "recorded": true, "processed": true, "visualized": true}}
+      ],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S6": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "惰性结算", "estimate": 2, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {
+        "date": "2026-12-03",
+        "committed": [
+          {"activityId": "a_1", "title": "惰性结算", "slots": [{"kind": "box", "filled": false}, {"kind": "box", "filled": false}], "completed": false, "used": 0, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": "a_1",
+        "pomodorosCompleted": 0,
+        "pomodorosByMinutes": {}
+      },
+      "records": [],
+      "timer": {"status": "running", "kind": "focus", "minutes": 25, "activityId": "a_1", "startedAt": "2026-12-03T01:30:00.000Z", "endsAt": "2026-12-03T01:55:00.000Z", "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S7": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "活动A", "estimate": 3, "deadline": null, "unplanned": false, "done": true, "doneAt": "2026-12-03T02:00:00.000Z", "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_2", "title": "活动B", "estimate": 4, "deadline": null, "unplanned": false, "done": true, "doneAt": "2026-12-03T02:00:00.000Z", "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {
+        "date": "2026-12-03",
+        "committed": [
+          {"activityId": "a_1", "title": "活动A", "slots": [{"kind": "box", "filled": true}, {"kind": "box", "filled": true}, {"kind": "box", "filled": true}, {"kind": "circle", "filled": true}, {"kind": "circle", "filled": true}], "completed": true, "used": 5, "internalMarks": [], "externalMarks": [], "reestimateLevel": 2, "pendingReestimate": null, "needsSplit": false},
+          {"activityId": "a_2", "title": "活动B", "slots": [{"kind": "box", "filled": true}, {"kind": "box", "filled": false}, {"kind": "box", "filled": false}, {"kind": "box", "filled": false}], "completed": true, "used": 1, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": null,
+        "pomodorosCompleted": 6,
+        "pomodorosByMinutes": {"25": 6}
+      },
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S10": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 3, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_2", "title": "写季度报告", "estimate": 2, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null},
+        {"id": "a_3", "title": "打电话订票", "estimate": 1, "deadline": null, "unplanned": true, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {
+        "date": "2026-12-03",
+        "committed": [
+          {"activityId": "a_1", "title": "客厅整洁", "slots": [{"kind": "box", "filled": true}, {"kind": "box", "filled": false}, {"kind": "box", "filled": false}], "completed": false, "used": 1, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": "a_1",
+        "pomodorosCompleted": 1,
+        "pomodorosByMinutes": {"25": 1}
+      },
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    },
+    "S9": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+      "activityList": [
+        {"id": "a_1", "title": "昨日活动", "estimate": 2, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": "2026-12-02"}
+      ],
+      "today": {
+        "date": "2026-12-02",
+        "committed": [
+          {"activityId": "a_1", "title": "昨日活动", "slots": [{"kind": "box", "filled": true}, {"kind": "box", "filled": false}], "completed": false, "used": 1, "internalMarks": [], "externalMarks": [], "reestimateLevel": 0, "pendingReestimate": null, "needsSplit": false}
+        ],
+        "unplannedUrgent": [],
+        "currentActivityId": "a_1",
+        "pomodorosCompleted": 2,
+        "pomodorosByMinutes": {"25": 2}
+      },
+      "records": [],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 3, "settled": null, "ringing": false}
+    },
+    "S8": {
+      "version": 1,
+      "settings": {"userName": "", "pomodoroMinutes": 25, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": false},
+      "activityList": [
+        {"id": "a_1", "title": "客厅整洁", "estimate": 1, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}
+      ],
+      "today": {"date": "2026-12-03", "committed": [], "unplannedUrgent": [], "currentActivityId": null, "pomodorosCompleted": 0, "pomodorosByMinutes": {}},
+      "records": [
+        {"date": "2026-12-02", "pomodoros": 9, "estimateError": 0, "reestimates": 0, "reviewed": true, "stages": {"tracked": true, "recorded": true, "processed": true, "visualized": true}}
+      ],
+      "timer": {"status": "idle", "kind": "focus", "minutes": 25, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+    }
+  },
+  "cases": [
+    {"id": "r1-void", "state": "S2", "steps": [
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "timer.stopTimer"}
+    ], "expect": [
+      {"path": "state.timer.voidedCount", "equals": 1},
+      {"path": "state.timer.status", "equals": "idle"},
+      {"path": "state.today.pomodorosCompleted", "equals": 0},
+      {"path": "state.today.committed[0].slots", "length": 3},
+      {"path": "state.today.pomodorosByMinutes", "isEmpty": true}
+    ]},
+    {"id": "r1-void-after-pause", "state": "S2", "steps": [
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "timer.pauseTimer"},
+      {"op": "timer.stopTimer"}
+    ], "expect": [
+      {"path": "state.timer.voidedCount", "equals": 1},
+      {"path": "state.today.pomodorosCompleted", "equals": 0},
+      {"path": "state.today.pomodorosByMinutes", "isEmpty": true}
+    ]},
+    {"id": "r1-running-timer-state", "state": "S3", "steps": [
+      {"op": "timer.timerState"}
+    ], "expect": [
+      {"path": "value.status", "equals": "running"},
+      {"path": "value.remainingSeconds", "equals": 1500}
+    ]},
+    {"id": "r5-validate-zero", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": 0}}
+    ], "expect": [{"path": "value", "equals": 0}]},
+    {"id": "r5-validate-three", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": 3}}
+    ], "expect": [{"path": "value", "equals": 3}]},
+    {"id": "r5-validate-string", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": "3"}}
+    ], "expect": [{"path": "value", "equals": 3}]},
+    {"id": "r5-validate-fraction-rejected", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": 1.5}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "预估番茄数必须是整数个番茄钟，不能用小数"}
+    ]},
+    {"id": "r5-validate-negative-rejected", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": -1}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "预估番茄数不能小于 0"}
+    ]},
+    {"id": "r5-validate-too-large-rejected", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": 100}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "预估番茄数过大，请拆分活动（上限 99）"}
+    ]},
+    {"id": "r5-validate-nonnumber-rejected", "state": "S0", "steps": [
+      {"op": "rules.validateEstimate", "args": {"raw": "abc"}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "预估番茄数必须是数字"}
+    ]},
+    {"id": "r6-reestimate-first-tier", "state": "S2", "steps": [
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "rules.applyReestimate", "args": {"activityId": "a_1", "count": 2}}
+    ], "expect": [
+      {"path": "state.today.committed[0].reestimateLevel", "equals": 1},
+      {"path": "state.today.committed[0].pendingReestimate", "equals": null},
+      {"path": "state.today.committed[0].slots", "length": 5},
+      {"path": "value.added", "equals": 2},
+      {"path": "value.kind", "equals": "circle"}
+    ]},
+    {"id": "r6-reestimate-needs-split", "state": "S2", "steps": [
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "rules.applyReestimate", "args": {"activityId": "a_1", "count": 2}},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "rules.applyReestimate", "args": {"activityId": "a_1", "count": 1}},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"}
+    ], "expect": [
+      {"path": "state.today.committed[0].needsSplit", "equals": true},
+      {"path": "state.today.committed[0].pendingReestimate", "equals": null},
+      {"path": "state.today.committed[0].reestimateLevel", "equals": 2}
+    ]},
+    {"id": "r6-reestimate-count-not-one", "state": "S4", "steps": [
+      {"op": "rules.applyReestimate", "args": {"activityId": "a_1", "count": 3}}
+    ], "expect": [
+      {"path": "value.added", "equals": 3},
+      {"path": "value.kind", "equals": "circle"},
+      {"path": "state.today.committed[0].slots", "length": 6}
+    ]},
+    {"id": "r7-internal-mark", "state": "S3", "steps": [
+      {"op": "rules.markInterruption", "args": {"payload": {"type": "internal", "title": "想喝水", "place": "today"}}}
+    ], "expect": [
+      {"path": "state.today.committed[0].internalMarks", "length": 1},
+      {"path": "state.today.unplannedUrgent", "length": 1},
+      {"path": "state.timer.status", "equals": "running"},
+      {"path": "state.timer.endsAt", "equals": "2026-12-03T02:25:00.000Z"}
+    ]},
+    {"id": "r8-external-mark", "state": "S3", "steps": [
+      {"op": "rules.markInterruption", "args": {"payload": {"type": "external", "title": "电话比娜", "place": "list"}}}
+    ], "expect": [
+      {"path": "state.today.committed[0].externalMarks", "length": 1},
+      {"path": "state.activityList", "length": 2},
+      {"path": "state.timer.status", "equals": "running"}
+    ]},
+    {"id": "r9-mark-does-not-stop-timer", "state": "S3", "steps": [
+      {"op": "rules.markInterruption", "args": {"payload": {"type": "internal", "title": "打断但不中断", "place": "today"}}},
+      {"op": "timer.timerState"}
+    ], "expect": [
+      {"path": "value.status", "equals": "running"},
+      {"path": "value.remainingSeconds", "equals": 1500}
+    ]},
+    {"id": "r10-commit-activities", "state": "S1", "steps": [
+      {"op": "rules.commitActivities", "args": {"activityIds": ["a_1", "a_2"]}}
+    ], "expect": [
+      {"path": "state.today.committed", "length": 2},
+      {"path": "state.today.committed[0].slots", "length": 3},
+      {"path": "state.today.committed[1].slots", "length": 2},
+      {"path": "state.activityList[0].committedOn", "equals": "2026-12-03"}
+    ]},
+    {"id": "r10-commit-merge-keeps-progress", "state": "S10", "steps": [
+      {"op": "rules.commitActivities", "args": {"activityIds": ["a_2"]}}
+    ], "expect": [
+      {"path": "state.today.committed", "length": 2},
+      {"path": "state.today.committed[1].slots[0].filled", "equals": true}
+    ]},
+    {"id": "r10-commit-overflow-warning", "state": "S5", "steps": [
+      {"op": "api.todayCommit", "args": {"body": {"activityIds": ["a_1", "a_2", "a_3"]}}}
+    ], "expect": [
+      {"path": "value.warnings", "length": 4},
+      {"path": "state.today.committed", "length": 3}
+    ]},
+    {"id": "r11-review-four-stages", "state": "S4", "steps": [
+      {"op": "api.review", "args": {"body": {"date": "2026-12-03", "stage": "tracked"}}},
+      {"op": "api.review", "args": {"body": {"date": "2026-12-03", "stage": "recorded"}}},
+      {"op": "api.review", "args": {"body": {"date": "2026-12-03", "stage": "processed"}}},
+      {"op": "api.review", "args": {"body": {"date": "2026-12-03", "stage": "visualized"}}}
+    ], "expect": [
+      {"path": "state.records", "length": 1},
+      {"path": "state.records[0].reviewed", "equals": true},
+      {"path": "state.records[0].stages.tracked", "equals": true},
+      {"path": "state.records[0].stages.visualized", "equals": true},
+      {"path": "value.review.reviewed", "equals": true},
+      {"path": "value.review.notes", "length": 3}
+    ]},
+    {"id": "r11-review-invalid-stage", "state": "S4", "steps": [
+      {"op": "api.review", "args": {"body": {"date": "2026-12-03", "stage": "bogus"}}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "未知的回顾阶段：bogus"}
+    ]},
+    {"id": "r12-estimate-error-sign", "state": "S7", "steps": [
+      {"op": "rules.computeEstimateError"}
+    ], "expect": [
+      {"path": "value", "equals": 1},
+      {"path": "state.today.committed[0].used", "equals": 5},
+      {"path": "state.today.committed[1].used", "equals": 1}
+    ]},
+    {"id": "r12-reestimate-count", "state": "S7", "steps": [
+      {"op": "rules.countReestimates"}
+    ], "expect": [{"path": "value", "equals": 1}]},
+    {"id": "r13-drum-average", "state": "S5", "steps": [
+      {"op": "stats.avgDailyPomodoros", "args": {"days": 7}}
+    ], "expect": [{"path": "value", "equals": 5}]},
+    {"id": "r13-no-history-falls-back", "state": "S0", "steps": [
+      {"op": "stats.avgDailyPomodoros", "args": {"days": 7}}
+    ], "expect": [{"path": "value", "equals": 0}]},
+    {"id": "r13-rope-target", "state": "S5", "steps": [
+      {"op": "stats.drumBufferRope"}
+    ], "expect": [
+      {"path": "value.drum", "equals": 5},
+      {"path": "value.buffer", "equals": 100},
+      {"path": "value.target", "equals": 50},
+      {"path": "value.bufferDays", "equals": 10},
+      {"path": "value.status", "equals": "surplus"},
+      {"path": "value.hasHistory", "equals": true}
+    ]},
+    {"id": "r13-rope-scarce", "state": "S8", "steps": [
+      {"op": "stats.drumBufferRope"}
+    ], "expect": [
+      {"path": "value.drum", "equals": 9},
+      {"path": "value.buffer", "equals": 1},
+      {"path": "value.target", "equals": 90},
+      {"path": "value.status", "equals": "scarce"}
+    ]},
+    {"id": "r13-build-stats", "state": "S5", "steps": [
+      {"op": "stats.buildStats"}
+    ], "expect": [
+      {"path": "value.avgDailyPomodoros", "equals": 5},
+      {"path": "value.drumBufferRope.status", "equals": "surplus"}
+    ]},
+    {"id": "r14-pick-single-current", "state": "S2", "steps": [
+      {"op": "rules.commitActivities", "args": {"activityIds": ["a_2"]}},
+      {"op": "rules.pickActivity", "args": {"activityId": "a_1"}},
+      {"op": "rules.pickActivity", "args": {"activityId": "a_2"}}
+    ], "expect": [
+      {"path": "state.today.currentActivityId", "equals": "a_2"}
+    ]},
+    {"id": "r4-buckets-not-merged", "state": "S2", "steps": [
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "transaction", "minutes": 40}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"}
+    ], "expect": [
+      {"path": "state.today.pomodorosByMinutes.25", "equals": 1},
+      {"path": "state.today.pomodorosByMinutes.40", "equals": 1},
+      {"path": "state.today.pomodorosCompleted", "equals": 1}
+    ]},
+    {"id": "g4-day-rollover", "state": "S9", "steps": [
+      {"op": "rules.ensureCurrentDay"}
+    ], "expect": [
+      {"path": "value", "equals": true},
+      {"path": "state.records", "length": 1},
+      {"path": "state.records[0].date", "equals": "2026-12-02"},
+      {"path": "state.records[0].pomodoros", "equals": 2},
+      {"path": "state.today.date", "equals": "2026-12-03"},
+      {"path": "state.today.committed", "length": 0},
+      {"path": "state.today.pomodorosCompleted", "equals": 0},
+      {"path": "state.timer.voidedCount", "equals": 0},
+      {"path": "state.activityList[0].committedOn", "equals": null}
+    ]},
+    {"id": "lazy-settle", "state": "S6", "steps": [
+      {"op": "timer.settleIfDue"}
+    ], "expect": [
+      {"path": "value", "equals": true},
+      {"path": "state.today.pomodorosCompleted", "equals": 1},
+      {"path": "state.today.committed[0].slots[0].filled", "equals": true},
+      {"path": "state.timer.status", "equals": "idle"},
+      {"path": "state.timer.ringing", "equals": true}
+    ]},
+    {"id": "api-activities-create", "state": "S1", "steps": [
+      {"op": "api.activitiesCreate", "args": {"body": {"title": "写周报", "estimate": 2}}}
+    ], "expect": [
+      {"path": "value.activity.title", "equals": "写周报"},
+      {"path": "value.activity.estimate", "equals": 2},
+      {"path": "value.warnings", "length": 0},
+      {"path": "state.activityList", "length": 4}
+    ]},
+    {"id": "api-activities-create-warning-over-7", "state": "S1", "steps": [
+      {"op": "api.activitiesCreate", "args": {"body": {"title": "太大的活动", "estimate": 8}}}
+    ], "expect": [
+      {"path": "value.warnings", "length": 1}
+    ]},
+    {"id": "api-activities-create-empty-title-rejected", "state": "S1", "steps": [
+      {"op": "api.activitiesCreate", "args": {"body": {"title": "   ", "estimate": 1}}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "活动标题不能为空"}
+    ]},
+    {"id": "api-activities-update-estimate-rebuilds-slots", "state": "S4", "steps": [
+      {"op": "api.activitiesUpdate", "args": {"id": "a_1", "body": {"estimate": 2}}}
+    ], "expect": [
+      {"path": "state.activityList[0].estimate", "equals": 2},
+      {"path": "state.today.committed[0].slots", "length": 2},
+      {"path": "state.today.committed[0].slots[0].filled", "equals": true}
+    ]},
+    {"id": "api-activities-update-below-filled-rejected", "state": "S4", "steps": [
+      {"op": "api.activitiesUpdate", "args": {"id": "a_1", "body": {"estimate": 0}}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "预估不能小于已完成的番茄钟数（1）"}
+    ]},
+    {"id": "api-activities-remove", "state": "S2", "steps": [
+      {"op": "api.activitiesRemove", "args": {"id": "a_1"}}
+    ], "expect": [
+      {"path": "state.activityList", "length": 2},
+      {"path": "state.today.committed", "length": 0},
+      {"path": "state.today.currentActivityId", "equals": null}
+    ]},
+    {"id": "api-today-slot-reestimate", "state": "S4", "steps": [
+      {"op": "api.todaySlot", "args": {"body": {"activityId": "a_1", "reestimateCount": 2}}}
+    ], "expect": [
+      {"path": "value.reestimated", "equals": 2},
+      {"path": "value.kind", "equals": "circle"},
+      {"path": "state.today.committed[0].slots", "length": 5}
+    ]},
+    {"id": "api-today-finish-and-undo", "state": "S2", "steps": [
+      {"op": "api.todayFinish", "args": {"body": {"activityId": "a_1"}}},
+      {"op": "api.todayUndoFinish", "args": {"body": {"activityId": "a_1"}}}
+    ], "expect": [
+      {"path": "state.today.committed[0].completed", "equals": false},
+      {"path": "state.activityList[0].done", "equals": false}
+    ]},
+    {"id": "api-timer-full-flow", "state": "S2", "steps": [
+      {"op": "api.timerStart", "args": {"body": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "api.timerPause"},
+      {"op": "api.timerResume"},
+      {"op": "api.timerStop"}
+    ], "expect": [
+      {"path": "value.timer.status", "equals": "idle"},
+      {"path": "value.timer.voidedCount", "equals": 1},
+      {"path": "state.today.pomodorosCompleted", "equals": 0}
+    ]},
+    {"id": "api-records-list", "state": "S4", "steps": [
+      {"op": "api.recordsList"}
+    ], "expect": [
+      {"path": "value.today.date", "equals": "2026-12-03"},
+      {"path": "value.today.pomodoros", "equals": 1},
+      {"path": "value.today.live", "equals": true}
+    ]},
+    {"id": "api-settings-update", "state": "S0", "steps": [
+      {"op": "api.settingsUpdate", "args": {"body": {"userName": "小明", "pomodoroMinutes": 30, "soundEnabled": false}}}
+    ], "expect": [
+      {"path": "value.settings.userName", "equals": "小明"},
+      {"path": "value.settings.pomodoroMinutes", "equals": 30},
+      {"path": "value.settings.soundEnabled", "equals": false}
+    ]},
+    {"id": "api-settings-update-out-of-range-rejected", "state": "S0", "steps": [
+      {"op": "api.settingsUpdate", "args": {"body": {"pomodoroMinutes": 999}}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "番茄钟长度必须是 1~180 的整数"}
+    ]},
+    {"id": "api-settings-import-invalid-rejected", "state": "S0", "steps": [
+      {"op": "api.settingsImport", "args": {"body": {"state": {"version": 1}}}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "导入的数据格式不正确"}
+    ]},
+    {"id": "api-settings-import-overwrites", "state": "S1", "steps": [
+      {"op": "api.settingsImport", "args": {"body": {"state": {
+        "version": 1,
+        "settings": {"userName": "导入", "pomodoroMinutes": 20, "shortBreakMinutes": 5, "longBreakMinutes": 20, "longBreakEvery": 4, "bufferDays": 10, "soundEnabled": true},
+        "activityList": [{"id": "a_x", "title": "导入的活动", "estimate": 2, "deadline": null, "unplanned": false, "done": false, "doneAt": null, "createdAt": "2026-12-03T02:00:00.000Z", "committedOn": null}],
+        "today": {"date": "2026-12-03", "committed": [], "unplannedUrgent": [], "currentActivityId": null, "pomodorosCompleted": 0, "pomodorosByMinutes": {}},
+        "records": [],
+        "timer": {"status": "idle", "kind": "focus", "minutes": 20, "activityId": null, "startedAt": null, "endsAt": null, "remainingSeconds": 0, "voidedCount": 0, "settled": null, "ringing": false}
+      }}}}
+    ], "expect": [
+      {"path": "value.imported", "equals": true},
+      {"path": "state.settings.userName", "equals": "导入"},
+      {"path": "state.activityList", "length": 1}
+    ]}
+  ]
+}

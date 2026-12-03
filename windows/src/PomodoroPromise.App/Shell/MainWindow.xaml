@@ -1,0 +1,64 @@
+<Window x:Class="PomodoroPromise.App.Shell.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        Title="番茄承诺 · Pomodoro Promise"
+        Height="780" Width="1100" MinHeight="560" MinWidth="900"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PaperBrush}"
+        Icon="pack://application:,,,/app.ico">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="186" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="{StaticResource CardBrush}"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="18,20,16,16">
+                    <TextBlock Text="番茄承诺" FontSize="18" FontWeight="Bold" />
+                    <TextBlock Text="Pomodoro Promise" Style="{StaticResource MutedText}" />
+                </StackPanel>
+                <StackPanel>
+                    <Button x:Name="NavToday" Content="今日" HorizontalContentAlignment="Left"
+                            automation:AutomationProperties.AutomationId="NavToday" Click="OnNavToday" />
+                    <Button x:Name="NavList" Content="清单" HorizontalContentAlignment="Left"
+                            automation:AutomationProperties.AutomationId="NavList" Click="OnNavList" />
+                    <Button x:Name="NavReview" Content="回顾" HorizontalContentAlignment="Left"
+                            automation:AutomationProperties.AutomationId="NavReview" Click="OnNavReview" />
+                    <Button x:Name="NavSettings" Content="设置" HorizontalContentAlignment="Left"
+                            automation:AutomationProperties.AutomationId="NavSettings" Click="OnNavSettings" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                <DockPanel Margin="18,11">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="StickyToggleButton" Content="隐藏便签" Margin="0"
+                                automation:AutomationProperties.AutomationId="BtnToggleSticky"
+                                Click="OnToggleSticky" />
+                    </StackPanel>
+                    <TextBlock x:Name="HeaderInfo" VerticalAlignment="Center" Style="{StaticResource MutedText}" />
+                </DockPanel>
+            </Border>
+
+            <ContentControl x:Name="ContentHost" Grid.Row="1" />
+
+            <Border Grid.Row="2" Background="{StaticResource CardBrush}"
+                    BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" MinHeight="30">
+                <TextBlock x:Name="StatusText" Margin="18,7" Style="{StaticResource MutedText}"
+                           automation:AutomationProperties.AutomationId="StatusMessage" />
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

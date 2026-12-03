@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 主题色对齐 public/styles.css（番茄红 + 米白纸感 + 深灰文字） -->
+    <Color x:Key="TomatoColor">#E4572E</Color>
+    <Color x:Key="TomatoDarkColor">#C4431F</Color>
+    <Color x:Key="PaperColor">#F7F3EC</Color>
+    <Color x:Key="CardColor">#FFFDF9</Color>
+    <Color x:Key="InkColor">#33302C</Color>
+    <Color x:Key="MutedColor">#8A8178</Color>
+    <Color x:Key="LineColor">#E3DCD1</Color>
+    <Color x:Key="OkColor">#3F7D58</Color>
+    <Color x:Key="WarnColor">#B26A1F</Color>
+    <Color x:Key="DangerColor">#C0392B</Color>
+
+    <SolidColorBrush x:Key="TomatoBrush" Color="{StaticResource TomatoColor}" />
+    <SolidColorBrush x:Key="TomatoDarkBrush" Color="{StaticResource TomatoDarkColor}" />
+    <SolidColorBrush x:Key="PaperBrush" Color="{StaticResource PaperColor}" />
+    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
+    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+    <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}" />
+    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="TomatoSoftBrush" Color="#1AE4572E" />
+
+    <FontFamily x:Key="AppFont">Microsoft YaHei UI, Segoe UI, sans-serif</FontFamily>
+
+</ResourceDictionary>

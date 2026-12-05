@@ -13,8 +13,8 @@
 | 文件名 | `PomodoroPromise-1.1.0-release.apk` |
 | 归档路径 | `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0-release.apk`（**不打包 zip**） |
 | 构建产物 | `android/app/build/outputs/apk/release/app-release.apk` |
-| 大小 | 10,097,214 字节（约 9.6 MB） |
-| SHA256 | `102FD6513365A79C74ED2DE5115DE6043FFE2CB8D22B2CBD137022774D2C9846` |
+| 大小 | 10,097,226 字节（约 9.6 MB） |
+| SHA256 | `C1161C78C35BADC3812DC5D8FF50BBBE8CD53C40CD235BD306C2E45136DA625E` |
 | package | `com.xy.promisepromise` |
 | versionName / versionCode | `1.1.0` / `2` |
 | minSdk / targetSdk / compileSdk | 30 / 37 / 37 |

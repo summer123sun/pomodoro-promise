@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -36,8 +37,12 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private EditText etLongBreakEvery;
     private EditText etBufferDays;
     private SwitchCompat swSound;
+    private SwitchCompat swBackgroundRing;
+    private TextView tvSyncStatus;
     private MaterialButton btnSaveServer;
     private MaterialButton btnSaveSettings;
+    private MaterialButton btnSyncNow;
+    private MaterialButton btnAbout;
 
     /** 只在首次进入时用服务端数据填充，避免刷新时覆盖用户正在输入的内容 */
     private boolean initialized;
@@ -59,8 +64,12 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         etLongBreakEvery = v.findViewById(R.id.et_long_break_every);
         etBufferDays = v.findViewById(R.id.et_buffer_days);
         swSound = v.findViewById(R.id.sw_sound);
+        swBackgroundRing = v.findViewById(R.id.sw_background_ring);
+        tvSyncStatus = v.findViewById(R.id.tv_sync_status);
         btnSaveServer = v.findViewById(R.id.btn_save_server);
         btnSaveSettings = v.findViewById(R.id.btn_save_settings);
+        btnSyncNow = v.findViewById(R.id.btn_sync_now);
+        btnAbout = v.findViewById(R.id.btn_about);
 
         etServer.setText(controller().prefs().server());
         etToken.setText(controller().prefs().token());
@@ -75,6 +84,35 @@ public class SettingsFragment extends Fragment implements AppController.Listener
             @Override
             public void onClick(View view) {
                 saveTimerSettings();
+            }
+        });
+        btnSyncNow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                controller().pullChanges();
+                toast("已请求同步");
+            }
+        });
+        btnAbout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).showAbout();
+                }
+            }
+        });
+        swBackgroundRing.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                if (controller() == null || getContext() == null) return;
+                controller().prefs().setBackgroundRing(isChecked);
+                if (isChecked) {
+                    com.xy.promisepromise.service.PomodoroService.start(getContext());
+                    toast("已开启后台响铃");
+                } else {
+                    com.xy.promisepromise.service.PomodoroService.stop(getContext());
+                    toast("已关闭后台响铃");
+                }
             }
         });
     }
@@ -124,6 +162,10 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private void render() {
         AppState s = controller.state();
         if (s == null) return;
+        // 同步状态与后台响铃开关每次都更新（与「一次性初始化」的那几项分开）
+        tvSyncStatus.setText(controller().syncStatus());
+        boolean ring = controller().prefs().backgroundRing();
+        if (swBackgroundRing.isChecked() != ring) swBackgroundRing.setChecked(ring);
         Settings settings = s.settings;
         if (initialized) return;
         initialized = true;

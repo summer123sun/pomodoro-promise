@@ -12,6 +12,14 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <TextView
+            android:id="@+id/sync_status"
+            style="@style/PP.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="6dp"
+            android:text="已同步 rev=0 ｜ 待推送 0 条 ｜ 上次同步（尚未同步）" />
+
         <com.xy.promisepromise.ui.TimerRingView
             android:id="@+id/ring"
             android:layout_width="230dp"

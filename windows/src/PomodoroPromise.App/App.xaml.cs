@@ -19,6 +19,9 @@ public partial class App : Application
     public StickyWindow? Sticky { get; private set; }
     private TrayIconService? _tray;
 
+    /// <summary>同步协调器（未配置服务端地址时是纯离线的旁路模块，不影响现有行为）。</summary>
+    public SyncCoordinator? Sync { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -36,7 +39,12 @@ public partial class App : Application
         try
         {
             Controller = new AppController();
-            Shell = new MainWindow(Controller);
+            Sync = new SyncCoordinator(Controller);
+            Controller.Sync = Sync;
+            Controller.SyncCaptureEnabled = Sync.Configured;
+            Controller.LocalChanged += (_, e) => Sync.RecordLocalChanges(e.BeforeJson, e.AfterJson);
+            Sync.ApplyTimer();
+            Shell = new MainWindow(Controller, Sync);
             Sticky = new StickyWindow(Controller);
             _tray = new TrayIconService(Controller, Shell, Sticky);
 
@@ -90,6 +98,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _timer?.Stop();
+        Sync?.Dispose();
         _tray?.Dispose();
         _guard?.Dispose();
         base.OnExit(e);

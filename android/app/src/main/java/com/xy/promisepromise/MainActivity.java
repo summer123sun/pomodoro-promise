@@ -1,5 +1,8 @@
 package com.xy.promisepromise;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
 
@@ -8,6 +11,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
+import com.xy.promisepromise.ui.AboutFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.ReviewFragment;
@@ -40,14 +44,39 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             showTab(R.id.nav_today);
         }
+
+        // 运行时申请通知权限（后台响铃需要常驻通知，Android 13+ 必须显式申请）
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
+            }
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (controller != null) {
+            controller.resume();
             controller.refresh();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (controller != null) {
+            controller.pause();
+        }
+    }
+
+    /** 打开「关于」页（返回栈里可退回设置页） */
+    public void showAbout() {
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.container, new AboutFragment())
+                .addToBackStack("about")
+                .commit();
     }
 
     /** 供各 Fragment 取得全局控制器 */

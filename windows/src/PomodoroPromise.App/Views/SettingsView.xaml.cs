@@ -16,13 +16,16 @@ namespace PomodoroPromise.App.Views;
 public partial class SettingsView : UserControl
 {
     private readonly AppController _controller;
+    private readonly SyncCoordinator? _sync;
     private bool _importArmed;
 
-    public SettingsView(AppController controller)
+    public SettingsView(AppController controller, SyncCoordinator? sync = null)
     {
         _controller = controller;
+        _sync = sync;
         InitializeComponent();
         _controller.StateChanged += (_, _) => Render();
+        if (_sync is not null) _sync.StatusChanged += (_, _) => Render();
         Loaded += (_, _) => Render();
         Render();
     }
@@ -39,6 +42,48 @@ public partial class SettingsView : UserControl
         if (!BufferDaysInput.IsKeyboardFocusWithin) BufferDaysInput.Text = s.BufferDays.ToString();
         SoundCheck.IsChecked = s.SoundEnabled;
         DataFileText.Text = "数据文件：" + _controller.DataFile;
+        RenderSync();
+    }
+
+    /// <summary>渲染同步卡片（配置 + 状态）。</summary>
+    private void RenderSync()
+    {
+        if (_sync is null) return;
+        SyncConfig config = _sync.Config;
+        if (!SyncServerInput.IsKeyboardFocusWithin) SyncServerInput.Text = config.Server;
+        if (!SyncTokenInput.IsKeyboardFocusWithin) SyncTokenInput.Text = config.Token;
+        if (!SyncIntervalInput.IsKeyboardFocusWithin) SyncIntervalInput.Text = config.IntervalSeconds.ToString();
+        SyncAutoCheck.IsChecked = config.AutoSync;
+        SyncStatusText.Text = "同步状态：" + _sync.Status
+            + "　｜　已同步 rev=" + _sync.LastRev
+            + "　｜　待推送 " + _sync.PendingCount + " 条"
+            + "　｜　上次同步 " + (_sync.LastSyncAt.Length > 0 ? _sync.LastSyncAt : "（尚未同步）");
+    }
+
+    private void OnSaveSync(object sender, RoutedEventArgs e)
+    {
+        if (_sync is null) return;
+        var config = new SyncConfig
+        {
+            Server = SyncServerInput.Text,
+            Token = SyncTokenInput.Text,
+            AutoSync = SyncAutoCheck.IsChecked == true,
+            IntervalSeconds = int.TryParse(SyncIntervalInput.Text, out int seconds) && seconds >= 2 ? seconds : 10,
+            LastRev = _sync.Config.LastRev,
+            LastSyncAt = _sync.Config.LastSyncAt,
+            Meta = _sync.Config.Meta,
+            Pending = _sync.Config.Pending
+        };
+        _sync.SaveConfig(config);
+        _controller.SetStatus("同步设置已保存");
+    }
+
+    private async void OnSyncNow(object sender, RoutedEventArgs e)
+    {
+        if (_sync is null) return;
+        _controller.SetStatus("正在同步…");
+        await _sync.SyncAsync();
+        RenderSync();
     }
 
     private void OnSave(object sender, RoutedEventArgs e)

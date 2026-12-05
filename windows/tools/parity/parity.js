@@ -42,7 +42,10 @@ function loadCtx() {
     todayApi: require(path.join(REPO, 'server', 'api', 'today')),
     timerApi: require(path.join(REPO, 'server', 'api', 'timer')),
     recordsApi: require(path.join(REPO, 'server', 'api', 'records')),
-    settingsApi: require(path.join(REPO, 'server', 'api', 'settings'))
+    settingsApi: require(path.join(REPO, 'server', 'api', 'settings')),
+    syncEntities: require(path.join(REPO, 'server', 'sync', 'entities')),
+    syncMerge: require(path.join(REPO, 'server', 'sync', 'merge')),
+    syncStamp: require(path.join(REPO, 'server', 'sync', 'stamp'))
   };
 }
 
@@ -109,6 +112,10 @@ function dispatch(op, state, args, ctx) {
     case 'api.settingsGet': return stripState(ctx.settingsApi.get(state));
     case 'api.settingsUpdate': return stripState(ctx.settingsApi.update(state, args.body || {}));
     case 'api.settingsImport': return stripState(ctx.settingsApi.importState(state, args.body || {}));
+    // ---- 同步合并规则（SPEC §14.3 / §14.4 / §14.7）：与 C# 侧 SyncMerger 逐字节比对 ----
+    case 'sync.extractEntities': return ctx.syncEntities.extractEntities(args.state);
+    case 'sync.mergeEntity': return ctx.syncMerge.mergeEntity(args.a === undefined ? null : args.a, args.b === undefined ? null : args.b);
+    case 'sync.stampDiff': return ctx.syncStamp.stampDiff(args.before, args.after, args.now);
     default: throw new Error('unknown op: ' + op);
   }
 }
@@ -131,6 +138,15 @@ function runCase(c, doc, ctx) {
   return out;
 }
 
+/**
+ * 比对时从两侧一并剥离的键：
+ *   - state.today.notes : 桌面端相对服务端 state.json 的唯一扩展（SPEC §13.3）
+ *   - state.sync        : 同步账本（rev / meta / log / conflicts），服务端内部账本，不是业务状态
+ */
+function isStrippedPath(kp) {
+  return kp === 'state.today.notes' || kp === 'state.sync' || kp.indexOf('state.sync.') === 0;
+}
+
 function makeNormalizer() {
   const map = new Map();
   let n = 0;
@@ -148,7 +164,7 @@ function makeNormalizer() {
       const keys = Object.keys(value).sort();
       for (const k of keys) {
         const kp = p ? p + '.' + k : k;
-        if (kp === 'state.today.notes') continue;
+        if (isStrippedPath(kp)) continue;
         out[k] = norm(value[k], kp);
       }
       return out;
@@ -166,7 +182,7 @@ function keySignature(value, p, out) {
   if (value && typeof value === 'object') {
     for (const k of Object.keys(value)) {
       const kp = p ? p + '.' + k : k;
-      if (kp === 'state.today.notes') continue;
+      if (isStrippedPath(kp)) continue;
       out.push(kp);
       keySignature(value[k], kp, out);
     }

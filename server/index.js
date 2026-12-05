@@ -18,7 +18,11 @@ const todayApi = require('./api/today');
 const timerApi = require('./api/timer');
 const recordsApi = require('./api/records');
 const settingsApi = require('./api/settings');
+const syncApi = require('./api/sync');
 const common = require('./api/_common');
+const entities = require('./sync/entities');
+const stamp = require('./sync/stamp');
+const log = require('./sync/log');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -30,23 +34,43 @@ const MIME = {
   '.ico': 'image/x-icon'
 };
 
+/**
+ * 变更捕获（SPEC §14.7）：写后差分 -> 给变化字段盖服务端时钟时间戳 -> rev +1 -> 追加变更日志。
+ * 既有端点的业务语义不变，只是多记一份账。
+ */
+function captureChanges(beforeEnts, state) {
+  const now = rules.nowIso();
+  const stamped = stamp.diffEnvelopes(beforeEnts, entities.extractEntities(state), now);
+  log.appendChanges(state, stamped.changes, now);
+  return stamped;
+}
+
 /** 读取状态 -> 惰性日切 -> 惰性结算（任何读请求都会推进计时） */
 function readState() {
   let state = store.load();
   if (!state) {
     state = rules.createInitialState();
+    log.ensureSync(state, rules.nowIso());
     store.save(state);
+    return state;
   }
+  const beforeEnts = entities.extractEntities(state);
   let dirty = false;
   if (rules.ensureCurrentDay(state)) dirty = true;
   if (timer.settleIfDue(state)) dirty = true;
-  if (dirty) store.save(state);
+  if (log.ensureSync(state, rules.nowIso())) dirty = true;
+  if (dirty) {
+    captureChanges(beforeEnts, state);
+    store.save(state);
+  }
   return state;
 }
 
 /** 写操作：读取 -> 执行 -> 落盘（原子写） -> 返回完整新状态 */
-function withState(fn) {
+function withState(fn, options) {
   const state = readState();
+  const opts = options || {};
+  const beforeEnts = opts.noCapture ? null : entities.extractEntities(state);
   let result;
   try {
     result = fn(state);
@@ -54,6 +78,7 @@ function withState(fn) {
     return common.fail(err);
   }
   rules.refreshTodayRecord(state);
+  if (!opts.noCapture) captureChanges(beforeEnts, state);
   store.save(state);
   return result;
 }
@@ -137,10 +162,15 @@ const ROUTES = [
   { method: 'GET', pattern: /^\/api\/records$/, handler: function (state) { return recordsApi.list(state); } },
   { method: 'POST', pattern: /^\/api\/review$/, handler: function (state, body) { return recordsApi.review(state, body); } },
   { method: 'GET', pattern: /^\/api\/stats$/, handler: function (state) { return recordsApi.stats(state); } },
-  { method: 'POST', pattern: /^\/api\/import$/, handler: function (state, body) { return settingsApi.importState(state, body); } }
+  { method: 'POST', pattern: /^\/api\/import$/, handler: function (state, body) { return settingsApi.importState(state, body); } },
+  // ---- 同步端点（SPEC §14.6）：服务端是同步中枢，LWW 裁决在这里发生 ----
+  { method: 'GET', pattern: /^\/api\/sync\/state$/, handler: function (state) { return syncApi.getState(state); } },
+  { method: 'GET', pattern: /^\/api\/sync\/changes$/, handler: function (state, body, m, query) { return syncApi.getChanges(state, query); } },
+  // push 自己管 rev 与日志（时间戳用客户端提供值），因此跳过通用变更捕获，避免服务端时钟把客户端的裁决结果盖掉
+  { method: 'POST', pattern: /^\/api\/sync\/push$/, noCapture: true, handler: function (state, body) { return syncApi.push(state, body); } }
 ];
 
-function handleApi(req, res, pathname, body) {
+function handleApi(req, res, pathname, body, query) {
   let matched = null;
   let pathExists = false;
   for (const route of ROUTES) {
@@ -156,11 +186,11 @@ function handleApi(req, res, pathname, body) {
   if (req.method === 'GET') {
     const state = readState();
     let result;
-    try { result = matched.route.handler(state, body, matched.m); } catch (err) { sendError(res, err); return; }
+    try { result = matched.route.handler(state, body, matched.m, query); } catch (err) { sendError(res, err); return; }
     sendJson(res, 200, result);
     return;
   }
-  const result = withState(function (state) { return matched.route.handler(state, body, matched.m); });
+  const result = withState(function (state) { return matched.route.handler(state, body, matched.m, query); }, { noCapture: !!matched.route.noCapture });
   if (!result || result.ok === false) {
     sendJson(res, (result && result.status) || 400, result || { ok: false, error: '请求无法处理' });
     return;
@@ -193,13 +223,15 @@ function createServer() {
   return http.createServer(function (req, res) {
     const parsed = new URL(req.url, 'http://localhost');
     const pathname = decodeURIComponent(parsed.pathname || '/');
+    const query = {};
+    parsed.searchParams.forEach(function (v, k) { query[k] = v; });
     if (pathname.indexOf('/api/') === 0) {
       if (!isAuthorized(req)) {
         sendJson(res, 401, { ok: false, error: '未授权' });
         return;
       }
       readBody(req).then(function (body) {
-        handleApi(req, res, pathname, body);
+        handleApi(req, res, pathname, body, query);
       }).catch(function (err) {
         sendError(res, err);
       });

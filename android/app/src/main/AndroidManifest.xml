@@ -4,6 +4,11 @@
     <!-- 局域网访问自建服务端 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 后台可靠响铃（SPEC §14.12）：前台服务 + 通知 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -22,5 +27,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+            前台服务：番茄钟计时提醒。
+            类型选 specialUse 的理由：本服务不做数据同步、不做媒体播放、不做定位，
+            不属于 dataSync / mediaPlayback / location 等任何法定类型；
+            它只做一件事 —— 番茄钟计时期间常驻通知并到点响铃。
+        -->
+        <service
+            android:name=".service.PomodoroService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="番茄钟计时提醒：番茄钟运行期间常驻通知显示剩余时间，并在到点时响铃提醒" />
+        </service>
     </application>
 </manifest>

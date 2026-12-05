@@ -541,6 +541,1294 @@
       {"path": "value.imported", "equals": true},
       {"path": "state.settings.userName", "equals": "导入"},
       {"path": "state.activityList", "length": 1}
-    ]}
+    ]},
+    {
+      "id": "sync-extract-entities",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.extractEntities",
+          "args": {
+            "state": {
+              "version": 1,
+              "settings": {
+                "userName": "",
+                "pomodoroMinutes": 25,
+                "shortBreakMinutes": 5,
+                "longBreakMinutes": 20,
+                "longBreakEvery": 4,
+                "bufferDays": 10,
+                "soundEnabled": true
+              },
+              "activityList": [
+                {
+                  "id": "a_1",
+                  "title": "客厅整洁",
+                  "estimate": 3,
+                  "deadline": null,
+                  "unplanned": false,
+                  "done": false,
+                  "doneAt": null,
+                  "createdAt": "2026-12-03T02:00:00.000Z",
+                  "committedOn": null
+                }
+              ],
+              "today": {
+                "date": "2026-12-03",
+                "committed": [
+                  {
+                    "activityId": "a_1",
+                    "title": "客厅整洁",
+                    "slots": [
+                      {
+                        "kind": "box",
+                        "filled": true
+                      }
+                    ],
+                    "completed": false,
+                    "used": 1,
+                    "internalMarks": [],
+                    "externalMarks": [],
+                    "reestimateLevel": 0
+                  }
+                ],
+                "unplannedUrgent": [
+                  {
+                    "id": "u_1",
+                    "title": "打电话订票",
+                    "from": "internal",
+                    "at": "2026-12-03T02:00:00.000Z",
+                    "done": false
+                  }
+                ],
+                "currentActivityId": "a_1",
+                "pomodorosCompleted": 1,
+                "pomodorosByMinutes": {
+                  "25": 1
+                }
+              },
+              "records": [
+                {
+                  "date": "2026-12-03",
+                  "pomodoros": 1,
+                  "estimateError": 0,
+                  "reestimates": 0,
+                  "reviewed": false
+                }
+              ],
+              "timer": {
+                "status": "idle",
+                "kind": "focus",
+                "minutes": 25,
+                "activityId": null,
+                "startedAt": null,
+                "endsAt": null,
+                "remainingSeconds": 0,
+                "voidedCount": 0,
+                "settled": null,
+                "ringing": false
+              },
+              "sync": {
+                "rev": 3,
+                "updatedAt": "2026-12-03T02:00:00.000Z",
+                "meta": {
+                  "activityList/a_1": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "title": "2026-12-03T02:00:00.000Z",
+                      "estimate": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 2
+                  },
+                  "settings/pomodoroMinutes": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "pomodoroMinutes": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 1
+                  }
+                },
+                "log": [],
+                "logMinRev": 0,
+                "conflicts": []
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.activityList/a_1.value.title",
+          "equals": "客厅整洁"
+        },
+        {
+          "path": "value.activityList/a_1.updatedAt",
+          "equals": "2026-12-03T02:00:00.000Z"
+        },
+        {
+          "path": "value.activityList/a_1.fieldUpdatedAt.title",
+          "equals": "2026-12-03T02:00:00.000Z"
+        },
+        {
+          "path": "value.settings/pomodoroMinutes.value.pomodoroMinutes",
+          "equals": 25
+        },
+        {
+          "path": "value.today/committed/a_1.value.activityId",
+          "equals": "a_1"
+        },
+        {
+          "path": "value.today/unplannedUrgent/u_1.value.title",
+          "equals": "打电话订票"
+        },
+        {
+          "path": "value.records/2026-12-03.value.pomodoros",
+          "equals": 1
+        },
+        {
+          "path": "value.today/currentActivityId.value.currentActivityId",
+          "equals": "a_1"
+        },
+        {
+          "path": "value.today/pomodorosCompleted.value.pomodorosCompleted",
+          "equals": 1
+        }
+      ]
+    },
+    {
+      "id": "sync-extract-no-meta",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.extractEntities",
+          "args": {
+            "state": {
+              "version": 1,
+              "settings": {
+                "userName": "",
+                "pomodoroMinutes": 25,
+                "shortBreakMinutes": 5,
+                "longBreakMinutes": 20,
+                "longBreakEvery": 4,
+                "bufferDays": 10,
+                "soundEnabled": true
+              },
+              "activityList": [
+                {
+                  "id": "a_1",
+                  "title": "客厅整洁",
+                  "estimate": 3,
+                  "deadline": null,
+                  "unplanned": false,
+                  "done": false,
+                  "doneAt": null,
+                  "createdAt": "2026-12-03T02:00:00.000Z",
+                  "committedOn": null
+                }
+              ],
+              "today": {
+                "date": "2026-12-03",
+                "committed": [
+                  {
+                    "activityId": "a_1",
+                    "title": "客厅整洁",
+                    "slots": [
+                      {
+                        "kind": "box",
+                        "filled": true
+                      }
+                    ],
+                    "completed": false,
+                    "used": 1,
+                    "internalMarks": [],
+                    "externalMarks": [],
+                    "reestimateLevel": 0
+                  }
+                ],
+                "unplannedUrgent": [
+                  {
+                    "id": "u_1",
+                    "title": "打电话订票",
+                    "from": "internal",
+                    "at": "2026-12-03T02:00:00.000Z",
+                    "done": false
+                  }
+                ],
+                "currentActivityId": "a_1",
+                "pomodorosCompleted": 1,
+                "pomodorosByMinutes": {
+                  "25": 1
+                }
+              },
+              "records": [
+                {
+                  "date": "2026-12-03",
+                  "pomodoros": 1,
+                  "estimateError": 0,
+                  "reestimates": 0,
+                  "reviewed": false
+                }
+              ],
+              "timer": {
+                "status": "idle",
+                "kind": "focus",
+                "minutes": 25,
+                "activityId": null,
+                "startedAt": null,
+                "endsAt": null,
+                "remainingSeconds": 0,
+                "voidedCount": 0,
+                "settled": null,
+                "ringing": false
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.activityList/a_1.updatedAt",
+          "equals": null
+        },
+        {
+          "path": "value.activityList/a_1.fieldUpdatedAt",
+          "isEmpty": true
+        },
+        {
+          "path": "value.activityList/a_1.value.title",
+          "equals": "客厅整洁"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-client-newer-wins",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "title": "服务端标题",
+                "estimate": 2
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z",
+                "estimate": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "title": "客户端标题",
+                "estimate": 3
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-04T02:00:00.000Z",
+                "estimate": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "客户端标题"
+        },
+        {
+          "path": "value.value.estimate",
+          "equals": 3
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        },
+        {
+          "path": "value.updatedAt",
+          "equals": "2026-12-04T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-equal-timestamp-server-wins",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "title": "服务端标题",
+                "estimate": 2
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z",
+                "estimate": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "title": "客户端标题",
+                "estimate": 3
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z",
+                "estimate": "2026-12-03T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "服务端标题"
+        },
+        {
+          "path": "value.value.estimate",
+          "equals": 2
+        },
+        {
+          "path": "value.conflicts",
+          "length": 2
+        },
+        {
+          "path": "value.conflicts.0.type",
+          "equals": "field"
+        },
+        {
+          "path": "value.conflicts.0.field",
+          "equals": "estimate"
+        },
+        {
+          "path": "value.conflicts.0.serverTs",
+          "equals": "2026-12-03T02:00:00.000Z"
+        },
+        {
+          "path": "value.conflicts.0.clientTs",
+          "equals": "2026-12-03T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-missing-timestamp-server-wins",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "title": "服务端标题",
+                "estimate": 2
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z",
+                "estimate": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "title": "客户端标题",
+                "estimate": 3
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {}
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "服务端标题"
+        },
+        {
+          "path": "value.value.estimate",
+          "equals": 2
+        },
+        {
+          "path": "value.conflicts",
+          "length": 2
+        },
+        {
+          "path": "value.conflicts.0.clientTs",
+          "equals": null
+        },
+        {
+          "path": "value.conflicts.0.serverTs",
+          "equals": "2026-12-03T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-client-only-field-wins",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "title": "服务端标题"
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "title": "服务端标题",
+                "deadline": "2026-12-31"
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "deadline": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "服务端标题"
+        },
+        {
+          "path": "value.value.deadline",
+          "equals": "2026-12-31"
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        },
+        {
+          "path": "value.fieldUpdatedAt.deadline",
+          "equals": "2026-12-04T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-client-new-entity",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": null,
+            "b": {
+              "value": {
+                "title": "新实体",
+                "estimate": 1
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-04T02:00:00.000Z",
+                "estimate": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "新实体"
+        },
+        {
+          "path": "value.value.estimate",
+          "equals": 1
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        },
+        {
+          "path": "value.updatedAt",
+          "equals": "2026-12-04T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-client-delete-newer",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "title": "服务端标题"
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": null,
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {}
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value",
+          "equals": null
+        },
+        {
+          "path": "value.updatedAt",
+          "equals": "2026-12-04T02:00:00.000Z"
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-client-delete-conflict",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "title": "服务端标题"
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-04T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": null,
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {}
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "服务端标题"
+        },
+        {
+          "path": "value.conflicts",
+          "length": 1
+        },
+        {
+          "path": "value.conflicts.0.type",
+          "equals": "delete"
+        },
+        {
+          "path": "value.conflicts.0.field",
+          "equals": null
+        },
+        {
+          "path": "value.conflicts.0.serverTs",
+          "equals": "2026-12-04T02:00:00.000Z"
+        },
+        {
+          "path": "value.conflicts.0.clientTs",
+          "equals": "2026-12-03T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-server-deleted-client-older",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": null,
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {}
+            },
+            "b": {
+              "value": {
+                "title": "客户端标题"
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-03T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value",
+          "equals": null
+        },
+        {
+          "path": "value.conflicts",
+          "length": 1
+        },
+        {
+          "path": "value.conflicts.0.type",
+          "equals": "delete"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-server-deleted-client-newer",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": null,
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {}
+            },
+            "b": {
+              "value": {
+                "title": "客户端标题"
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "title": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.title",
+          "equals": "客户端标题"
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-settings-field-level",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "pomodoroMinutes": 25
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "pomodoroMinutes": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "pomodoroMinutes": 30
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "pomodoroMinutes": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.pomodoroMinutes",
+          "equals": 30
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-settings-block",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "pomodoroMinutes": 25,
+                "bufferDays": 10,
+                "userName": "服务端"
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "pomodoroMinutes": "2026-12-03T02:00:00.000Z",
+                "bufferDays": "2026-12-03T02:00:00.000Z",
+                "userName": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "pomodoroMinutes": 30,
+                "bufferDays": 14,
+                "userName": "服务端"
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "pomodoroMinutes": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.pomodoroMinutes",
+          "equals": 30
+        },
+        {
+          "path": "value.value.bufferDays",
+          "equals": 10
+        },
+        {
+          "path": "value.value.userName",
+          "equals": "服务端"
+        },
+        {
+          "path": "value.conflicts",
+          "length": 1
+        },
+        {
+          "path": "value.conflicts.0.field",
+          "equals": "bufferDays"
+        },
+        {
+          "path": "value.conflicts.0.clientTs",
+          "equals": null
+        },
+        {
+          "path": "value.fieldUpdatedAt.pomodoroMinutes",
+          "equals": "2026-12-04T02:00:00.000Z"
+        },
+        {
+          "path": "value.fieldUpdatedAt.bufferDays",
+          "equals": "2026-12-03T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-merge-today-field-wrapper",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.mergeEntity",
+          "args": {
+            "a": {
+              "value": {
+                "currentActivityId": "a_1"
+              },
+              "updatedAt": "2026-12-03T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "currentActivityId": "2026-12-03T02:00:00.000Z"
+              }
+            },
+            "b": {
+              "value": {
+                "currentActivityId": "a_2"
+              },
+              "updatedAt": "2026-12-04T02:00:00.000Z",
+              "fieldUpdatedAt": {
+                "currentActivityId": "2026-12-04T02:00:00.000Z"
+              }
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.value.currentActivityId",
+          "equals": "a_2"
+        },
+        {
+          "path": "value.conflicts",
+          "length": 0
+        }
+      ]
+    },
+    {
+      "id": "sync-stamp-diff-mixed",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.stampDiff",
+          "args": {
+            "before": {
+              "version": 1,
+              "settings": {
+                "userName": "",
+                "pomodoroMinutes": 25,
+                "shortBreakMinutes": 5,
+                "longBreakMinutes": 20,
+                "longBreakEvery": 4,
+                "bufferDays": 10,
+                "soundEnabled": true
+              },
+              "activityList": [
+                {
+                  "id": "a_1",
+                  "title": "客厅整洁",
+                  "estimate": 3,
+                  "deadline": null,
+                  "unplanned": false,
+                  "done": false,
+                  "doneAt": null,
+                  "createdAt": "2026-12-03T02:00:00.000Z",
+                  "committedOn": null
+                }
+              ],
+              "today": {
+                "date": "2026-12-03",
+                "committed": [
+                  {
+                    "activityId": "a_1",
+                    "title": "客厅整洁",
+                    "slots": [
+                      {
+                        "kind": "box",
+                        "filled": true
+                      }
+                    ],
+                    "completed": false,
+                    "used": 1,
+                    "internalMarks": [],
+                    "externalMarks": [],
+                    "reestimateLevel": 0
+                  }
+                ],
+                "unplannedUrgent": [
+                  {
+                    "id": "u_1",
+                    "title": "打电话订票",
+                    "from": "internal",
+                    "at": "2026-12-03T02:00:00.000Z",
+                    "done": false
+                  }
+                ],
+                "currentActivityId": "a_1",
+                "pomodorosCompleted": 1,
+                "pomodorosByMinutes": {
+                  "25": 1
+                }
+              },
+              "records": [
+                {
+                  "date": "2026-12-03",
+                  "pomodoros": 1,
+                  "estimateError": 0,
+                  "reestimates": 0,
+                  "reviewed": false
+                }
+              ],
+              "timer": {
+                "status": "idle",
+                "kind": "focus",
+                "minutes": 25,
+                "activityId": null,
+                "startedAt": null,
+                "endsAt": null,
+                "remainingSeconds": 0,
+                "voidedCount": 0,
+                "settled": null,
+                "ringing": false
+              },
+              "sync": {
+                "rev": 3,
+                "updatedAt": "2026-12-03T02:00:00.000Z",
+                "meta": {
+                  "activityList/a_1": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "title": "2026-12-03T02:00:00.000Z",
+                      "estimate": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 2
+                  },
+                  "settings/pomodoroMinutes": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "pomodoroMinutes": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 1
+                  }
+                },
+                "log": [],
+                "logMinRev": 0,
+                "conflicts": []
+              }
+            },
+            "after": {
+              "version": 1,
+              "settings": {
+                "userName": "",
+                "pomodoroMinutes": 30,
+                "shortBreakMinutes": 5,
+                "longBreakMinutes": 20,
+                "longBreakEvery": 4,
+                "bufferDays": 10,
+                "soundEnabled": true
+              },
+              "activityList": [
+                {
+                  "id": "a_2",
+                  "title": "新增活动",
+                  "estimate": 1,
+                  "deadline": null,
+                  "unplanned": false,
+                  "done": false,
+                  "doneAt": null,
+                  "createdAt": "2026-12-03T02:00:00.000Z",
+                  "committedOn": null
+                }
+              ],
+              "today": {
+                "date": "2026-12-03",
+                "committed": [
+                  {
+                    "activityId": "a_1",
+                    "title": "客厅整洁",
+                    "slots": [
+                      {
+                        "kind": "box",
+                        "filled": true
+                      }
+                    ],
+                    "completed": false,
+                    "used": 1,
+                    "internalMarks": [],
+                    "externalMarks": [],
+                    "reestimateLevel": 0
+                  }
+                ],
+                "unplannedUrgent": [
+                  {
+                    "id": "u_1",
+                    "title": "打电话订票",
+                    "from": "internal",
+                    "at": "2026-12-03T02:00:00.000Z",
+                    "done": false
+                  }
+                ],
+                "currentActivityId": "a_1",
+                "pomodorosCompleted": 1,
+                "pomodorosByMinutes": {
+                  "25": 1
+                }
+              },
+              "records": [
+                {
+                  "date": "2026-12-03",
+                  "pomodoros": 1,
+                  "estimateError": 0,
+                  "reestimates": 0,
+                  "reviewed": false
+                }
+              ],
+              "timer": {
+                "status": "idle",
+                "kind": "focus",
+                "minutes": 25,
+                "activityId": null,
+                "startedAt": null,
+                "endsAt": null,
+                "remainingSeconds": 0,
+                "voidedCount": 0,
+                "settled": null,
+                "ringing": false
+              },
+              "sync": {
+                "rev": 3,
+                "updatedAt": "2026-12-03T02:00:00.000Z",
+                "meta": {
+                  "activityList/a_1": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "title": "2026-12-03T02:00:00.000Z",
+                      "estimate": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 2
+                  },
+                  "settings/pomodoroMinutes": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "pomodoroMinutes": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 1
+                  }
+                },
+                "log": [],
+                "logMinRev": 0,
+                "conflicts": []
+              }
+            },
+            "now": "2026-12-04T02:00:00.000Z"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.changes",
+          "length": 3
+        },
+        {
+          "path": "value.meta.settings/pomodoroMinutes.updatedAt",
+          "equals": "2026-12-04T02:00:00.000Z"
+        },
+        {
+          "path": "value.meta.settings/pomodoroMinutes.fieldUpdatedAt.pomodoroMinutes",
+          "equals": "2026-12-04T02:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "sync-stamp-diff-no-change",
+      "state": "S0",
+      "steps": [
+        {
+          "op": "sync.stampDiff",
+          "args": {
+            "before": {
+              "version": 1,
+              "settings": {
+                "userName": "",
+                "pomodoroMinutes": 25,
+                "shortBreakMinutes": 5,
+                "longBreakMinutes": 20,
+                "longBreakEvery": 4,
+                "bufferDays": 10,
+                "soundEnabled": true
+              },
+              "activityList": [
+                {
+                  "id": "a_1",
+                  "title": "客厅整洁",
+                  "estimate": 3,
+                  "deadline": null,
+                  "unplanned": false,
+                  "done": false,
+                  "doneAt": null,
+                  "createdAt": "2026-12-03T02:00:00.000Z",
+                  "committedOn": null
+                }
+              ],
+              "today": {
+                "date": "2026-12-03",
+                "committed": [
+                  {
+                    "activityId": "a_1",
+                    "title": "客厅整洁",
+                    "slots": [
+                      {
+                        "kind": "box",
+                        "filled": true
+                      }
+                    ],
+                    "completed": false,
+                    "used": 1,
+                    "internalMarks": [],
+                    "externalMarks": [],
+                    "reestimateLevel": 0
+                  }
+                ],
+                "unplannedUrgent": [
+                  {
+                    "id": "u_1",
+                    "title": "打电话订票",
+                    "from": "internal",
+                    "at": "2026-12-03T02:00:00.000Z",
+                    "done": false
+                  }
+                ],
+                "currentActivityId": "a_1",
+                "pomodorosCompleted": 1,
+                "pomodorosByMinutes": {
+                  "25": 1
+                }
+              },
+              "records": [
+                {
+                  "date": "2026-12-03",
+                  "pomodoros": 1,
+                  "estimateError": 0,
+                  "reestimates": 0,
+                  "reviewed": false
+                }
+              ],
+              "timer": {
+                "status": "idle",
+                "kind": "focus",
+                "minutes": 25,
+                "activityId": null,
+                "startedAt": null,
+                "endsAt": null,
+                "remainingSeconds": 0,
+                "voidedCount": 0,
+                "settled": null,
+                "ringing": false
+              },
+              "sync": {
+                "rev": 3,
+                "updatedAt": "2026-12-03T02:00:00.000Z",
+                "meta": {
+                  "activityList/a_1": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "title": "2026-12-03T02:00:00.000Z",
+                      "estimate": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 2
+                  },
+                  "settings/pomodoroMinutes": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "pomodoroMinutes": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 1
+                  }
+                },
+                "log": [],
+                "logMinRev": 0,
+                "conflicts": []
+              }
+            },
+            "after": {
+              "version": 1,
+              "settings": {
+                "userName": "",
+                "pomodoroMinutes": 25,
+                "shortBreakMinutes": 5,
+                "longBreakMinutes": 20,
+                "longBreakEvery": 4,
+                "bufferDays": 10,
+                "soundEnabled": true
+              },
+              "activityList": [
+                {
+                  "id": "a_1",
+                  "title": "客厅整洁",
+                  "estimate": 3,
+                  "deadline": null,
+                  "unplanned": false,
+                  "done": false,
+                  "doneAt": null,
+                  "createdAt": "2026-12-03T02:00:00.000Z",
+                  "committedOn": null
+                }
+              ],
+              "today": {
+                "date": "2026-12-03",
+                "committed": [
+                  {
+                    "activityId": "a_1",
+                    "title": "客厅整洁",
+                    "slots": [
+                      {
+                        "kind": "box",
+                        "filled": true
+                      }
+                    ],
+                    "completed": false,
+                    "used": 1,
+                    "internalMarks": [],
+                    "externalMarks": [],
+                    "reestimateLevel": 0
+                  }
+                ],
+                "unplannedUrgent": [
+                  {
+                    "id": "u_1",
+                    "title": "打电话订票",
+                    "from": "internal",
+                    "at": "2026-12-03T02:00:00.000Z",
+                    "done": false
+                  }
+                ],
+                "currentActivityId": "a_1",
+                "pomodorosCompleted": 1,
+                "pomodorosByMinutes": {
+                  "25": 1
+                }
+              },
+              "records": [
+                {
+                  "date": "2026-12-03",
+                  "pomodoros": 1,
+                  "estimateError": 0,
+                  "reestimates": 0,
+                  "reviewed": false
+                }
+              ],
+              "timer": {
+                "status": "idle",
+                "kind": "focus",
+                "minutes": 25,
+                "activityId": null,
+                "startedAt": null,
+                "endsAt": null,
+                "remainingSeconds": 0,
+                "voidedCount": 0,
+                "settled": null,
+                "ringing": false
+              },
+              "sync": {
+                "rev": 3,
+                "updatedAt": "2026-12-03T02:00:00.000Z",
+                "meta": {
+                  "activityList/a_1": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "title": "2026-12-03T02:00:00.000Z",
+                      "estimate": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 2
+                  },
+                  "settings/pomodoroMinutes": {
+                    "updatedAt": "2026-12-03T02:00:00.000Z",
+                    "fieldUpdatedAt": {
+                      "pomodoroMinutes": "2026-12-03T02:00:00.000Z"
+                    },
+                    "rev": 1
+                  }
+                },
+                "log": [],
+                "logMinRev": 0,
+                "conflicts": []
+              }
+            },
+            "now": "2026-12-04T02:00:00.000Z"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "path": "value.changes",
+          "length": 0
+        },
+        {
+          "path": "value.meta",
+          "isEmpty": true
+        }
+      ]
+    }
   ]
 }

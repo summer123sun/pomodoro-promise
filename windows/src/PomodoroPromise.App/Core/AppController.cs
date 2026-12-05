@@ -52,6 +52,21 @@ public sealed class AppController
     /// <summary>状态变化（写操作后、跨日归档后）。</summary>
     public event EventHandler? StateChanged;
 
+    /// <summary>同步协调器（未启用同步时为 null；桌面端默认仍是纯离线）。</summary>
+    public SyncCoordinator? Sync { get; set; }
+
+    /// <summary>是否捕获本地写操作的改动（启用同步时才捕获，避免无谓开销）。</summary>
+    public bool SyncCaptureEnabled { get; set; }
+
+    /// <summary>本地写操作后触发（携带写前 / 写后的状态快照，供同步登记改动）。</summary>
+    public event EventHandler<LocalChangeEventArgs>? LocalChanged;
+
+    public sealed class LocalChangeEventArgs : EventArgs
+    {
+        public string BeforeJson { get; init; } = "";
+        public string AfterJson { get; init; } = "";
+    }
+
     /// <summary>计时推进（每秒一次，仅刷新时钟显示）。</summary>
     public event EventHandler? Ticked;
 
@@ -77,11 +92,14 @@ public sealed class AppController
         try
         {
             Prepare();
+            string beforeJson = SyncCaptureEnabled ? StateJson.Serialize(State) : "";
             T? result = action(_service, State);
             Rules.RefreshTodayRecord(State);
+            string afterJson = SyncCaptureEnabled ? StateJson.Serialize(State) : "";
             _store.Save(State);
             SoundService.Enabled = State.Settings.SoundEnabled;
             if (StatusMessage.Length == 0 || StatusMessage == "番茄钟结束！") StatusMessage = "";
+            if (SyncCaptureEnabled) LocalChanged?.Invoke(this, new LocalChangeEventArgs { BeforeJson = beforeJson, AfterJson = afterJson });
             Notify();
             return result;
         }
@@ -143,6 +161,20 @@ public sealed class AppController
     public void SetStatus(string message)
     {
         StatusMessage = message;
+        Notify();
+    }
+
+    /// <summary>
+    /// 用服务端返回的权威状态整体覆盖本地（同步用）。
+    /// 保留桌面端独有的 today.notes（SPEC §13.3 的唯一扩展，服务端没有这个键）。
+    /// </summary>
+    public void ReplaceState(AppState incoming, string? notes)
+    {
+        if (notes != null) incoming.Today.Notes = notes;
+        State = incoming;
+        _rules.EnsureCurrentDay(State);
+        _store.Save(State);
+        SoundService.Enabled = State.Settings.SoundEnabled;
         Notify();
     }
 }

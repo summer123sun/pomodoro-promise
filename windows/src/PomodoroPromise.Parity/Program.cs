@@ -302,9 +302,43 @@ internal static class Program
             case "api.settingsImport":
                 return ctx.Service.SettingsImport(state, Body<ImportInput>(args, "body"));
 
+            // ---- 同步合并规则（SPEC §14.3 / §14.4 / §14.7）：与 JS 侧 server/sync/* 逐字节比对 ----
+            case "sync.extractEntities":
+                return SyncMerger.ExtractEntities(ArgNode(args, "state"));
+            case "sync.mergeEntity":
+            {
+                var merged = SyncMerger.MergeEntity(
+                    ArgNode(args, "a") as JsonObject,
+                    ArgNode(args, "b") as JsonObject);
+                return SyncMerger.MergeResultToJson(merged);
+            }
+            case "sync.stampDiff":
+            {
+                var (changes, meta) = SyncMerger.StampDiff(
+                    ArgNode(args, "before"),
+                    ArgNode(args, "after"),
+                    ArgString(args, "now"));
+                return new JsonObject
+                {
+                    ["changes"] = SyncMerger.ChangesToJson(changes),
+                    ["meta"] = meta
+                };
+            }
+
             default:
                 throw new InvalidOperationException("unknown op: " + op);
         }
+    }
+
+    private static JsonNode? ArgNode(JsonElement args, string name)
+    {
+        object? v = Arg(args, name);
+        if (v is JsonElement e)
+        {
+            if (e.ValueKind == JsonValueKind.Null || e.ValueKind == JsonValueKind.Undefined) return null;
+            return JsonNode.Parse(e.GetRawText());
+        }
+        return null;
     }
 
     private static CommittedEntry EntryArg(JsonElement args)

@@ -52,6 +52,44 @@
                 </StackPanel>
             </Border>
 
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleText}" Text="同步" />
+                    <TextBlock Style="{StaticResource MutedText}"
+                               Text="与自建 Node 服务端同步（手机端 ↔ 电脑端，服务端是中枢）。填入服务端地址与访问令牌后，电脑端的改动会自动出现在手机上，手机端的改动也会推回服务端。冲突按「字段级后写覆盖」裁决，被服务端较新版本覆盖的本地改动会在这里提示。未配置时桌面端完全离线，行为与原来一致。" />
+
+                    <WrapPanel Margin="0,12,0,0">
+                        <StackPanel Margin="0,0,10,6">
+                            <TextBlock Text="服务端地址" Style="{StaticResource MutedText}" />
+                            <TextBox x:Name="SyncServerInput" Width="220"
+                                     automation:AutomationProperties.AutomationId="InputSyncServer" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,6">
+                            <TextBlock Text="访问令牌" Style="{StaticResource MutedText}" />
+                            <TextBox x:Name="SyncTokenInput" Width="160"
+                                     automation:AutomationProperties.AutomationId="InputSyncToken" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,6">
+                            <TextBlock Text="同步间隔（秒）" Style="{StaticResource MutedText}" />
+                            <TextBox x:Name="SyncIntervalInput" Width="70"
+                                     automation:AutomationProperties.AutomationId="InputSyncInterval" />
+                        </StackPanel>
+                        <CheckBox x:Name="SyncAutoCheck" Content="自动同步（定时 + 启动 + 获得焦点）" VerticalAlignment="Bottom" Margin="0,0,12,10"
+                                  automation:AutomationProperties.AutomationId="ChkSyncAuto" />
+                        <Button Content="保存同步设置" VerticalAlignment="Bottom" Margin="0,0,10,10"
+                                Style="{StaticResource PrimaryButton}"
+                                automation:AutomationProperties.AutomationId="BtnSaveSync"
+                                Click="OnSaveSync" />
+                        <Button Content="立即同步" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                automation:AutomationProperties.AutomationId="BtnSyncNow"
+                                Click="OnSyncNow" />
+                    </WrapPanel>
+                    <TextBlock x:Name="SyncStatusText" Style="{StaticResource MutedText}" Margin="0,6,0,0"
+                               automation:AutomationProperties.AutomationId="SyncStatus" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="数据" />

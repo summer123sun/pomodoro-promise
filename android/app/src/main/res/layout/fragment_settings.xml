@@ -52,6 +52,54 @@
             android:layout_marginTop="8dp"
             android:text="保存连接设置并刷新" />
 
+
+        <TextView
+            style="@style/PP.SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="同步" />
+
+        <TextView
+            style="@style/PP.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="手机与电脑通过这台服务器同步。电脑端的改动会自动出现在手机上，手机端的改动也会推回服务器。冲突按「字段级后写覆盖」裁决（以服务端时间戳为准）。" />
+
+        <TextView
+            android:id="@+id/tv_sync_status"
+            style="@style/PP.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sync_now"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="立即同步" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/sw_background_ring"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="后台响铃（锁屏 / 切到后台也能准时响）" />
+
+        <TextView
+            style="@style/PP.SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="关于" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_about"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="关于本应用（版本 / 构建时间 / 许可证 / 规则来源）" />
+
         <TextView
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"

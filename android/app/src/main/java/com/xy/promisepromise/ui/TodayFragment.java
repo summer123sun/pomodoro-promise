@@ -42,6 +42,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private AppController controller;
 
     private TimerRingView ring;
+    private TextView syncStatus;
     private TextView timerStatus;
     private TextView timerMeta;
     private TextView currentTitle;
@@ -76,6 +77,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         ring = v.findViewById(R.id.ring);
+        syncStatus = v.findViewById(R.id.sync_status);
         timerStatus = v.findViewById(R.id.timer_status);
         timerMeta = v.findViewById(R.id.timer_meta);
         currentTitle = v.findViewById(R.id.current_title);
@@ -213,6 +215,12 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         final TimerState t = s.timer;
 
         ring.setProgress(t.totalSeconds(), controller.displayRemainingSeconds(), kindLabel(t.kind));
+        if (syncStatus != null) {
+            syncStatus.setText(controller.syncStatus());
+            syncStatus.setTextColor(controller.isOffline()
+                    ? androidx.core.content.ContextCompat.getColor(requireContext(), R.color.warn)
+                    : androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ink_light));
+        }
         timerStatus.setText(statusText(t) + " · " + kindLabel(t.kind));
         timerMeta.setText("今日番茄 " + s.today.pomodorosCompleted
                 + "　作废 " + t.voidedCount

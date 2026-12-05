@@ -15,6 +15,8 @@ public final class Prefs {
     private static final String FILE = "pomodoro_promise";
     private static final String KEY_SERVER = "pp_server";
     private static final String KEY_TOKEN = "pp_token";
+    /** 后台响铃开关（SPEC §14.12） */
+    private static final String KEY_BACKGROUND_RING = "pp_background_ring";
 
     private final SharedPreferences sp;
 
@@ -37,6 +39,15 @@ public final class Prefs {
 
     public void setToken(String token) {
         sp.edit().putString(KEY_TOKEN, (token == null) ? "" : token.trim()).apply();
+    }
+
+    /** 是否启用后台响铃（前台服务常驻通知 + 到点响铃） */
+    public boolean backgroundRing() {
+        return sp.getBoolean(KEY_BACKGROUND_RING, true);
+    }
+
+    public void setBackgroundRing(boolean enabled) {
+        sp.edit().putBoolean(KEY_BACKGROUND_RING, enabled).apply();
     }
 
     /** 去掉首尾空白与结尾斜杠 */

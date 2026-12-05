@@ -2,7 +2,9 @@
 bin/
 obj/
 publish/
+release/
 *.user
+*.exe
 
 # parity 比对输出（不入库）
 tools/parity/.out/

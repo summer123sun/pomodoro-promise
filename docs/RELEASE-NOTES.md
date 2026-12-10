@@ -13,8 +13,8 @@
 | 文件名 | `PomodoroPromise-1.1.0-release.apk` |
 | 归档路径 | `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0-release.apk`（**不打包 zip**） |
 | 构建产物 | `android/app/build/outputs/apk/release/app-release.apk` |
-| 大小 | 10,097,226 字节（约 9.6 MB） |
-| SHA256 | `C1161C78C35BADC3812DC5D8FF50BBBE8CD53C40CD235BD306C2E45136DA625E` |
+| 大小 | 10,115,711 字节（约 9.6 MB） |
+| SHA256 | `05F2C07584F7C8568239EDB486A503477BB11D2C1F49B03B12F45A6A80459195` |
 | package | `com.xy.promisepromise` |
 | versionName / versionCode | `1.1.0` / `2` |
 | minSdk / targetSdk / compileSdk | 30 / 37 / 37 |
@@ -72,7 +72,7 @@ PP_KEY_PASSWORD=pompromise2026
 | Windows 端 | 设置页「同步」卡片（地址 / 令牌 / 立即同步 / 自动同步开关 / 间隔默认 10 秒）；**定时 + 启动 + 获得焦点**三处主动拉取；冲突提示「部分本地改动被服务端较新版本覆盖」；未配置地址时**完全离线**，行为与原来一致 |
 
 冲突裁决：**字段级 last-write-wins，以服务端时间戳为准**。服务端与桌面端各有一套实现，
-用 `windows/tools/parity/` 的双实现逐字节比对工具钉死（既有 46 + 新增 16 = **62 个用例全绿**）。
+用 `windows/tools/parity/` 的双实现逐字节比对工具钉死（**64 个用例全绿**：既有 62 + 新增 2 条 R2 计时守卫）。
 
 ### 3.2 后台可靠响铃（SPEC §14.12）
 
@@ -94,13 +94,13 @@ PP_KEY_PASSWORD=pompromise2026
 ## 4. 复现验证命令
 
 ```powershell
-# 服务端单测（67 个）
+# 服务端单测（74 个）
 node --test 'server/__tests__/*.test.js'
 
-# 双实现逐字节比对（62 个用例）
+# 双实现逐字节比对（64 个用例）
 powershell -NoProfile -ExecutionPolicy Bypass -File windows\tools\parity\parity.ps1
 
-# 安卓单测
+# 安卓单测（34 个）
 cd android; $env:GRADLE_USER_HOME='D:\Users\summer\Downloads\Android\.gradle'
 .\gradlew.bat --offline :app:testDebugUnitTest
 
@@ -119,3 +119,45 @@ cd android; $env:GRADLE_USER_HOME='D:\Users\summer\Downloads\Android\.gradle'
 3. **变更日志窗口 500 条**：客户端离线超过窗口后 `/api/sync/changes` 返回 `truncated`，客户端自动退回全量拉取。
 4. **同分钟内的多次写入**：客户端连续改同一字段时，以最后一次为准（队列按 path 去重）。
 5. 安卓端**未**接入 instrumented UI 测试（按任务书要求走零依赖 adb + uiautomator 脚本方案）。
+
+---
+
+## 6. Run B 增量（2026-12-11）：UI 美化 + 生命周期审查整改
+
+### 6.1 三端 UI 界面美化（SPEC §15）
+
+- **深色主题**：安卓 `values-night/` + DayNight、Windows `Colors.Dark.xaml` + `ThemeManager`；Web 端按 §14.14 不做深色。
+- **空状态图形化**：安卓 `EmptyStateView`（自绘图标 + 说明 + 主行动按钮）、Windows 同构空状态。
+- **过渡动效**：安卓 `Motion.java` + `res/anim/`，进场动效按条目 id 去重，不重复播放。
+- **无障碍**：自绘控件（计时环 / 预估格）补 `contentDescription`；对比度脚本实测 18 项全通过（0 项不达标、0 项 token 不一致）。
+- **三端 token 统一**：以 Web `styles.css` 为基准统一 13 个色标，浅深两套三端逐项一致。
+
+### 6.2 生命周期前五步顾问审查的 P0 整改（见 `docs/LIFECYCLE/06`）
+
+| 缺陷 | 整改 |
+|---|---|
+| R2「单活动专注」未落地 | 服务端 `pickActivity` + C# `PickActivity` 计时守卫（错误文案逐字节一致）+ 三端 UI 禁用 + 2 条 parity 用例 + 5 条服务端单测 |
+| 离线改标题不级联 | `server/sync/entities.js` 补 `today/committed[].title` 级联 + 2 条服务端单测 |
+| 安卓冲突提示仅 Toast | 改为常驻提示条（`NoticeHolder`，纯 Java 可 JVM 单测，8 例）；冲突提示不被后续同步周期清除 |
+| `windows/README.md` 陈述不存在的键名缺陷 | 已订正，并补「与服务端同步」小节 |
+| 契约缺口（§14.2 / §8） | SPEC **追加** §16（元数据落点、常量登记、`/api/import` 与 `reestimateCount`、R13 窗口口径）——`git diff --numstat docs/SPEC.md` = **226 增 / 0 删** |
+
+### 6.3 本轮复验实测
+
+| 验证项 | 结果 |
+|---|---|
+| 服务端单测 | **74 / 74** |
+| 双实现 parity（逐字节） | **64 / 64，FAILED 0** |
+| Windows xunit | **30 / 30**（Domain 25 + App 5） |
+| 安卓 JVM 单测 | **34 / 34** |
+| 安卓 UI 自动化 | **7 PASS / 0 FAIL** |
+| 对比度实测 | 18 项全通过，未达标 0 项 |
+
+### 6.4 本轮产物
+
+| 产物 | 大小 | SHA256 |
+|---|---|---|
+| `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0-release.apk` | 10,115,711 B | `05F2C07584F7C8568239EDB486A503477BB11D2C1F49B03B12F45A6A80459195` |
+| `D:\summer\maxmin\tmp\番茄承诺-1.1.0.exe` | 75,913,958 B | `1A37684ED486F0090F8256C6DF92D97771FD3988813B6EC55F2AFB2DD4C2DC4D` |
+
+> APK 签名（v1+v2+v3）与证书不变（证书 SHA-256 `e8f551ca…5826`），可**覆盖安装**上一版包。

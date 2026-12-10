@@ -39,6 +39,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private SwitchCompat swSound;
     private SwitchCompat swBackgroundRing;
     private TextView tvSyncStatus;
+    private android.widget.LinearLayout syncEmptyContainer;
     private MaterialButton btnSaveServer;
     private MaterialButton btnSaveSettings;
     private MaterialButton btnSyncNow;
@@ -66,6 +67,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         swSound = v.findViewById(R.id.sw_sound);
         swBackgroundRing = v.findViewById(R.id.sw_background_ring);
         tvSyncStatus = v.findViewById(R.id.tv_sync_status);
+        syncEmptyContainer = v.findViewById(R.id.sync_empty_container);
         btnSaveServer = v.findViewById(R.id.btn_save_server);
         btnSaveSettings = v.findViewById(R.id.btn_save_settings);
         btnSyncNow = v.findViewById(R.id.btn_sync_now);
@@ -164,6 +166,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         if (s == null) return;
         // 同步状态与后台响铃开关每次都更新（与「一次性初始化」的那几项分开）
         tvSyncStatus.setText(controller().syncStatus());
+        renderSyncEmpty();
         boolean ring = controller().prefs().backgroundRing();
         if (swBackgroundRing.isChecked() != ring) swBackgroundRing.setChecked(ring);
         Settings settings = s.settings;
@@ -175,6 +178,25 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         etLongBreakEvery.setText(String.valueOf(settings.longBreakEvery));
         etBufferDays.setText(String.valueOf(settings.bufferDays));
         swSound.setChecked(settings.soundEnabled);
+    }
+
+    /** 图形化空状态：还没配置服务器（SPEC §15.4） */
+    private void renderSyncEmpty() {
+        if (syncEmptyContainer == null) return;
+        syncEmptyContainer.removeAllViews();
+        boolean configured = controller.prefs().server() != null && controller.prefs().server().length() > 0;
+        if (configured) return;
+        EmptyStateView empty = new EmptyStateView(requireContext());
+        empty.bind(R.drawable.empty_settings,
+                "还没有配置服务器。填上电脑在局域网里的地址，手机就能和电脑双向同步。",
+                "填写服务器地址",
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        etServer.requestFocus();
+                    }
+                });
+        syncEmptyContainer.addView(empty);
     }
 
     private void saveConnection() {

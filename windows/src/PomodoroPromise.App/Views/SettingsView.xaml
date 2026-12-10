@@ -7,6 +7,28 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Style="{StaticResource TitleText}" Text="外观" />
+                    <TextBlock Style="{StaticResource MutedText}"
+                               Text="主题三选一：浅色 / 深色 / 跟随系统。默认跟随系统。切换立即生效，不需要重启。" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <RadioButton x:Name="ThemeSystemRadio" Content="跟随系统" GroupName="AppTheme"
+                                     automation:AutomationProperties.AutomationId="RadioThemeSystem"
+                                     automation:AutomationProperties.Name="主题：跟随系统"
+                                     Checked="OnThemeChanged" />
+                        <RadioButton x:Name="ThemeLightRadio" Content="浅色" GroupName="AppTheme"
+                                     automation:AutomationProperties.AutomationId="RadioThemeLight"
+                                     automation:AutomationProperties.Name="主题：浅色"
+                                     Checked="OnThemeChanged" />
+                        <RadioButton x:Name="ThemeDarkRadio" Content="深色" GroupName="AppTheme"
+                                     automation:AutomationProperties.AutomationId="RadioThemeDark"
+                                     automation:AutomationProperties.Name="主题：深色"
+                                     Checked="OnThemeChanged" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="设置" />
                     <TextBlock Style="{StaticResource MutedText}"
                                Text="25 分钟没有科学依据，不存在四海皆准的最佳长度。频繁中断就缩短；换档后请重新积累基线。" />
@@ -15,7 +37,8 @@
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="姓名" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="UserNameInput" Width="180"
-                                     automation:AutomationProperties.AutomationId="InputUserName" />
+                                     automation:AutomationProperties.AutomationId="InputUserName"
+                                     automation:AutomationProperties.Name="姓名" />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="番茄钟（分钟）" Style="{StaticResource MutedText}" />
@@ -63,12 +86,14 @@
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="服务端地址" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="SyncServerInput" Width="220"
-                                     automation:AutomationProperties.AutomationId="InputSyncServer" />
+                                     automation:AutomationProperties.AutomationId="InputSyncServer"
+                                     automation:AutomationProperties.Name="服务端地址" />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="访问令牌" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="SyncTokenInput" Width="160"
-                                     automation:AutomationProperties.AutomationId="InputSyncToken" />
+                                     automation:AutomationProperties.AutomationId="InputSyncToken"
+                                     automation:AutomationProperties.Name="访问令牌" />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="同步间隔（秒）" Style="{StaticResource MutedText}" />
@@ -86,7 +111,8 @@
                                 Click="OnSyncNow" />
                     </WrapPanel>
                     <TextBlock x:Name="SyncStatusText" Style="{StaticResource MutedText}" Margin="0,6,0,0"
-                               automation:AutomationProperties.AutomationId="SyncStatus" />
+                               automation:AutomationProperties.AutomationId="SyncStatus"
+                               automation:AutomationProperties.Name="同步状态" />
                 </StackPanel>
             </Border>
 

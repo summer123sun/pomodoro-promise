@@ -2,18 +2,24 @@ package com.xy.promisepromise;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
 import com.xy.promisepromise.ui.AboutFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
+import com.xy.promisepromise.ui.Motion;
 import com.xy.promisepromise.ui.ReviewFragment;
 import com.xy.promisepromise.ui.SettingsFragment;
 import com.xy.promisepromise.ui.TodayFragment;
@@ -31,6 +37,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         controller = new AppController(this);
+        applySystemBarAppearance();
 
         BottomNavigationView nav = findViewById(R.id.nav);
         nav.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
@@ -56,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        applySystemBarAppearance();
         if (controller != null) {
             controller.resume();
             controller.refresh();
@@ -68,6 +76,19 @@ public class MainActivity extends AppCompatActivity {
         if (controller != null) {
             controller.pause();
         }
+    }
+
+    /**
+     * 状态栏 / 导航栏图标随主题反转（SPEC §15.3）：
+     * 浅色主题用深色图标，深色主题用浅色图标，两套都必须正确。
+     */
+    private void applySystemBarAppearance() {
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        WindowInsetsControllerCompat bars =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(!night);
+        bars.setAppearanceLightNavigationBars(!night);
     }
 
     /** 打开「关于」页（返回栈里可退回设置页） */
@@ -84,8 +105,18 @@ public class MainActivity extends AppCompatActivity {
         return controller;
     }
 
+    /** 供空状态的主行动按钮跳转 Tab（SPEC §15.4） */
+    public void selectTab(int itemId) {
+        BottomNavigationView nav = findViewById(R.id.nav);
+        if (nav != null && nav.getSelectedItemId() != itemId) {
+            nav.setSelectedItemId(itemId);
+            return;
+        }
+        showTab(itemId);
+    }
+
     private void showTab(int itemId) {
-        androidx.fragment.app.Fragment fragment;
+        Fragment fragment;
         if (itemId == R.id.nav_list) {
             fragment = new ListFragment();
         } else if (itemId == R.id.nav_review) {
@@ -95,9 +126,11 @@ public class MainActivity extends AppCompatActivity {
         } else {
             fragment = new TodayFragment();
         }
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.container, fragment)
-                .commit();
+        FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+        // 页面切换淡入 120ms（SPEC §15.5）；系统关闭动画时一律不播
+        if (Motion.animationsEnabled(this)) {
+            tx.setCustomAnimations(R.anim.fade_in, R.anim.fade_out);
+        }
+        tx.replace(R.id.container, fragment).commit();
     }
 }

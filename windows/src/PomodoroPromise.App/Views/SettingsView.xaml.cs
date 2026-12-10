@@ -24,10 +24,31 @@ public partial class SettingsView : UserControl
         _controller = controller;
         _sync = sync;
         InitializeComponent();
+        ApplyThemeSelection();
         _controller.StateChanged += (_, _) => Render();
         if (_sync is not null) _sync.StatusChanged += (_, _) => Render();
         Loaded += (_, _) => Render();
         Render();
+    }
+
+    /// <summary>把当前主题回填到三个单选按钮。</summary>
+    private void ApplyThemeSelection()
+    {
+        ThemeSystemRadio.IsChecked = ThemeManager.Current == AppTheme.System;
+        ThemeLightRadio.IsChecked = ThemeManager.Current == AppTheme.Light;
+        ThemeDarkRadio.IsChecked = ThemeManager.Current == AppTheme.Dark;
+    }
+
+    /// <summary>主题切换（浅色 / 深色 / 跟随系统）。运行时立即生效（DynamicResource）。</summary>
+    private void OnThemeChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        AppTheme theme = ThemeSystemRadio.IsChecked == true
+            ? AppTheme.System
+            : (ThemeLightRadio.IsChecked == true ? AppTheme.Light : AppTheme.Dark);
+        if (theme == ThemeManager.Current) return;
+        ThemeManager.Set(theme);
+        _controller.SetStatus("主题已切换：" + (theme == AppTheme.System ? "跟随系统" : theme == AppTheme.Light ? "浅色" : "深色"));
     }
 
     public void Render()

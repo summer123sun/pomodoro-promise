@@ -1,22 +1,27 @@
 package com.xy.promisepromise.ui;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import androidx.core.content.ContextCompat;
+
+import com.xy.promisepromise.R;
 
 /**
  * 圆环进度计时器（自绘 View，Canvas 画弧）+ 居中倒计时 MM:SS。
  * 倒数而非正数（SPEC §9.3）。与 Web 版一致：剩余时间越多，圆环画得越长。
+ *
+ * SPEC §15：颜色随主题（深浅两套自动切换）；剩余时间用 ValueAnimator **平滑插值**
+ * （不跳变）；数字用等宽字形（每秒跳动不左右抖）；自绘控件提供无障碍朗读。
  */
 public class TimerRingView extends View {
-
-    private static final int INK = Color.parseColor("#33322E");
-    private static final int TRACK = Color.parseColor("#E4DCCE");
-    private static final int TOMATO = Color.parseColor("#E4572E");
 
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -29,6 +34,10 @@ public class TimerRingView extends View {
     private int remainingSeconds = 0;
     private String kindLabel = "专注";
 
+    /** 当前显示（插值后）的剩余比例 0~1 */
+    private float shownRatio = 0f;
+    private ValueAnimator ratioAnimator;
+
     public TimerRingView(Context context) {
         this(context, null);
     }
@@ -38,18 +47,33 @@ public class TimerRingView extends View {
         density = getResources().getDisplayMetrics().density;
         trackPaint.setStyle(Paint.Style.STROKE);
         trackPaint.setStrokeWidth(7f * density);
-        trackPaint.setColor(TRACK);
         barPaint.setStyle(Paint.Style.STROKE);
         barPaint.setStrokeWidth(7f * density);
         barPaint.setStrokeCap(Paint.Cap.ROUND);
-        barPaint.setColor(TOMATO);
-        clockPaint.setColor(INK);
         clockPaint.setTextAlign(Paint.Align.CENTER);
         clockPaint.setTextSize(34f * density);
         clockPaint.setFakeBoldText(true);
-        kindPaint.setColor(Color.parseColor("#7A766C"));
+        // 等宽数字：倒计时每秒变化时不左右抖动（SPEC §15.2）
+        clockPaint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
         kindPaint.setTextAlign(Paint.Align.CENTER);
         kindPaint.setTextSize(13f * density);
+        applyThemeColors();
+    }
+
+    /** 颜色随主题取（深色模式下资源自动切换，SPEC §15.1） */
+    private void applyThemeColors() {
+        Context c = getContext();
+        if (c == null) return;
+        trackPaint.setColor(ContextCompat.getColor(c, R.color.line));
+        barPaint.setColor(ContextCompat.getColor(c, R.color.tomato));
+        clockPaint.setColor(ContextCompat.getColor(c, R.color.ink));
+        kindPaint.setColor(ContextCompat.getColor(c, R.color.muted));
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        applyThemeColors();
     }
 
     /** 设置总长（秒）、剩余（秒）与计时类型标签 */
@@ -57,8 +81,48 @@ public class TimerRingView extends View {
         this.totalSeconds = Math.max(1, totalSeconds);
         this.remainingSeconds = Math.max(0, remainingSeconds);
         this.kindLabel = (kindLabel == null) ? "" : kindLabel;
-        setContentDescription("剩余 " + format(this.remainingSeconds));
+        setContentDescription("剩余 " + describeRemaining(this.remainingSeconds));
+        animateTo(targetRatio());
         invalidate();
+    }
+
+    private float targetRatio() {
+        float ratio = (totalSeconds > 0) ? ((float) remainingSeconds / totalSeconds) : 0f;
+        if (ratio < 0f) ratio = 0f;
+        if (ratio > 1f) ratio = 1f;
+        return ratio;
+    }
+
+    /** 剩余比例平滑插值（SPEC §15.5） */
+    private void animateTo(float target) {
+        if (ratioAnimator != null) {
+            ratioAnimator.cancel();
+            ratioAnimator = null;
+        }
+        if (!Motion.animationsEnabled(getContext())) {
+            shownRatio = target;
+            invalidate();
+            return;
+        }
+        ratioAnimator = ValueAnimator.ofFloat(shownRatio, target);
+        ratioAnimator.setDuration(Motion.RING);
+        ratioAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                shownRatio = (Float) animation.getAnimatedValue();
+                invalidate();
+            }
+        });
+        ratioAnimator.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        if (ratioAnimator != null) {
+            ratioAnimator.cancel();
+            ratioAnimator = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     /** MM:SS */
@@ -68,6 +132,12 @@ public class TimerRingView extends View {
         int sec = s % 60;
         if (m > 99) m = 99;
         return (m < 10 ? "0" : "") + m + ":" + (sec < 10 ? "0" : "") + sec;
+    }
+
+    /** 「12 分 30 秒」——无障碍朗读用 */
+    public static String describeRemaining(int seconds) {
+        int s = Math.max(0, seconds);
+        return (s / 60) + " 分 " + (s % 60) + " 秒";
     }
 
     @Override
@@ -81,7 +151,7 @@ public class TimerRingView extends View {
 
         canvas.drawArc(arc, 0f, 360f, false, trackPaint);
 
-        float ratio = (totalSeconds > 0) ? ((float) remainingSeconds / totalSeconds) : 0f;
+        float ratio = shownRatio;
         if (ratio < 0f) ratio = 0f;
         if (ratio > 1f) ratio = 1f;
         if (ratio > 0f) {
@@ -95,5 +165,14 @@ public class TimerRingView extends View {
         if (kindLabel.length() > 0) {
             canvas.drawText(kindLabel, getWidth() / 2f, clockY + 22f * density, kindPaint);
         }
+    }
+
+    /** 无障碍：朗读「剩余 12 分 30 秒」（SPEC §15.6） */
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setClassName(TimerRingView.class.getName());
+        info.setContentDescription(getContentDescription());
+        info.setText(format(remainingSeconds));
     }
 }

@@ -1,10 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 色板基准：public/styles.css（Web 端）。SPEC §15.1（浅色）。
+     说明：Android 资源名不允许连字符，故 tomato-soft / on-primary / line-strong
+     分别写作 tomato_soft / on_primary / line_strong。 -->
 <resources>
     <color name="tomato">#E4572E</color>
-    <color name="paper">#FBF6EE</color>
-    <color name="card">#FFFDF8</color>
-    <color name="ink">#33322E</color>
-    <color name="ink_light">#7A766C</color>
-    <color name="warn">#C8892B</color>
-    <color name="line">#E4DCCE</color>
+    <color name="tomato_dark">#C4431F</color>
+    <color name="tomato_soft">#1AE4572E</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="paper">#F7F3EC</color>
+    <color name="card">#FFFDF9</color>
+    <color name="ink">#33302C</color>
+    <color name="muted">#736A60</color>
+    <color name="line">#E3DCD1</color>
+    <color name="line_strong">#8A7F71</color>
+    <color name="ok">#3F7D58</color>
+    <color name="warn">#B26A1F</color>
+    <color name="danger">#C0392B</color>
     <color name="ic_launcher_background">#E4572E</color>
 </resources>

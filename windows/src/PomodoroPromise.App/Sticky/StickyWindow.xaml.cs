@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using PomodoroPromise.App.Controls;
 using PomodoroPromise.App.Core;
 using PomodoroPromise.Domain;
@@ -15,10 +16,11 @@ namespace PomodoroPromise.App.Sticky;
 /// </summary>
 public partial class StickyWindow : Window
 {
-    private const double CapsuleWidth = 44;
-    private const double CapsuleHeight = 140;
-    private const double ExpandedWidth = 320;
-    private const double ExpandedHeight = 220;
+    // 窗口尺寸含 8px 阴影留白（Root.Margin = 8），内容区仍是 44x140 / 320x220
+    private const double CapsuleWidth = 60;
+    private const double CapsuleHeight = 156;
+    private const double ExpandedWidth = 336;
+    private const double ExpandedHeight = 236;
     private const double EdgeThreshold = 24;
 
     private readonly AppController _controller;
@@ -204,33 +206,70 @@ public partial class StickyWindow : Window
         }
     }
 
-    /// <summary>折叠为 44px 胶囊并吸附到指定左边距。</summary>
+    /// <summary>折叠为 44px 胶囊并吸附到指定左边距（180ms CubicEase 过渡，SPEC §15.5）。</summary>
     public void Collapse(double left)
     {
         _collapsed = true;
-        ExpandedPanel.Visibility = Visibility.Collapsed;
-        CapsulePanel.Visibility = Visibility.Visible;
         Root.Padding = new Thickness(6);
         Root.CornerRadius = new CornerRadius(22);
-        Width = CapsuleWidth;
-        Height = CapsuleHeight;
         Left = left;
         Top = Math.Clamp(Top, WorkArea.Top, Math.Max(WorkArea.Top, WorkArea.Bottom - CapsuleHeight));
+        AnimateTransition(CapsuleWidth, CapsuleHeight, 0.0, () =>
+        {
+            ExpandedPanel.Visibility = Visibility.Collapsed;
+            CapsulePanel.Visibility = Visibility.Visible;
+        });
     }
 
-    /// <summary>展开为完整便签。</summary>
+    /// <summary>展开为完整便签（180ms CubicEase 过渡，SPEC §15.5）。</summary>
     public void Expand()
     {
         _collapsed = false;
         ExpandedPanel.Visibility = Visibility.Visible;
         CapsulePanel.Visibility = Visibility.Collapsed;
         Root.Padding = new Thickness(12);
-        Root.CornerRadius = new CornerRadius(10);
-        Width = ExpandedWidth;
-        Height = ExpandedHeight;
+        Root.CornerRadius = new CornerRadius(12);
         Rect work = WorkArea;
         Left = Math.Clamp(Left, work.Left + 8, Math.Max(work.Left + 8, work.Right - ExpandedWidth - 8));
         Top = Math.Clamp(Top, work.Top + 8, Math.Max(work.Top + 8, work.Bottom - ExpandedHeight - 8));
+        Root.Opacity = 0.0;
+        AnimateTransition(ExpandedWidth, ExpandedHeight, 1.0);
+    }
+
+    /// <summary>宽度 / 透明度过渡（Storyboard + CubicEase，180ms）。</summary>
+    private void AnimateTransition(double targetWidth, double targetHeight, double targetOpacity, Action? completed = null)
+    {
+        var duration = new Duration(TimeSpan.FromMilliseconds(180));
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        var width = new DoubleAnimation(Width, targetWidth, duration) { EasingFunction = ease };
+        var height = new DoubleAnimation(Height, targetHeight, duration) { EasingFunction = ease };
+        Storyboard.SetTarget(width, this);
+        Storyboard.SetTargetProperty(width, new PropertyPath(Window.WidthProperty));
+        Storyboard.SetTarget(height, this);
+        Storyboard.SetTargetProperty(height, new PropertyPath(Window.HeightProperty));
+
+        var opacity = new DoubleAnimation(Root.Opacity, targetOpacity, duration)
+        {
+            EasingFunction = ease,
+            FillBehavior = FillBehavior.HoldEnd
+        };
+        Storyboard.SetTarget(opacity, Root);
+        Storyboard.SetTargetProperty(opacity, new PropertyPath(UIElement.OpacityProperty));
+
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(width);
+        storyboard.Children.Add(height);
+        storyboard.Children.Add(opacity);
+        storyboard.Completed += (s, e) =>
+        {
+            Width = targetWidth;
+            Height = targetHeight;
+            opacity.FillBehavior = FillBehavior.Stop;
+            Root.Opacity = 1.0;
+            completed?.Invoke();
+        };
+        storyboard.Begin(this, true);
     }
 
     private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject

@@ -1,28 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 排版层级（SPEC §15.2 / §15.3）。 -->
 <resources>
     <!-- 基础样式：PP.* 系列的隐式父样式 -->
     <style name="PP" />
 
     <style name="PP.SectionTitle">
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.04</item>
         <item name="android:textColor">@color/ink</item>
-        <item name="android:paddingTop">20dp</item>
-        <item name="android:paddingBottom">6dp</item>
+        <item name="android:paddingTop">24dp</item>
+        <item name="android:paddingBottom">8dp</item>
     </style>
 
     <style name="PP.Body">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/ink</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+
+    <style name="PP.BodyLarge">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:lineSpacingExtra">4dp</item>
     </style>
 
     <style name="PP.Muted">
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/ink_light</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+    </style>
+
+    <!-- 数字：等宽数字特性，避免倒计时跳字 -->
+    <style name="PP.Numeric">
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/ink</item>
     </style>
 
     <style name="PP.Card">
         <item name="android:background">@drawable/bg_card</item>
         <item name="android:padding">12dp</item>
         <item name="android:layout_marginTop">10dp</item>
+        <!-- 层级：纸感卡片用极轻的投影（SPEC §15.2 elevation 1~2） -->
+        <item name="android:elevation">1dp</item>
     </style>
 </resources>

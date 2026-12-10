@@ -229,3 +229,132 @@ npm test
 
 覆盖 R1（原子性）、R6（重估序列）、R12（预估误差符号）、R13（鼓-缓冲区-绳子）等核心规则，
 以及完整 HTTP 契约与持久化（原子写、重启后数据保留）。
+---
+
+## 三端架构图
+
+```mermaid
+flowchart LR
+    subgraph Clients["客户端（各自可离线）"]
+        A["安卓端 · Java + XML<br/>UI / 本地缓存 / 待推送队列<br/>前台服务后台响铃"]
+        W["Windows 端 · .NET 10 + WPF<br/>自带 R1~R15 规则实现<br/>悬浮便签 + 托盘 + 同步客户端"]
+        P["Web 端 · 原生 HTML/CSS/JS<br/>零依赖"]
+    end
+
+    S["Node 服务端（同步中枢 · 唯一真源）<br/>domain/rules.js R1~R15<br/>sync/ 字段级 LWW<br/>26 个 REST 端点"]
+    D[("server/data/state.json<br/>原子写 + 损坏备份")]
+
+    A -- "REST /api/**" --> S
+    W -- "REST /api/** + /api/sync/*" --> S
+    P -- "REST /api/**" --> S
+    S <--> D
+    S -- "GET /api/sync/changes?since=rev（≤10s 主动拉取）" --> A
+    S -- "GET /api/sync/changes?since=rev（≤10s 主动拉取）" --> W
+```
+
+> 上文的「目录结构」小节写于只有 Web + 安卓的阶段；**Windows 端**在 `windows/`，
+> 同步中枢在 `server/sync/`，完整结构见 [docs/PLAN/PLAN-5.md](docs/PLAN/PLAN-5.md) 的文件清单。
+
+---
+
+## Windows 客户端
+
+源码在 `windows/`，**.NET 10 + WPF + C#**，**离线自包含**（自带完整 R1~R15 规则实现）。
+
+| 项 | 值 |
+|---|---|
+| 运行时 | .NET 10（`net10.0-windows`） |
+| 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
+| 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
+| 悬浮便签 | 可拖动、贴边折叠为胶囊、悬停预览、**背景不透明**（半透明会透出桌面图标，隐私问题） |
+| 同步 | 可选，默认关闭；未配置服务端地址时**行为与纯离线完全一致** |
+| 状态文件 | `%APPDATA%\PomodoroPromise\state.json`（原子写 + 损坏备份），唯一扩展 `today.notes` |
+| 同步账本 | 独立 sidecar `%APPDATA%\PomodoroPromise\sync.json`（不写进 `state.json`，保持与服务端同构） |
+
+### 构建
+
+```powershell
+cd windows
+dotnet build PomodoroPromise.sln -c Release
+dotnet test PomodoroPromise.sln -c Release          # 30 个 xunit
+dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+
+---
+
+## 同步机制（安卓 ↔ Windows，服务端为中枢）
+
+三个同步端点（SPEC §14.6），其余业务端点语义不变：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/sync/state` | 权威全量状态 + 当前 `rev` |
+| GET | `/api/sync/changes?since=<rev>` | 增量拉取；返回 `hasMore` / `truncated` |
+| POST | `/api/sync/push` | 推入本地改动，服务端做**字段级 LWW**，返回 `applied` / `merged` / `conflicts` / 权威 `state` |
+
+- **字段级 LWW**：逐字段比较 `fieldUpdatedAt`，服务端时间戳更晚者胜；相等 / 缺失一律以服务端为准。
+- **不阻塞**：冲突写进 `sync.conflicts`，同步照常完成；被覆盖的一端要**提示**用户。
+- **冲突提示驻留**：Windows 端的冲突提示保留 **15 秒**窗口，窗口内的后续同步周期不会把它冲掉
+  （本批修掉的 bug；单测见 `windows/tests/PomodoroPromise.App.Tests/SyncNoticeTests.cs`）。
+- **主动拉取**：安卓前台每 8 秒 + `onResume` 必拉；Windows 每 10 秒 + 窗口获得焦点；
+  都必须走增量端点，**不得**用全量拉取冒充（SPEC §14.16）。
+- 鉴权沿用 `PP_TOKEN` Bearer（令牌为空时放行）。
+
+---
+
+## 视觉与无障碍（SPEC §15）
+
+三端共用一套色板（以 Web `public/styles.css` 为基准），深浅两套：
+
+| token | 浅色 | 深色 | 用途 |
+|---|---|---|---|
+| tomato | `#E4572E` | `#FF6B45` | 非文字标记（进度环 / 图标 / 圆点） |
+| tomato-dark | `#C4431F` | `#E25630` | 浅色主题主按钮底色 |
+| on-primary | `#FFFFFF` | `#1C1A17` | 主按钮文字 |
+| paper / card | `#F7F3EC` / `#FFFDF9` | `#1C1A17` / `#232120` | 页面底 / 卡片底 |
+| ink / muted | `#33302C` / `#736A60` | `#F2EEE7` / `#A39B90` | 正文 / 次要文字 |
+| line / line-strong | `#E3DCD1` / `#8A7F71` | `#3A3733` / `#7A7368` | 装饰分隔 / 交互控件边框 |
+| ok / warn / danger | `#3F7D58` / `#B26A1F` / `#C0392B` | `#5DA97A` / `#E0A24A` / `#FF6B5E` | 状态标记（danger 可作文字） |
+
+- 深色主题：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
+  Windows 浅 / 深两套 ResourceDictionary + 设置页三选一（浅色 / 深色 / 跟随系统，默认跟随系统，
+  **运行时用 `DynamicResource` 切换，StaticResource 会切不动**）。
+- 对比度是**实测**的，不是目测：`node tools/contrast-check.js` 直接读色板算 WCAG 比值，
+  正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记 ≥ 3:1（明细见 SPEC §15.7）。
+- 空状态：四个页面都有**自绘矢量图标 + 引导语 + 可用的主行动按钮**（不引图片资源、不加依赖）。
+- 动效：环形进度 `ValueAnimator` 平滑插值、列表项 stagger 进场、切页 120ms 淡入、
+  便签展开/折叠 180ms `CubicEase`；**尊重系统「移除动画」开关**。
+- 无障碍：图标 / 自绘控件补 `contentDescription`，自绘控件朗读语义
+  （「剩余 12 分 30 秒」「已完成 3 个番茄钟，还剩 2 格」）；Windows 端 AutomationProperties +
+  键盘可达 + 焦点可见。
+
+---
+
+## 构建与验证命令（全量）
+
+| 目标 | 命令 | 现状 |
+|---|---|---|
+| 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 67 个 |
+| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 4 个测试类 |
+| 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
+| 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
+| Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 30 个（25 规则/存储/统计 + 5 同步提示） |
+| 双实现 parity | `powershell -ExecutionPolicy Bypass -File windows/tools/parity/parity.ps1` | 62 个用例 |
+| WCAG 对比度实测 | `node tools/contrast-check.js` | 18 行对照表 + 三端 token 对齐检查 |
+| 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |
+
+CI：`.github/workflows/ci.yml`（server / parity / android / windows / visual 五个 job）。
+
+---
+
+## 文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 |
+| [docs/PLAN/PLAN-5.md](docs/PLAN/PLAN-5.md) | 本批执行计划（WS-0 / 4A / 4B / 4C / 5）与验收清单 |
+| [docs/DEMO.md](docs/DEMO.md) | 5 分钟答辩演示脚本（操作路径 + 预期现象 + 规则编号） |
+| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录 |
+| [android/tools/verify/reports/ui-test-report.md](android/tools/verify/reports/ui-test-report.md) | 安卓 UI 自动化测试报告（PASS/FAIL 逐条） |
+

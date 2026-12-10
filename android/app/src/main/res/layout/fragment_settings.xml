@@ -72,6 +72,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp" />
 
+        <LinearLayout
+            android:id="@+id/sync_empty_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_sync_now"
             style="@style/Widget.Material3.Button.OutlinedButton"
@@ -169,7 +175,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:text="保存设置"
-            android:textColor="#FFFFFF"
-            app:backgroundTint="@color/tomato" />
+            android:textColor="@color/on_primary"
+            app:backgroundTint="@color/tomato_dark" />
     </LinearLayout>
 </ScrollView>

@@ -15,10 +15,21 @@
         <TextView
             android:id="@+id/sync_status"
             style="@style/PP.Muted"
+            android:fontFeatureSettings="tnum"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingBottom="6dp"
             android:text="已同步 rev=0 ｜ 待推送 0 条 ｜ 上次同步（尚未同步）" />
+
+        <!-- 常驻提示条：同步冲突 / 拒绝提示停留 15 秒，不再用 Toast（SPEC §16.8 SY-15-AC3 / AC4） -->
+        <TextView
+            android:id="@+id/notice_banner"
+            style="@style/PP.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="6dp"
+            android:textColor="@color/warn"
+            android:visibility="gone" />
 
         <com.xy.promisepromise.ui.TimerRingView
             android:id="@+id/ring"
@@ -37,6 +48,7 @@
         <TextView
             android:id="@+id/timer_meta"
             style="@style/PP.Muted"
+            android:fontFeatureSettings="tnum"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
@@ -57,8 +69,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="开始番茄钟"
-                    android:textColor="#FFFFFF"
-                    app:backgroundTint="@color/tomato" />
+                    android:textColor="@color/on_primary"
+                    app:backgroundTint="@color/tomato_dark" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_transaction"
@@ -107,6 +119,12 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <LinearLayout
+                android:id="@+id/current_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
             <TextView
                 android:id="@+id/current_title"
                 style="@style/PP.Body"
@@ -132,7 +150,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingTop="6dp"
-                android:textColor="@color/warn" />
+                android:textColor="@color/ink" />
 
             <LinearLayout
                 android:id="@+id/reestimate_row"
@@ -157,8 +175,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:text="追加预估格"
-                    android:textColor="#FFFFFF"
-                    app:backgroundTint="@color/tomato" />
+                    android:textColor="@color/on_primary"
+                    app:backgroundTint="@color/tomato_dark" />
             </LinearLayout>
 
             <LinearLayout
@@ -218,6 +236,17 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
+
+        <!-- 番茄钟进行中：当前活动已锁定，不能切换（SPEC §16.1 R2-AC3） -->
+        <TextView
+            android:id="@+id/todo_lock_notice"
+            style="@style/PP.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="6dp"
+            android:text="番茄钟进行中，当前活动已锁定；等响铃或休息结束后才能切换。"
+            android:textColor="@color/warn"
+            android:visibility="gone" />
 
         <TextView
             style="@style/PP.SectionTitle"

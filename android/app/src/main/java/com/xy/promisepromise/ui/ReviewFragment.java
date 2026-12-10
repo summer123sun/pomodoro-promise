@@ -21,8 +21,10 @@ import com.xy.promisepromise.model.RecordRow;
 import com.xy.promisepromise.model.Stats;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 回顾视图：记录表四列（日期 / 番茄钟数 / 预估误差 / 重估次数）、
@@ -40,6 +42,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private TextView statAvgLead;
     private TextView rope;
     private TextView reviewStatus;
+
+    /** 已经播过进场动画的记录日期（避免轮询刷新时反复重播，SPEC §15.5） */
+    private final Set<String> animatedDates = new LinkedHashSet<String>();
 
     @Nullable
     @Override
@@ -112,13 +117,20 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         recordContainer.removeAllViews();
         final List<RecordRow> rows = controller.records();
         if (rows == null || rows.isEmpty()) {
-            TextView empty = new TextView(requireContext());
-            empty.setText("还没有记录。今天的回顾走完四步后，这里会出现一行。");
-            empty.setTextColor(0xFF7A766C);
-            empty.setTextSize(13f);
+            EmptyStateView empty = new EmptyStateView(requireContext());
+            empty.bind(R.drawable.empty_review,
+                    "还没有记录。今天的回顾走完四步后，这里会出现一行。",
+                    "先完成今天的回顾",
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            scrollToStages();
+                        }
+                    });
             recordContainer.addView(empty);
             return;
         }
+        int newIndex = Integer.MAX_VALUE;
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         for (RecordRow row : rows) {
             View item = inflater.inflate(R.layout.item_record, recordContainer, false);
@@ -127,7 +139,22 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             ((TextView) item.findViewById(R.id.col_error)).setText(String.valueOf(row.estimateError));
             ((TextView) item.findViewById(R.id.col_reestimates)).setText(String.valueOf(row.reestimates));
             recordContainer.addView(item);
+            if (!animatedDates.contains(row.date)) {
+                animatedDates.add(row.date);
+                newIndex = Math.min(newIndex, recordContainer.getChildCount() - 1);
+            }
         }
+        if (newIndex < recordContainer.getChildCount()) {
+            Motion.staggerIn(recordContainer, newIndex);
+        }
+    }
+
+    /** 滚动到「每日回顾」四阶段分区（空状态的主行动按钮） */
+    private void scrollToStages() {
+        View scroll = requireView().findViewById(R.id.review_scroll);
+        View stages = requireView().findViewById(R.id.review_stages);
+        if (scroll == null || stages == null) return;
+        scroll.scrollTo(0, stages.getTop());
     }
 
     private void renderStats() {

@@ -30,8 +30,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="新增活动"
-            android:textColor="#FFFFFF"
-            app:backgroundTint="@color/tomato" />
+            android:textColor="@color/on_primary"
+            app:backgroundTint="@color/tomato_dark" />
 
         <LinearLayout
             android:id="@+id/activity_container"

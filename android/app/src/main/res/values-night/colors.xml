@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色主题色板（SPEC §15.1 / §15.3）。
+     tomato 在深色下提亮为 #FF6B45 以保住对比度；
+     on_primary 改为深墨色 #1C1A17（白字在 #FF6B45 上仅 2.82:1，不合格）。 -->
+<resources>
+    <color name="tomato">#FF6B45</color>
+    <color name="tomato_dark">#E25630</color>
+    <color name="tomato_soft">#29FF6B45</color>
+    <color name="on_primary">#1C1A17</color>
+    <color name="paper">#1C1A17</color>
+    <color name="card">#232120</color>
+    <color name="ink">#F2EEE7</color>
+    <color name="muted">#A39B90</color>
+    <color name="line">#3A3733</color>
+    <color name="line_strong">#7A7368</color>
+    <color name="ok">#5DA97A</color>
+    <color name="warn">#E0A24A</color>
+    <color name="danger">#FF6B5E</color>
+</resources>

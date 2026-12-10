@@ -42,6 +42,9 @@ public class ListFragment extends Fragment implements AppController.Listener {
     /** 已勾选待提交的活动 id（跨重绘保持） */
     private final Set<String> selected = new LinkedHashSet<String>();
 
+    /** 已经播过进场动画的活动 id（避免轮询刷新时反复重播，SPEC §15.5） */
+    private final Set<String> animatedActivityIds = new LinkedHashSet<String>();
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -109,13 +112,20 @@ public class ListFragment extends Fragment implements AppController.Listener {
         activityContainer.removeAllViews();
         final List<ActivityItem> activities = s.openActivities();
         if (activities.isEmpty()) {
-            TextView empty = new TextView(requireContext());
-            empty.setText("清单是空的。先写下一个「完成后的状态」，比如「客厅整洁」，再填预估番茄数。");
-            empty.setTextColor(0xFF7A766C);
-            empty.setTextSize(13f);
+            EmptyStateView empty = new EmptyStateView(requireContext());
+            empty.bind(R.drawable.empty_list,
+                    "清单是空的。先写下一个「完成后的状态」，比如「客厅整洁」，再填预估番茄数。",
+                    "新增第一个活动",
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            showActivityDialog(null);
+                        }
+                    });
             activityContainer.addView(empty);
             return;
         }
+        int newIndex = Integer.MAX_VALUE;
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         for (final ActivityItem activity : activities) {
             View row = inflater.inflate(R.layout.item_activity, activityContainer, false);
@@ -145,6 +155,9 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 }
             });
 
+            edit.setContentDescription("编辑活动：" + activity.title);
+            delete.setContentDescription("删除活动：" + activity.title);
+
             edit.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -158,6 +171,13 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 }
             });
             activityContainer.addView(row);
+            if (!animatedActivityIds.contains(activity.id)) {
+                animatedActivityIds.add(activity.id);
+                newIndex = Math.min(newIndex, activityContainer.getChildCount() - 1);
+            }
+        }
+        if (newIndex < activityContainer.getChildCount()) {
+            Motion.staggerIn(activityContainer, newIndex);
         }
     }
 

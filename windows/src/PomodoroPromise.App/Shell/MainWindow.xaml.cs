@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Animation;
 using PomodoroPromise.App.Core;
 using PomodoroPromise.App.Sticky;
 using PomodoroPromise.App.Views;
@@ -12,6 +13,7 @@ public partial class MainWindow : Window
     private readonly AppController _controller;
     private readonly SyncCoordinator? _sync;
     private readonly Dictionary<string, UserControl> _views;
+    private string _currentKey = "today";
 
     public MainWindow(AppController controller, SyncCoordinator? sync = null)
     {
@@ -36,7 +38,14 @@ public partial class MainWindow : Window
     public void Show(string key)
     {
         if (!_views.TryGetValue(key, out UserControl? view)) return;
+        _currentKey = key;
         ContentHost.Content = view;
+        // 页面切换淡入 120ms（SPEC §15.5）
+        view.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(120))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        });
         foreach ((string k, UserControl v) in _views)
         {
             var button = FindNavButton(k);
@@ -49,6 +58,9 @@ public partial class MainWindow : Window
                 : (System.Windows.Media.Brush)Application.Current.Resources["InkBrush"];
         }
     }
+
+    /// <summary>主题切换后刷新导航高亮（画刷来自被替换的资源字典）。</summary>
+    public void RefreshTheme() => Show(_currentKey);
 
     private Button? FindNavButton(string key)
     {

@@ -9,7 +9,7 @@ namespace PomodoroPromise.Domain;
 /// 同步协议客户端：只依赖协议（HTTP + JSON），不依赖 Node 服务端的任何代码。
 /// 三个端点见 SPEC §14.6。
 /// </summary>
-public sealed class SyncClient : IDisposable
+public sealed class SyncClient : ISyncTransport
 {
     private static readonly JsonSerializerOptions Options = new()
     {

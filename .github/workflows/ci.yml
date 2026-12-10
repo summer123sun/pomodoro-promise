@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+  workflow_dispatch:
+
+# 四个 job + 一个视觉检查：
+#   server    ：Node 服务端零依赖单测（规则 R1~R15 + 同步契约，67 个）
+#   parity    ：Windows 端 C# 规则实现 与 服务端 JS 实现的逐字节比对（62 个用例）
+#   android   ：安卓端 JVM 单测 + debug APK 构建
+#   windows   ：Windows 端 Release 构建 + xunit 单测（30 个）
+#   visual    ：WCAG 对比度实测（SPEC §15.7，不达标即失败）
+#
+# 缓存策略：
+#   - NuGet：~/.nuget/packages，按 csproj 哈希缓存（actions/cache）
+#   - Gradle：~/.gradle/caches 与 ~/.gradle/wrapper，按 gradle 文件哈希缓存
+#   - 服务端 / parity 只用 Node 标准库，无第三方依赖，无需缓存
+#   - 缓存 miss 时从 nuget.org / maven 正常下载（首次构建），之后走缓存
+
+jobs:
+  server:
+    name: 服务端单测（Node，零依赖）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 运行服务端单测（67 个）
+        run: node --test "server/__tests__/*.test.js"
+
+  parity:
+    name: 双实现 parity（服务端 JS <-> Windows C#）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: NuGet 缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('windows/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: 运行 parity 比对（62 个用例）
+        shell: pwsh
+        run: ./windows/tools/parity/parity.ps1
+
+  android:
+    name: 安卓单测 + 构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Gradle 缓存
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: 安卓 JVM 单测
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: 构建 debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pomodoro-promise-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  windows:
+    name: Windows 端构建 + 单测
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: NuGet 缓存
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-win-${{ runner.os }}-${{ hashFiles('windows/**/*.csproj') }}
+          restore-keys: nuget-win-${{ runner.os }}-
+
+      - name: 构建 Release
+        run: dotnet build windows/PomodoroPromise.sln -c Release --nologo
+
+      - name: 运行 xunit 单测
+        run: dotnet test windows/PomodoroPromise.sln -c Release --no-build --nologo
+
+      - name: 上传可执行文件
+        uses: actions/upload-artifact@v4
+        with:
+          name: pomodoro-promise-windows-release
+          path: windows/src/PomodoroPromise.App/bin/Release/net10.0-windows/win-x64/publish/*.exe
+
+  visual:
+    name: 对比度实测（SPEC 15.7）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: WCAG 对比度实测（不达标即失败）
+        run: node tools/contrast-check.js

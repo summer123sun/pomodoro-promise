@@ -34,6 +34,9 @@ public partial class App : Application
             return;
         }
 
+        // 主题必须在创建窗口之前应用（SPEC §15.3）
+        ThemeManager.Initialize();
+
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         try
@@ -48,6 +51,7 @@ public partial class App : Application
             Sticky = new StickyWindow(Controller);
             _tray = new TrayIconService(Controller, Shell, Sticky);
 
+            ThemeManager.ThemeChanged += () => Shell?.RefreshTheme();
             Shell.Show();
             Sticky.Show();
         }

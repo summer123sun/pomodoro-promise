@@ -757,3 +757,229 @@ D:\summer\Pomodoro Promise\
 - 上述三条与 §14.8 / §14.9 的「主动拉取」是**同一件事的两面**：没有主动拉取就构不成同步。
 
 > 同步机制与移动端打磨阶段契约，2026-12-06 由 Mavis 授权追加
+
+---
+
+## 15. 视觉与无障碍规范
+
+> 阶段定位：本节是「三端 UI 界面美化 + 剩余工程与答辩材料」阶段的正式契约。
+>
+> - **与 §9 的关系**：§9「视觉与交互」的基调（纸感、克制、大留白、番茄红点缀）**继续有效**；本节把它**收口成可验收的 token / 栅格 / 对比度 / 无障碍条款**，并把 §14.14 明确排除的「深色主题 / 空状态 / 过渡动效 / 无障碍 contentDescription / UI 自动化测试 / CI / README / 演示脚本」**正式纳入**（不再排除）。
+> - **与 §12.1 的关系**：**继续完全有效**——安卓端 UI 美化**不得引入任何本地规则计算**；本节只规定「怎么画、怎么念、怎么动」，不规定「算出什么」。
+> - **与 §3 / §13.2 的关系**：**不新增任何第三方依赖**；深色、动画、图标、圆角全部用各端框架自带能力。
+> - **与 `public/` 的关系**：本节**不对 Web 端提出改动要求**（§14.14「`public/` 的任何改动」继续有效）；Web 端在本节的作用是**色板基准**。
+
+### 15.1 三端统一色板（token）
+
+以 `public/styles.css` 的 CSS 变量为**基准**，安卓端与桌面端向它对齐；深色值由本节定稿。
+
+| token | 语义 | 浅色 | 深色 | 使用约束 |
+|---|---|---|---|---|
+| `tomato` | 主色标记 | `#E4572E` | `#FF6B45` | **非文字**标记（进度环 / 图标 / 圆点）；浅色主题下**不作按钮底色** |
+| `tomato-dark` | 主色深 | `#C4431F` | `#E25630` | 浅色主题下的**主按钮底色** |
+| `tomato-soft` | 主色淡底 | `rgba(228,87,46,.10)` | `rgba(255,107,69,.16)` | 选中态底色 |
+| `on-primary` | 主按钮文字 | `#FFFFFF` | `#1C1A17` | 只能配 `tomato-dark`（浅）/ `tomato`（深）使用 |
+| `paper` | 页面底色 | `#F7F3EC` | `#1C1A17` | |
+| `card` | 卡片底色 | `#FFFDF9` | `#232120` | |
+| `ink` | 正文 | `#33302C` | `#F2EEE7` | **正文文字唯一色** |
+| `muted` | 次要文字 | `#736A60` | `#A39B90` | 13sp / 12px 说明文字 |
+| `line` | 分隔线 / 装饰边 | `#E3DCD1` | `#3A3733` | **装饰性**，不承载信息 |
+| `line-strong` | 交互控件边框 | `#8A7F71` | `#7A7368` | 输入框等**需要被识别出边界**的控件 |
+| `ok` | 成功标记 | `#3F7D58` | `#5DA97A` | **非文字**标记 |
+| `warn` | 警告标记 | `#B26A1F` | `#E0A24A` | **非文字**标记 |
+| `danger` | 危险 / 错误 | `#C0392B` | `#FF6B5E` | 可作文字（实测合格），也可作标记 |
+
+**命名与补齐**
+
+- 安卓端 `ink_light` **统一改名 `muted`**；补齐 `tomato-dark` / `ok` / `danger` / `on-primary` / `line-strong`。
+- 桌面端补齐 `on-primary` / `line-strong`；既有 `ok` / `warn` / `danger` 保留。
+
+**文字用墨、彩色做记号**：正文只允许 `ink` / `muted`（错误文案可用 `danger`）；`tomato` / `ok` / `warn` 只做非文字标记。理由见 §15.7 实测。
+
+### 15.2 间距与栅格
+
+- 间距栅格 **4 / 8 / 12 / 16 / 24**（安卓 dp、桌面 px）。
+- 卡片圆角 **12**；描边 1px `line`；安卓端用 `android:elevation`（1–2dp）+ 圆角描边表达层级（实现方式：圆角描边 drawable + elevation，比 `MaterialCardView` 改动面更小、效果等价）。
+- 分区标题 14，字重 bold，`letterSpacing 0.04`，上间距 24 / 下间距 8。
+- 正文 15–16sp（安卓）/ 14px（桌面）；次要 13sp / 12px。
+- 数字使用**等宽数字**特性（安卓 `android:fontFeatureSettings="tnum"`），避免倒计时跳字导致横向抖动；字号一律 sp，**跟随系统字体缩放**。
+
+### 15.3 深色主题
+
+| 项 | 安卓端 | 桌面端 |
+|---|---|---|
+| 机制 | `Theme.Material3.DayNight.NoActionBar` + `res/values-night/colors.xml` | 浅 / 深两套 `ResourceDictionary` + 设置项三选一 |
+| 系统强制反色 | `android:forceDarkAllowed=false`（自己做深色，不交给系统反色） | 不适用 |
+| 默认 | 跟随系统 | **跟随系统** |
+| 设置项 | 不提供（跟随系统） | 浅色 / 深色 / 跟随系统 |
+| 状态栏 / 导航栏 | 随主题取色，浅色下用 `WindowInsetsControllerCompat` 反转图标（深浅两套都必须正确） | 窗口边框随 `paper` / `card` |
+
+- **运行时切换必须用 `DynamicResource` 引用颜色 / 画刷**：`StaticResource` 在资源字典被替换时**不会**刷新已创建的元素——本节唯一强制性实现约束。
+
+### 15.4 空状态
+
+- 今日 / 清单 / 回顾 / 设置**四个页面**都必须有**图形化空状态**：**自绘 vector drawable**（**不引入任何图片资源、不新增依赖**）+ **一句引导** + **一个主行动按钮**（按钮必须真的能完成那件事）。
+- 原有纯文字提示（如 `current_notice`）在对应空状态下**升级**为图形化形态，**不得**保留两套重复提示。
+
+### 15.5 过渡动效
+
+- 只用**框架自带**动画能力（安卓 `ValueAnimator` / `ViewPropertyAnimator` / `ObjectAnimator`；桌面端 `Storyboard` + `EasingFunction`），**零新依赖**。
+- 时长：环形进度**连续插值**（不跳变）；画 X / 填方格 **150ms**；列表项进场淡入 + 8dp 位移、逐项 **stagger 20ms**；页面切换 **120ms** 淡入；桌面端便签展开 / 折叠 **180ms** `CubicEase`。
+- **尊重系统「移除动画」开关**：安卓 `Settings.Global.ANIMATOR_DURATION_SCALE == 0` 时**不播**任何动画。
+
+### 15.6 无障碍
+
+- 所有图标按钮 / `ImageView` / 自绘 View **必须**有 `contentDescription`（无文字的控件**不得**留空）。
+- 自绘控件必须实现 `onInitializeAccessibilityNodeInfo`，朗读**语义化**内容：计时环「剩余 12 分 30 秒」；预估格「已完成 3 个番茄钟，还剩 2 格」。
+- 桌面端：交互控件必须给 `AutomationProperties.Name` / `HelpText`；**键盘可达**（Tab 顺序合理、Enter / Space 可激活）；**焦点可见**。
+- 触控目标 ≥ 48dp。
+
+### 15.7 对比度实测（脚本实测，不接受目测）
+
+- 标准：WCAG 2.1 —— 正文 / 次要文字 / 按钮文字 **≥ 4.5:1**；非文字标记与非文字图形 **≥ 3:1**。
+- 实测脚本：`tools/contrast-check.js`（零依赖 Node），命令 `node tools/contrast-check.js`。脚本**直接读取**两端色板文件计算，结论不得手写。
+
+| 前景 | 背景 | 浅色 | 深色 | 阈值 | 结论 |
+|---|---|---|---|---|---|
+| `ink` 正文 | `paper` | 11.87 | 15.01 | ≥ 4.5 | 通过 |
+| `ink` 正文 | `card` | 12.92 | 13.86 | ≥ 4.5 | 通过 |
+| `muted` 次要文字 | `paper` | 4.80 | 6.32 | ≥ 4.5 | 通过 |
+| `muted` 次要文字 | `card` | 5.22 | 5.84 | ≥ 4.5 | 通过 |
+| `danger` 错误文字 | `paper` | 4.92 | 6.21 | ≥ 4.5 | 通过 |
+| `danger` 错误文字 | `card` | 5.35 | 5.74 | ≥ 4.5 | 通过 |
+| `on-primary` 按钮文字 | 主按钮底 | 5.04 | 6.15 | ≥ 4.5 | 通过 |
+| `line-strong` 输入框边框 | `paper` | 3.55 | 3.70 | ≥ 3 | 通过 |
+| `line-strong` 输入框边框 | `card` | 3.86 | 3.42 | ≥ 3 | 通过 |
+| `tomato` 标记 | `paper` | 3.33 | 6.15 | ≥ 3 | 通过 |
+| `tomato` 标记 | `card` | 3.63 | 5.68 | ≥ 3 | 通过 |
+| `ok` 标记 | `paper` | 4.43 | 6.14 | ≥ 3 | 通过 |
+| `ok` 标记 | `card` | 4.82 | 5.67 | ≥ 3 | 通过 |
+| `warn` 标记 | `paper` | 3.82 | 7.80 | ≥ 3 | 通过 |
+| `warn` 标记 | `card` | 4.16 | 7.20 | ≥ 3 | 通过 |
+| `line` 分隔线（装饰） | `paper` | 1.23 | 1.47 | 不适用 | 装饰性元素，不承载信息 |
+| `card` 卡片底 | `paper` | 1.09 | 1.08 | 不适用 | 非交互容器，靠留白 + 描边 + elevation 区分 |
+
+### 15.8 与既有章节的出入记录（实测驱动的**有意的**偏离）
+
+| 项 | 既有记载 | 本节实现实际 | 理由（实测） |
+|---|---|---|---|
+| `muted` 浅色值 | Web 基准 `#8A8178` | 三端统一用 `#736A60` | `#8A8178` 在 paper 上仅 **3.46:1**（card 3.76:1），**不满足** §15.7 的 4.5:1；`#736A60` 为 4.80 / 5.22 |
+| 主按钮底色 | 主色 `tomato` | 浅色主题用 `tomato-dark` | 白字在 `#E4572E` 上仅 **3.68:1**，在 `#C4431F` 上为 5.04:1；深色主题用 `tomato` + 深墨字（6.15:1） |
+| `ok` / `warn` 作文字 | —— | **只作非文字标记** | 浅色下 `ok` 4.43:1、`warn` 3.82:1（paper）不满足 4.5:1，仅满足非文字 3:1 |
+| Web 端 `muted` | `#8A8178` | **本批不改** `public/`（§14.14 继续有效） | Web 与另两端因此存在一处**已登记**的 `muted` 差异 |
+
+### 15.9 明确不做
+
+- 不做 Material 默认紫、花哨渐变、过度圆角胶囊。
+- 不引入图片资源 / 第三方 UI 库 / 动画库 / 图片字体。
+- 不改 `public/`。
+- 安卓端不做本地规则计算（§12.1）。
+- 不做服务端规则语义变更（§14.7 继续有效）。
+
+> 视觉与无障碍规范，2026-12-10 由 Mavis 授权追加
+
+
+## 16. 契约补记（生命周期审查后的追加登记，2026-12-11）
+
+> **追加声明**：本节只**追加**内容，`§0~§15` 一字未改；自证命令 `git diff --numstat docs/SPEC.md` 的**删除列恒为 0**。
+> **触发来源**：软件生命周期前五步顾问审查（`docs/LIFECYCLE/01~06`）发现的「规范 ↔ 实现」契约缺口。
+> **原则**：凡本节与 §0~§15 冲突处，**以本节为准**；本节未提及处，仍以 §0~§15 为准。
+> **本节不改变任何已实现行为**——除 16.1（R2 守卫）外，其余均为「实现早已存在、只是规范未登记」或「口径澄清」。
+
+### 16.1 R2「单活动专注」的可判定验收（补 §7 R2）
+
+| 编号 | 验收口径 | 实现位置 | 验证手段 |
+|---|---|---|---|
+| R2-AC1 | 番茄钟处于 `running` / `paused` 时，**服务端拒绝**切换当前活动：`POST /api/today/pick` 返回 `400`，`today.currentActivityId` 不变 | `server/domain/rules.js` `pickActivity` | `server/__tests__/r2-guard.test.js`（5 例，含 HTTP 端到端） |
+| R2-AC2 | 同一守卫必须在 **C# 桌面端**同时生效（双实现不得漂移），且错误文案逐字节一致 | `windows/src/PomodoroPromise.Domain/Rules.cs` `PickActivity` | parity 用例 `r2-no-pick-while-timer-running` |
+| R2-AC3 | 三端「设为当前活动」控件在计时中**必须禁用**并给出说明文案 | Web `public/js/views/today.js`；Android `TodayFragment`；Windows `TodayView` | UI 自动化 + 人工验收；落地状态见 `docs/LIFECYCLE/06-阶段准出判定与整改台账.md` |
+| R2-AC4 | 切换**只允许**发生在响铃 / 计时结束之后（`timer.status` 为 `idle`） | 同 R2-AC1 | `r2-guard.test.js`；parity 用例 `r2-pick-allowed-after-timer-settles` |
+
+> R2 的判定对象是**计时器状态**，与「`today.currentActivityId` 唯一」（R14）互不冲突：R14 管焦点唯一，R2 管焦点**不可在计时中漂移**。
+
+### 16.2 R13「鼓」的窗口口径（补 §7 R13 的字面歧义）
+
+§7 R13 字面写「近 7 日」，**实现口径**为：
+
+- **窗口 = 最近 6 个已完成的自然日**，即 `[今天-6, 今天-1]`，**不含当日**；
+- 历史天数不足 6 天时，按**有记录的天数**取平均（对应 §7「历史不足 7 天则用现有天数的平均」）；
+- **完全没有历史记录**时退回**当日**番茄数；
+- 当日番茄数单独返回（`todayPomodoros`），**但不参与**平均值。
+
+两套实现（JS `server/domain/stats.js` / C# `PomodoroPromise.Domain/Stats.cs`）口径一致，parity 用例 `r13-drum-average` 等 5 例覆盖。
+本条**只澄清口径，不改行为**；若确需改为「含当日的 7 日窗口」，需同时改动两套实现、parity 用例与本节。
+
+### 16.3 同步元数据的真实落点（补 §14.2 / §14.15）
+
+§14.2 的示例把 `updatedAt` / `fieldUpdatedAt` / `rev` 画成**实体内联字段**，**实现不是这样**：
+
+- 三类元数据统一存放在 **`state.sync.meta[path]` 侧表**，`path` 为实体路径（如 `activityList/a_x`）；
+- **业务实体对象上不存在**这三个字段（`activityList[]`、`today.committed[]`、`today.unplannedUrgent[]`、`records[]` 均为纯业务字段）；
+- `settings` 是扁平标量对象，**内联元字段会破坏既有「7 个键」回归守卫**（`server/__tests__/settings-key.test.js`），这正是采用侧表的原因。
+
+`sync` 段的完整字段（实现口径）：
+
+| 字段 | 含义 | 实现位置 |
+|---|---|---|
+| `sync.rev` | 全局单调递增版本号，每次写入 +1 | `server/sync/log.js` |
+| `sync.updatedAt` | 服务端最后一次写入的 UTC 毫秒串 | `server/sync/log.js` |
+| `sync.meta` | **元数据侧表**：`{ "<path>": { updatedAt, fieldUpdatedAt, rev } }` | `server/sync/entities.js` `metaOf()` |
+| `sync.log` | 变更日志，**最近 500 条**（`LOG_LIMIT = 500`） | `server/sync/log.js` |
+| `sync.logMinRev` | 被裁剪条目中的**最大 rev**；客户端 `since < logMinRev` 时服务端返回 `truncated: true`，客户端**必须**改走全量拉取 | `server/sync/log.js` / `server/api/sync.js` |
+| `sync.conflicts` | 冲突记录，**最近 200 条**（`CONFLICT_LIMIT = 200`），超出后**最旧优先丢弃** | `server/sync/log.js` |
+### 16.4 规范常量的可执行登记（补 §14.2）
+
+| 常量 | 值 | 位置 | 守卫 |
+|---|---|---|---|
+| `LOG_LIMIT` | 500 | `server/sync/log.js` | `server/__tests__/sync.test.js`「变更日志按 500 条裁剪（并记录 logMinRev）」 |
+| `CONFLICT_LIMIT` | 200 | `server/sync/log.js` | **当前无上限断言**（见 16.9，登记为已知缺口） |
+| `bufferDays` 默认 | 10 | `server/domain/rules.js` `createInitialState` | `settings-key.test.js` 键集合守卫 |
+| `longBreakEvery` 默认 | 4 | `server/domain/rules.js` `createInitialState` | 同上 |
+| `estimate` 硬上限 | 99 | `server/domain/rules.js` `validateEstimate` | parity `r5-validate-too-large-rejected` |
+
+> 改常量而未同步本节的改动，**必须**先更新本节再改实现；不得让实现与本节长期背离。
+
+### 16.5 §8 端点表的两处补记
+
+1. **`POST /api/import`** —— 导入状态（**覆盖**当前状态，UI 需二次确认；入参 `{ state: {...} }`，`state.activityList` 必须是数组，否则 `400`「导入的数据格式不正确」）。§8 表未列此端点，但它是 §9 设置页「导入」按钮的实际后端。§14.15 已登记端点总数为 **26**（23 + 3 同步），本端点计入该 26。
+2. **`POST /api/today/slot` 的可选参数 `reestimateCount`** —— 带上该参数时走 **R6 重估序列**（追加 `reestimateCount` 个圆圈 / 三角形，`>= 1` 的整数，默认 `1`；三次预估用尽返回 `400`「三次预估已用尽，请把活动拆开」）；**不带**该参数时就是「给下一个空 slot 画 X」。因此 §8 该行的入参应读作 `{activityId, reestimateCount?}`。
+
+### 16.6 R5 的输入边界（补 §7 R5）
+
+- 服务端对 `estimate` 的**硬上限为 99**：超过返回 `400`「预估番茄数过大，请拆分活动（上限 99）」；
+- `7 < estimate <= 99` **允许创建**，但返回 `warnings` 提示拆分（UI 强提示，**服务端不阻断**）；
+- 非整数、小于 0 一律 `400`；§7 R5 原文的「大于 7 必须拆分」是**提示性约束**，与硬上限 99 不冲突。
+
+### 16.7 今日待办标题的派生关系（补 §14.8 第三项）
+
+§14.8「离线可写范围」列了三项，其中「今日待办条目的 `title`」**不是独立的 LWW path**：
+
+- 客户端离线修改的是**活动条目**的 `title`（path = `activityList/<id>`）；
+- 服务端在应用该变更时**必须级联**更新 `today/committed/<id>.title`，使**在线路径**（`PATCH /api/activities/:id`）与**离线路径**（`POST /api/sync/push`）产生**同一结果**；
+- 实现：`server/sync/entities.js` 的 `activity` 分支；回归测试 `server/__tests__/sync-title-cascade.test.js`（2 例：离线路径 + 在线路径对照）。
+
+> **已知限制**（本节**不**承诺修复）：离线修改 `estimate` **不**重建今日待办条目的 `slots` 方格——方格是 `today/committed/<id>` 路径上的独立实体，需客户端显式推送该路径才会更新。
+
+### 16.8 同步冲突提示的驻留口径（补 §14.9）
+
+| 编号 | 口径 |
+|---|---|
+| SY-15-AC3 | 冲突提示**驻留不少于 15 秒**，且**不得**被后续自动同步周期清除；用户主动触发的同步**不得**重置正在展示的提示 |
+| SY-15-AC4 | 提示必须**以可被自动化观察的方式**呈现：Windows 侧为可测试的状态字段（`windows/tests/PomodoroPromise.App.Tests/SyncNoticeTests.cs`，5 例）；**安卓侧不得仅用 Toast**（Toast 约 3.5 秒且新 Toast 会顶掉旧 Toast），须改为常驻提示条 |
+
+### 16.9 冲突记录被裁剪的可观测性（补 §14.2，登记为**已知限制**）
+
+`sync.conflicts` 超过 200 条时**最旧优先丢弃**，当前实现**不输出告警、也不提供计数接口**（阶段 2 建议的 SY-03-AC5 尚未实现）。本条仅作登记，**不构成本节的实现承诺**。
+
+### 16.10 本节的出入记录
+
+| 项 | 既有记载 | 本节实现实际 | 处理 |
+|---|---|---|---|
+| §14.2 元数据 | 实体**内联** `updatedAt` / `fieldUpdatedAt` / `rev` | 集中在 **`state.sync.meta` 侧表**，实体对象上无这三字段 | 按 16.3 |
+| §14.2 `sync` 段 | 只列 `rev` / `updatedAt` / `log` / `conflicts` | 另有 **`sync.meta`** 与 **`sync.logMinRev`** | 按 16.3 |
+| §8 端点表 | 列 22 行（缺 `/api/import`） | 实测 **26** 个端点 | 按 16.5 与 §14.15 |
+| §7 R13 | 「近 7 日」 | 最近 **6** 个已完成自然日（不含当日） | 按 16.2 澄清，**行为不变** |
+| §7 R2 | 「计时中切换活动入口被禁用」 | 服务端 + C# 守卫**此前未实现**，2026-12-11 补齐 | 按 16.1 |
+| §14.8 离线可写第三项 | 「今日待办条目的 `title`」 | 由活动条目标题**派生**，非独立 LWW path | 按 16.7 |
+
+> 契约补记，2026-12-11 由 Mavis 授权追加（软件生命周期前五步顾问审查整改）

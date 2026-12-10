@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/review_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/paper"
@@ -125,6 +126,7 @@
             android:text="每日回顾" />
 
         <LinearLayout
+            android:id="@+id/review_stages"
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

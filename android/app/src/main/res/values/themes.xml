@@ -1,6 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主题（SPEC §15.3）：DayNight 双主题；自己做深色，不交给系统强制反色。 -->
 <resources>
     <style name="Theme.PomodoroPromise" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/tomato</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/tomato_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="colorSecondary">@color/tomato_dark</item>
+        <item name="colorOnSecondary">@color/on_primary</item>
+        <!-- 底部导航的选中指示器用主色淡底：避免 Material 默认紫（SPEC §15.1 气质要求） -->
+        <item name="colorSecondaryContainer">@color/tomato_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
+        <item name="android:colorBackground">@color/paper</item>
         <item name="android:windowBackground">@color/paper</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">@color/paper</item>
+        <item name="colorOnSurfaceVariant">@color/muted</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="colorError">@color/danger</item>
+        <item name="android:textColorPrimary">@color/ink</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <!-- 自己做深色主题：不让系统对浅色主题做强制反色 -->
+        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>

@@ -15,23 +15,28 @@
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="活动" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="TitleInput" Width="240"
-                                     automation:AutomationProperties.AutomationId="InputActivityTitle" />
+                                     automation:AutomationProperties.AutomationId="InputActivityTitle"
+                                     automation:AutomationProperties.Name="活动标题" />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="预估（番茄）" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="EstimateInput" Width="80"
-                                     automation:AutomationProperties.AutomationId="InputActivityEstimate" />
+                                     automation:AutomationProperties.AutomationId="InputActivityEstimate"
+                                     automation:AutomationProperties.Name="预估番茄钟数" />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,6">
                             <TextBlock Text="最后期限" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="DeadlineInput" Width="170"
-                                     automation:AutomationProperties.AutomationId="InputActivityDeadline" />
+                                     automation:AutomationProperties.AutomationId="InputActivityDeadline"
+                                     automation:AutomationProperties.Name="最后期限" />
                         </StackPanel>
                         <CheckBox x:Name="UnplannedCheck" Content="计划外 U" VerticalAlignment="Bottom" Margin="0,0,12,10"
-                                  automation:AutomationProperties.AutomationId="ChkActivityUnplanned" />
+                                  automation:AutomationProperties.AutomationId="ChkActivityUnplanned"
+                                  automation:AutomationProperties.Name="计划外 U" />
                         <Button x:Name="SubmitButton" Content="添加到活动清单" VerticalAlignment="Bottom" Margin="0,0,8,10"
                                 Style="{StaticResource PrimaryButton}"
                                 automation:AutomationProperties.AutomationId="BtnActivitySubmit"
+                                automation:AutomationProperties.Name="添加到活动清单"
                                 Click="OnSubmit" />
                         <Button x:Name="CancelButton" Content="取消编辑" VerticalAlignment="Bottom" Margin="0,0,0,10"
                                 Visibility="Collapsed"

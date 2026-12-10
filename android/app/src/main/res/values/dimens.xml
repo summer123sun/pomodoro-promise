@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 间距栅格 4/8/12/16/24dp（SPEC §15.2）。 -->
+<resources>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+    <dimen name="card_radius">12dp</dimen>
+    <dimen name="card_elevation">1dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="icon_size">24dp</dimen>
+</resources>

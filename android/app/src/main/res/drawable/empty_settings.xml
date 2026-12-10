@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 空状态：设置页 / 同步未配置（自绘矢量，不引图片资源）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/line_strong"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M50,44 L38,56 A11,11 0 0,0 54,72 L62,64" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/line_strong"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M70,44 L82,56 A11,11 0 0,1 66,72 L58,64" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/tomato"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M52,52 L68,68" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/tomato"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M68,52 L52,68" />
+</vector>

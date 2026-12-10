@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 空状态：今日页（自绘矢量，不引图片资源）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="112dp"
+    android:height="112dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="@color/card"
+        android:strokeColor="@color/line_strong"
+        android:strokeWidth="2"
+        android:pathData="M32,18 L74,18 L88,32 L88,102 L32,102 Z" />
+    <path
+        android:fillColor="@color/card"
+        android:strokeColor="@color/line_strong"
+        android:strokeWidth="2"
+        android:pathData="M74,18 L74,32 L88,32" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/line"
+        android:strokeWidth="2"
+        android:pathData="M42,74 L78,74 M42,86 L68,86" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/tomato"
+        android:strokeWidth="5"
+        android:pathData="M60,46 A14,14 0 1,1 59.9,46" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/tomato"
+        android:strokeWidth="3"
+        android:pathData="M60,31 L60,37" />
+</vector>

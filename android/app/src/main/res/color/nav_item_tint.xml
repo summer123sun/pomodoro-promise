@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部导航：选中 = 番茄红，未选中 = 次要墨色（SPEC §15.1） -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/tomato" android:state_checked="true" />
+    <item android:color="@color/muted" />
+</selector>

@@ -48,10 +48,12 @@
                                Text="这一栏只存在本机，是桌面端相对服务端状态文件的唯一扩展（SPEC §13.3）。" />
                     <avalonedit:TextEditor x:Name="NotesEditor" Height="220" ShowLineNumbers="True"
                                            FontFamily="Consolas" FontSize="13" WordWrap="True"
-                                           automation:AutomationProperties.AutomationId="NotesEditor" />
+                                           automation:AutomationProperties.AutomationId="NotesEditor"
+                                           automation:AutomationProperties.Name="今日笔记" />
                     <WrapPanel Margin="0,8,0,0">
                         <Button Content="保存笔记" Style="{StaticResource PrimaryButton}"
                                 automation:AutomationProperties.AutomationId="BtnSaveNotes"
+                                automation:AutomationProperties.Name="保存笔记"
                                 Click="OnSaveNotes" />
                     </WrapPanel>
                 </StackPanel>

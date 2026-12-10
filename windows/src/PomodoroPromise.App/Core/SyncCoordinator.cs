@@ -11,26 +11,42 @@ namespace PomodoroPromise.App.Core;
 ///   - 未配置服务器地址时**完全不影响**现有行为（纯离线）。
 ///   - 拉取**必须**走增量端点（since = lastRev），不得用全量拉取冒充增量。
 ///   - 合并规则与服务端完全一致（SyncMerger），裁决以服务端为准。
-///   - 冲突（服务端值覆盖了本地改动）要提示用户。
+///   - 冲突（服务端值覆盖了本地改动）要提示用户，并且**提示要留住**：
+///     冲突提示保留 15 秒窗口，窗口内的后续同步周期**不得**把提示冲掉
+///     （本批修复：此前每次同步开头无条件清空提示，用户几乎看不到冲突）。
 /// </summary>
 public sealed class SyncCoordinator : IDisposable
 {
+    /// <summary>冲突 / 拒绝提示的保留窗口（秒）。</summary>
+    public const double NoticeHoldSeconds = 15;
+
     private readonly AppController _controller;
     private readonly SyncConfigStore _store;
-    private readonly SyncClient _client;
+    private readonly ISyncTransport _transport;
     private readonly Dispatcher _dispatcher;
+    private readonly TimeSpan _noticeWindow;
     private DispatcherTimer? _timer;
+    private DispatcherTimer? _noticeTimer;
     private bool _busy;
 
     /// <summary>最近一次 push 的冲突 / 拒绝提示（比「已同步」优先显示）</summary>
     private string _lastPushNotice = "";
 
-    public SyncCoordinator(AppController controller, SyncConfigStore? store = null, Dispatcher? dispatcher = null)
+    /// <summary>提示的到期时刻（UTC）。</summary>
+    private DateTime _noticeExpiresAtUtc = DateTime.MinValue;
+
+    public SyncCoordinator(
+        AppController controller,
+        SyncConfigStore? store = null,
+        Dispatcher? dispatcher = null,
+        ISyncTransport? transport = null,
+        TimeSpan? noticeWindow = null)
     {
         _controller = controller;
         _store = store ?? new SyncConfigStore();
-        _client = new SyncClient();
+        _transport = transport ?? new SyncClient();
         _dispatcher = dispatcher ?? Dispatcher.CurrentDispatcher;
+        _noticeWindow = noticeWindow ?? TimeSpan.FromSeconds(NoticeHoldSeconds);
         Config = _store.Load();
     }
 
@@ -106,23 +122,27 @@ public sealed class SyncCoordinator : IDisposable
         _timer.Start();
     }
 
-    /// <summary>窗口获得焦点时触发一次增量拉取。</summary>
-    public void TriggerFocusSync() => _ = SyncAsync();
+    /// <summary>
+    /// 窗口获得焦点时触发一次增量拉取（SPEC §14.9）。
+    /// 受「自动同步」开关约束：关闭自动同步时，焦点**不**触发同步。
+    /// </summary>
+    public void TriggerFocusSync()
+    {
+        if (!Config.AutoSync) return;
+        _ = SyncAsync();
+    }
 
     /// <summary>立即同步（推送 + 拉取）。</summary>
     public async Task SyncAsync()
     {
         if (!Configured || _busy) return;
         _busy = true;
-        _lastPushNotice = "";
         try
         {
             if (PendingCount > 0) await PushAsync();
             await PullAsync();
-            // 冲突 / 拒绝提示优先于「已同步」状态，否则会被立刻覆盖掉
-            SetStatus(_lastPushNotice.Length > 0
-                ? _lastPushNotice + "　（已同步 rev=" + Config.LastRev + "）"
-                : "已同步 rev=" + Config.LastRev + "（" + Config.LastSyncAt + "）");
+            // 冲突 / 拒绝提示优先于「已同步」状态，且在保留窗口内不会被下一个周期冲掉
+            SetStatus(ComposeStatus());
         }
         catch (Exception ex)
         {
@@ -134,10 +154,43 @@ public sealed class SyncCoordinator : IDisposable
         }
     }
 
+    /// <summary>
+    /// 组装状态文案：冲突 / 拒绝提示在保留窗口内优先，其余时候回落为普通同步状态。
+    /// </summary>
+    private string ComposeStatus()
+    {
+        bool noticeActive = _lastPushNotice.Length > 0 && DateTime.UtcNow < _noticeExpiresAtUtc;
+        if (noticeActive)
+        {
+            return _lastPushNotice + "　（已同步 rev=" + Config.LastRev + "）";
+        }
+        return "已同步 rev=" + Config.LastRev + "（" + Config.LastSyncAt + "）";
+    }
+
+    /// <summary>登记一条冲突 / 拒绝提示，并启动保留窗口计时器。</summary>
+    private void SetNotice(string text)
+    {
+        _lastPushNotice = text;
+        _noticeExpiresAtUtc = DateTime.UtcNow.Add(_noticeWindow);
+        _noticeTimer?.Stop();
+        _noticeTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher)
+        {
+            Interval = _noticeWindow
+        };
+        _noticeTimer.Tick += (_, _) =>
+        {
+            _noticeTimer?.Stop();
+            // 窗口到期：回落为普通状态
+            SetStatus(ComposeStatus());
+        };
+        _noticeTimer.Start();
+        SetStatus(ComposeStatus());
+    }
+
     private async Task PushAsync()
     {
         var (rev, serverState, applied, merged, conflicts, errors) =
-            await _client.PushAsync(Config.Server, Config.Token, Config.LastRev, Config.Pending);
+            await _transport.PushAsync(Config.Server, Config.Token, Config.LastRev, Config.Pending);
 
         if (errors.Count > 0)
         {
@@ -149,14 +202,12 @@ public sealed class SyncCoordinator : IDisposable
                     messages.Add((e["path"]?.GetValue<string>() ?? "") + "：" + (e["error"]?.GetValue<string>() ?? ""));
                 }
             }
-            _lastPushNotice = "部分本地改动被服务端拒绝：" + string.Join("；", messages);
-            SetStatus(_lastPushNotice);
+            SetNotice("部分本地改动被服务端拒绝：" + string.Join("；", messages));
         }
 
         if (conflicts.Count > 0)
         {
-            _lastPushNotice = "部分本地改动被服务端较新版本覆盖（" + conflicts.Count + " 处）";
-            SetStatus(_lastPushNotice);
+            SetNotice("部分本地改动被服务端较新版本覆盖（" + conflicts.Count + " 处）");
         }
 
         RunOnUi(() => ApplyServerState(serverState));
@@ -168,12 +219,12 @@ public sealed class SyncCoordinator : IDisposable
 
     private async Task PullAsync()
     {
-        var (rev, changes, hasMore, truncated) = await _client.GetChangesAsync(Config.Server, Config.Token, Config.LastRev);
+        var (rev, changes, hasMore, truncated) = await _transport.GetChangesAsync(Config.Server, Config.Token, Config.LastRev);
 
         if (truncated)
         {
             // 增量日志已超出保留窗口 -> 退回全量拉取
-            var (fullRev, fullState) = await _client.GetStateAsync(Config.Server, Config.Token);
+            var (fullRev, fullState) = await _transport.GetStateAsync(Config.Server, Config.Token);
             RunOnUi(() => ApplyServerState(fullState));
             Config.LastRev = fullRev;
             Config.LastSyncAt = NowIso();
@@ -269,6 +320,8 @@ public sealed class SyncCoordinator : IDisposable
     {
         _timer?.Stop();
         _timer = null;
-        _client.Dispose();
+        _noticeTimer?.Stop();
+        _noticeTimer = null;
+        _transport.Dispose();
     }
 }

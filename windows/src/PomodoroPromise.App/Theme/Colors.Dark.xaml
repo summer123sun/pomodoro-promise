@@ -32,6 +32,13 @@
     <SolidColorBrush x:Key="DangerBrush" Color="#FF6B5E" />
     <SolidColorBrush x:Key="TomatoSoftBrush" Color="#29FF6B45" />
 
+    <!-- 悬浮便签胶囊（SPEC §17）：与浅色主题**键名完全一致** -->
+    <Color x:Key="ShadowColor">#FF000000</Color>
+    <Color x:Key="CapsuleColor">#3A342C</Color>
+    <Color x:Key="CapsuleLineColor">#4E463B</Color>
+    <SolidColorBrush x:Key="CapsuleBrush" Color="#3A342C" />
+    <SolidColorBrush x:Key="CapsuleLineBrush" Color="#4E463B" />
+
     <FontFamily x:Key="AppFont">Microsoft YaHei UI, Segoe UI, sans-serif</FontFamily>
 
 </ResourceDictionary>

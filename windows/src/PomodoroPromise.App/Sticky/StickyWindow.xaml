@@ -8,62 +8,93 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
         SizeToContent="Manual" Width="336" Height="236"
-        Focusable="False">
-    <!-- 便签（SPEC §15.2 / §15.5）：
-         背景**不透明**（半透明会透出桌面图标，隐私问题），
-         12 圆角 + 柔和阴影，展开/折叠用 180ms CubicEase 过渡。 -->
-    <Border x:Name="Root" Margin="8" Background="{DynamicResource CardBrush}"
-            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
-            CornerRadius="12" Padding="12"
-            MouseLeftButtonDown="OnDragDown" MouseMove="OnDragMove" MouseLeftButtonUp="OnDragUp">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270"
-                              Color="#40000000" Opacity="0.35" />
-        </Border.Effect>
+        Focusable="False" ShowActivated="False">
+    <!-- 悬浮便签（SPEC §13.5 + §17）：
+         置顶、可拖动；拖到屏幕边缘 24px 内折叠为**横向药丸**并吸附贴边；
+         悬停弹出**可交互预览卡**（独立浮窗）；单击展开并交接主窗口「今日」视图；
+         拖离可脱离贴边。背景**不透明**（半透明会透出桌面图标，隐私问题）。 -->
+    <!-- Background="Transparent"：整块卡片（含圆角切角与阴影留白）都可命中，
+         避免圆角切角出现「点不动」的死区（拖拽起点必须是命中测试能覆盖到的区域）。 -->
+    <Grid x:Name="RootHost" Margin="8" Background="Transparent"
+          MouseLeftButtonDown="OnDragDown" MouseMove="OnDragMove" MouseLeftButtonUp="OnDragUp">
 
-        <Grid>
-        <Grid x:Name="ExpandedPanel">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <!-- 展开态：336×236（SPEC §13.5 保持不变），12~14 圆角 + 柔和外阴影 -->
+        <Border x:Name="Root" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                CornerRadius="14" Padding="12">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270"
+                                  Color="{DynamicResource ShadowColor}" Opacity="0.26" />
+            </Border.Effect>
 
-            <TextBlock x:Name="StickyTitle" Grid.Row="0" FontWeight="SemiBold" FontSize="13"
-                       TextTrimming="CharacterEllipsis" MaxHeight="34"
-                       automation:AutomationProperties.AutomationId="StickyTitle"
-                       automation:AutomationProperties.Name="当前活动标题" />
+            <Grid>
+                <Grid x:Name="ExpandedPanel">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-            <Grid Grid.Row="1" Margin="0,6,0,0">
+                    <TextBlock x:Name="StickyTitle" Grid.Row="0" FontWeight="SemiBold" FontSize="13"
+                               TextTrimming="CharacterEllipsis" MaxHeight="34"
+                               automation:AutomationProperties.AutomationId="StickyTitle"
+                               automation:AutomationProperties.Name="当前活动标题" />
+
+                    <Grid Grid.Row="1" Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ctl:TimerRing x:Name="StickyRing" Grid.Column="0" Width="96" Height="96"
+                                       TrackBrush="{DynamicResource LineBrush}"
+                                       BarBrush="{DynamicResource TomatoBrush}"
+                                       ClockBrush="{DynamicResource InkBrush}"
+                                       KindBrush="{DynamicResource MutedBrush}"
+                                       automation:AutomationProperties.AutomationId="StickyRing"
+                                       automation:AutomationProperties.Name="番茄钟进度环" />
+
+                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="StickyClock" FontSize="22" FontWeight="Bold"
+                                       automation:AutomationProperties.AutomationId="StickyClock"
+                                       automation:AutomationProperties.Name="剩余时间" />
+                            <TextBlock x:Name="StickyStatus" Style="{StaticResource MutedText}" />
+                            <WrapPanel x:Name="StickyActions" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 胶囊态：横向药丸（贴边一侧平齐、另一侧全圆；几何由 DockGeometry 计算） -->
+        <Grid x:Name="CapsulePanel" Visibility="Collapsed" Background="Transparent">
+            <Path x:Name="CapsulePath" Fill="{DynamicResource CapsuleBrush}"
+                  Stroke="{DynamicResource CapsuleLineBrush}" StrokeThickness="1" Stretch="None">
+                <Path.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="3" Direction="270"
+                                      Color="{DynamicResource ShadowColor}" Opacity="0.22" />
+                </Path.Effect>
+            </Path>
+
+            <Grid x:Name="CapsuleContent" VerticalAlignment="Center" Margin="14,0,14,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <ctl:TimerRing x:Name="StickyRing" Grid.Column="0" Width="96" Height="96"
-                               TrackBrush="{DynamicResource LineBrush}"
-                               BarBrush="{DynamicResource TomatoBrush}"
-                               ClockBrush="{DynamicResource InkBrush}"
-                               KindBrush="{DynamicResource MutedBrush}"
-                               automation:AutomationProperties.AutomationId="StickyRing"
-                               automation:AutomationProperties.Name="番茄钟进度环" />
+                <Ellipse x:Name="CapsuleDot" Grid.Column="0" Width="10" Height="10"
+                         Fill="{DynamicResource TomatoBrush}" VerticalAlignment="Center" />
 
-                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="StickyClock" FontSize="22" FontWeight="Bold"
-                               automation:AutomationProperties.AutomationId="StickyClock"
-                               automation:AutomationProperties.Name="剩余时间" />
-                    <TextBlock x:Name="StickyStatus" Style="{StaticResource MutedText}" />
-                    <WrapPanel x:Name="StickyActions" Margin="0,6,0,0" />
-                </StackPanel>
+                <TextBlock x:Name="CapsuleTitle" Grid.Column="1" FontSize="12.5" Margin="8,0,8,0"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                           automation:AutomationProperties.AutomationId="CapsuleTitle"
+                           automation:AutomationProperties.Name="胶囊活动标题" />
+
+                <TextBlock x:Name="CapsuleClock" Grid.Column="2" FontSize="12" FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           automation:AutomationProperties.AutomationId="CapsuleClock"
+                           automation:AutomationProperties.Name="胶囊剩余时间" />
             </Grid>
         </Grid>
-
-        <Grid x:Name="CapsulePanel" Visibility="Collapsed" Background="Transparent">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <Ellipse Width="14" Height="14" Fill="{DynamicResource TomatoBrush}" VerticalAlignment="Center" />
-                <TextBlock x:Name="CapsuleClock" FontSize="12" FontWeight="Bold"
-                           Margin="0,8,0,0" />
-            </StackPanel>
-        </Grid>
-        </Grid>
-    </Border>
+    </Grid>
 </Window>

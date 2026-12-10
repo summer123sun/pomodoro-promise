@@ -33,6 +33,13 @@
     <SolidColorBrush x:Key="DangerBrush" Color="#C0392B" />
     <SolidColorBrush x:Key="TomatoSoftBrush" Color="#1AE4572E" />
 
+    <!-- 悬浮便签胶囊（SPEC §17）：暖奶油药丸底 + 描边；阴影色单独成 token（不硬编码） -->
+    <Color x:Key="ShadowColor">#FF000000</Color>
+    <Color x:Key="CapsuleColor">#F1E6D2</Color>
+    <Color x:Key="CapsuleLineColor">#D8C9B0</Color>
+    <SolidColorBrush x:Key="CapsuleBrush" Color="#F1E6D2" />
+    <SolidColorBrush x:Key="CapsuleLineBrush" Color="#D8C9B0" />
+
     <FontFamily x:Key="AppFont">Microsoft YaHei UI, Segoe UI, sans-serif</FontFamily>
 
 </ResourceDictionary>

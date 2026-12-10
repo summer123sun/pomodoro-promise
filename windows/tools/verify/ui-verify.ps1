@@ -220,9 +220,17 @@ Wait-Pp 900
 
 [void][PpWin32]::GetWindowRect($stickyHandle, [ref]$r)
 $capsuleW = $r.Right - $r.Left
+$capsuleH = $r.Bottom - $r.Top
 $scale = if ($stickyW -gt 0) { $stickyW / 320.0 } else { 1.0 }
 $capsuleLogical = [math]::Round($capsuleW / $scale, 1)
-Assert-Pp 'sticky collapses to 44 logical px capsule' ([math]::Abs($capsuleLogical - 44) -le 3) ('physical=' + $capsuleW + ' logical=' + $capsuleLogical)
+# Capsule contract (SPEC 17): horizontal pill, visible area 210x46 DIP; the window adds
+# 8px shadow margin per side = 226x62 DIP. $dpiScale converts physical pixels to real DIP
+# (expanded window is 336 DIP wide), so the assertions below check the VISIBLE pill.
+$dpiScale = if ($stickyW -gt 0) { $stickyW / 336.0 } else { 1.0 }
+$pillLogicalW = [math]::Round($capsuleW / $dpiScale - 16, 1)
+$pillLogicalH = [math]::Round($capsuleH / $dpiScale - 16, 1)
+Assert-Pp 'sticky collapses to horizontal pill capsule (46 logical px tall)' ([math]::Abs($pillLogicalH - 46) -le 3) ('physical=' + $capsuleW + 'x' + $capsuleH + ' logical=' + $pillLogicalW + 'x' + $pillLogicalH + ' oldscale=' + $capsuleLogical)
+Assert-Pp 'sticky capsule is a horizontal pill (>= 200 logical px wide)' ($pillLogicalW -ge 200) ('logical=' + $pillLogicalW)
 Assert-Pp 'sticky snapped to screen edge' ($r.Left -le 30) ('left=' + $r.Left)
 
 Write-Output ("capsule shot via " + (Save-PpLayeredShot -Handle $stickyHandle -Path (Join-Path $ShotDir '06-sticky-capsule.png')))

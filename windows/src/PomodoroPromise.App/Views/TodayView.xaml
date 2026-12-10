@@ -3,10 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctl="clr-namespace:PomodoroPromise.App.Controls"
              xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,18,18">
+    <!-- 今日视图（SPEC §15 + §17）：纸感分区（16 圆角 + 柔和外阴影），颜色全走 DynamicResource。
+         既有 AutomationId（TodayTimerRing / TodayTimerStatus / TodayTodoLockNotice）保持不变。 -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,2,4,4">
         <StackPanel>
 
-            <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource PaperCard}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="3" Direction="270"
+                                      Color="{DynamicResource ShadowColor}" Opacity="0.10" />
+                </Border.Effect>
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" x:Name="TitleBlock" Text="今日" />
                     <Grid>
@@ -32,14 +38,22 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource PaperCard}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="3" Direction="270"
+                                      Color="{DynamicResource ShadowColor}" Opacity="0.10" />
+                </Border.Effect>
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="当前活动" />
                     <StackPanel x:Name="CurrentPanel" />
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource PaperCard}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="3" Direction="270"
+                                      Color="{DynamicResource ShadowColor}" Opacity="0.10" />
+                </Border.Effect>
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="今日待办" />
                     <StackPanel x:Name="TodoPanel" />
@@ -51,7 +65,11 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
+            <Border Style="{StaticResource PaperCard}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="3" Direction="270"
+                                      Color="{DynamicResource ShadowColor}" Opacity="0.10" />
+                </Border.Effect>
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="计划外紧急" />
                     <StackPanel x:Name="UrgentPanel" />

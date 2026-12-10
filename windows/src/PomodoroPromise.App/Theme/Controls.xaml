@@ -36,6 +36,23 @@
         <Setter Property="Margin" Value="0,0,0,14" />
     </Style>
 
+    <!-- 纸感卡片（SPEC §17）：16 圆角 + 更宽的留白，用于主窗口 / 今日视图的主分区。
+         阴影不放在 Style 里（Style 值会被冻结，DynamicResource 会失效），
+         改在各视图内联 DropShadowEffect + DynamicResource 阴影色。 -->
+    <Style x:Key="PaperCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="18" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+
+    <!-- 纸面浮层（侧栏 / 顶栏 / 状态条）：圆角卡片贴在纸底上 -->
+    <Style x:Key="PaperPanel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+    </Style>
+
     <Style TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="13" />

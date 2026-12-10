@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="PomodoroPromise.App.Sticky.CapsulePreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctl="clr-namespace:PomodoroPromise.App.Controls"
+        xmlns:local="clr-namespace:PomodoroPromise.App.Sticky"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        Title="PP Preview" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        SizeToContent="Height" ShowActivated="False" Width="316">
+    <!-- 悬停预览卡（PaperTodo 的 Hover Preview Card 形态）：
+         独立无边框浮窗、不抢焦点、可交互（勾选待办 / 开始-暂停-继续-放弃）。
+         位置由 DockGeometry.ClampCardPosition 夹在**指针所在显示器**的工作区内。 -->
+    <Grid>
+        <local:PreviewCardSurface x:Name="Surface" Margin="8"
+                Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                CornerRadius="16"
+                automation:AutomationProperties.AutomationId="PreviewCard"
+                automation:AutomationProperties.Name="悬浮预览卡">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270"
+                                  Color="{DynamicResource ShadowColor}" Opacity="0.30" />
+            </Border.Effect>
+
+            <StackPanel Margin="14,12,14,12">
+
+                <!-- ① 小计时环 + 剩余时间 + 当前活动标题 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ctl:TimerRing x:Name="Ring" Grid.Column="0" Width="58" Height="58"
+                                   TrackBrush="{DynamicResource LineBrush}"
+                                   BarBrush="{DynamicResource TomatoBrush}"
+                                   ClockBrush="{DynamicResource InkBrush}"
+                                   KindBrush="{DynamicResource MutedBrush}"
+                                   automation:AutomationProperties.AutomationId="PreviewTimerRing"
+                                   automation:AutomationProperties.Name="预览计时环" />
+
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TitleText" FontSize="13" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" MaxHeight="34"
+                                   automation:AutomationProperties.AutomationId="PreviewTitle"
+                                   automation:AutomationProperties.Name="当前活动标题" />
+                        <TextBlock x:Name="ClockText" FontSize="20" FontWeight="Bold"
+                                   automation:AutomationProperties.AutomationId="PreviewClock"
+                                   automation:AutomationProperties.Name="剩余时间" />
+                        <TextBlock x:Name="StatusText" Style="{StaticResource MutedText}"
+                                   automation:AutomationProperties.AutomationId="PreviewStatus"
+                                   automation:AutomationProperties.Name="计时状态" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- ② 今日待办清单（可直接勾选 / 取消勾选 + 画 X） -->
+                <TextBlock Text="今日待办" Style="{StaticResource MutedText}" Margin="0,12,0,4" />
+                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="TodoPanel"
+                                automation:AutomationProperties.AutomationId="PreviewTodoPanel"
+                                automation:AutomationProperties.Name="今日待办清单" />
+                </ScrollViewer>
+
+                <!-- ③ 开始 / 暂停 / 继续 / 放弃 -->
+                <WrapPanel x:Name="Actions" Margin="0,10,0,0" />
+            </StackPanel>
+        </local:PreviewCardSurface>
+    </Grid>
+</Window>

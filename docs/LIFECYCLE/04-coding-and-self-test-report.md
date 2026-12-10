@@ -3,7 +3,7 @@
 > 项目：番茄承诺 · Pomodoro Promise
 > 仓库：D:/summer/Pomodoro Promise　审查角色：软件交付与质量顾问（阶段 4 编码与开发）
 > 审查时间：2026-12-10　基线 commit：c54b7ad　工作区：另有 PLAN-5「三端 UI 美化」批次未提交改动
-> 配套文档：03-系统设计说明书.md（阶段 3）、05-测试与验收报告.md（阶段 5）
+> 配套文档：03-system-design-specification.md（阶段 3）、05-test-and-acceptance-report.md（阶段 5）
 > **本次审查为只读**：未修改、未删除、未移动任何既有文件；未执行任何改变 git 状态的命令；未提交。
 
 ---

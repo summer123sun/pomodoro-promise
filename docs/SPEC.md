@@ -892,7 +892,7 @@ D:\summer\Pomodoro Promise\
 |---|---|---|---|
 | R2-AC1 | 番茄钟处于 `running` / `paused` 时，**服务端拒绝**切换当前活动：`POST /api/today/pick` 返回 `400`，`today.currentActivityId` 不变 | `server/domain/rules.js` `pickActivity` | `server/__tests__/r2-guard.test.js`（5 例，含 HTTP 端到端） |
 | R2-AC2 | 同一守卫必须在 **C# 桌面端**同时生效（双实现不得漂移），且错误文案逐字节一致 | `windows/src/PomodoroPromise.Domain/Rules.cs` `PickActivity` | parity 用例 `r2-no-pick-while-timer-running` |
-| R2-AC3 | 三端「设为当前活动」控件在计时中**必须禁用**并给出说明文案 | Web `public/js/views/today.js`；Android `TodayFragment`；Windows `TodayView` | UI 自动化 + 人工验收；落地状态见 `docs/LIFECYCLE/06-阶段准出判定与整改台账.md` |
+| R2-AC3 | 三端「设为当前活动」控件在计时中**必须禁用**并给出说明文案 | Web `public/js/views/today.js`；Android `TodayFragment`；Windows `TodayView` | UI 自动化 + 人工验收；落地状态见 `docs/LIFECYCLE/06-stage-gate-verdict-and-remediation-ledger.md` |
 | R2-AC4 | 切换**只允许**发生在响铃 / 计时结束之后（`timer.status` 为 `idle`） | 同 R2-AC1 | `r2-guard.test.js`；parity 用例 `r2-pick-allowed-after-timer-settles` |
 
 > R2 的判定对象是**计时器状态**，与「`today.currentActivityId` 唯一」（R14）互不冲突：R14 管焦点唯一，R2 管焦点**不可在计时中漂移**。

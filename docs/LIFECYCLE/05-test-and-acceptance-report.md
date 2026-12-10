@@ -3,7 +3,7 @@
 > 项目：番茄承诺 · Pomodoro Promise
 > 仓库：D:/summer/Pomodoro Promise　审查角色：软件交付与质量顾问（阶段 5 测试与验收）
 > 审查时间：2026-12-10　基线 commit：c54b7ad　工作区：PLAN-5「三端 UI 美化」批次进行中
-> 配套文档：03-系统设计说明书.md（阶段 3）、04-编码与开发自测报告.md（阶段 4）
+> 配套文档：03-system-design-specification.md（阶段 3）、04-coding-and-self-test-report.md（阶段 4）
 > **本次为只读审查**：仅执行 node --test 与纯 Node 只读脚本；未跑 gradle / dotnet / 模拟器，相关结论标注「待父会话复验」。
 
 ---

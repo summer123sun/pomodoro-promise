@@ -37,11 +37,11 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 
 | 阶段 | 交付文档 | 顾问首判（2026-12-10） | **最终判定（整改 + 复验后）** | 关键依据 |
 |---|---|---|---|---|
-| **1 规划与可行性** | `01-项目章程与可行性.md` | **有条件可行**；5 项 P0 缺口开放、10 项条件待关闭（C-01~C-10） | **通过**（条件已关闭 8 项，见 §2.2） | 范围/边界/不做什么已写死；技术、资源、时间、交付四项可行性均实测有据 |
-| **2 需求分析** | `02-需求规格说明书.md` | **有条件通过**；唯一未达成项＝「四角色书面确认」 | **有条件通过 → 待用户签字**（§4） | 可追溯、可验证、区分功能/非功能、明确验收标准、优先级、用户故事 **6 项全部达成**；编号体系已冻结 |
-| **3 系统设计** | `03-系统设计说明书.md` | **有条件通过**；条件 D-1（同步元数据落点）、D-4（/api/import 契约）需追加 SPEC | **通过**（两项条件由 SPEC §16.3 / §16.5 关闭） | 26 端点全表 + 规则不变量 + 裁决表 + 状态机 + 数据字典，测试用例可逐条派生 |
-| **4 编码与开发** | `04-编码与开发自测报告.md` | **有条件通过**（服务端充分，Android/Windows 待复验） | **通过** | 服务端 74 例、安卓 26+ 例、dotnet 30 例、parity 64 例全部实测绿；CI 4 个 job、App 层测试工程、README 架构图、DEMO 脚本齐备 |
-| **5 测试与验收** | `05-测试与验收报告.md` | **不通过**（BUG-01 R2 未落地可程序化复现；BUG-02 冲突提示未验证入库；BUG-09 安卓 UI 自动化 2 PASS / 3 FAIL） | **有条件通过**（§5 列出仍需复验的项） | 阻断级缺陷 BUG-01 / 02 / 03 / 04 已关闭且有实测证据；验收已按需求逐条核验 |
+| **1 规划与可行性** | `01-project-charter-and-feasibility.md` | **有条件可行**；5 项 P0 缺口开放、10 项条件待关闭（C-01~C-10） | **通过**（条件已关闭 8 项，见 §2.2） | 范围/边界/不做什么已写死；技术、资源、时间、交付四项可行性均实测有据 |
+| **2 需求分析** | `02-requirements-specification.md` | **有条件通过**；唯一未达成项＝「四角色书面确认」 | **有条件通过 → 待用户签字**（§4） | 可追溯、可验证、区分功能/非功能、明确验收标准、优先级、用户故事 **6 项全部达成**；编号体系已冻结 |
+| **3 系统设计** | `03-system-design-specification.md` | **有条件通过**；条件 D-1（同步元数据落点）、D-4（/api/import 契约）需追加 SPEC | **通过**（两项条件由 SPEC §16.3 / §16.5 关闭） | 26 端点全表 + 规则不变量 + 裁决表 + 状态机 + 数据字典，测试用例可逐条派生 |
+| **4 编码与开发** | `04-coding-and-self-test-report.md` | **有条件通过**（服务端充分，Android/Windows 待复验） | **通过** | 服务端 74 例、安卓 26+ 例、dotnet 30 例、parity 64 例全部实测绿；CI 4 个 job、App 层测试工程、README 架构图、DEMO 脚本齐备 |
+| **5 测试与验收** | `05-test-and-acceptance-report.md` | **不通过**（BUG-01 R2 未落地可程序化复现；BUG-02 冲突提示未验证入库；BUG-09 安卓 UI 自动化 2 PASS / 3 FAIL） | **有条件通过**（§5 列出仍需复验的项） | 阻断级缺陷 BUG-01 / 02 / 03 / 04 已关闭且有实测证据；验收已按需求逐条核验 |
 
 > **一句话结论**：前五步的**文档与判定链已经闭环**；剩下的不是「设计或实现缺失」，而是**①用户对阶段 2 的书面签字**、**②若干条待复验证据**、**③P1/P2 缺口按批次排期**。
 
@@ -52,7 +52,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | 编号 | 缺陷 | 整改动作 | 复验证据 | 状态 |
 |---|---|---|---|---|
 | **BUG-01 / G-01** | **R2「单活动专注」未落地**：计时中可切换当前活动，服务端不拒绝、三端 UI 不禁用 | ① `server/domain/rules.js` `pickActivity` 增加计时守卫（`running` / `paused` 抛 RuleError）② `windows/src/PomodoroPromise.Domain/Rules.cs` `PickActivity` 同步守卫，**错误文案逐字节一致** ③ Web `public/js/views/today.js` 禁用按钮 + 说明文案 ④ Windows `TodayView.xaml(.cs)` 禁用按钮 + `TodoLockNotice` 说明条 ⑤ 安卓 `TodayFragment.java` 禁用按钮 + 说明文案 ⑥ SPEC §16.1 追加 R2-AC1~AC4 | 服务端单测 **5 例**（含 HTTP 端到端 400）；parity **2 例**（`r2-no-pick-while-timer-running` / `r2-pick-allowed-after-timer-settles`）；parity 全量 **64/64 逐字节一致** | **已关闭** |
-| **BUG-02 / G-03** | **同步冲突提示驻留不足**：Windows 侧每个同步周期无条件清空；安卓侧仅 Toast.LENGTH_LONG（约 3.5 秒）且新 Toast 顶掉旧 Toast | ① Windows：`SyncCoordinator` 15 秒窗口 + `SyncNoticeTests` 5 例 ② 安卓：`NoticeHolder`（纯 Java、可 JVM 单测）+ 今日页常驻提示条，WARN 级提示不被后续 INFO 级提示覆盖、到期才消失 ③ SPEC §16.8 追加 SY-15-AC3 / AC4 | Windows xunit **5/5 通过**；安卓 JVM 单测（NoticeHolderTest）**N 例通过** | **Windows 已关闭；安卓本轮完成** |
+| **BUG-02 / G-03** | **同步冲突提示驻留不足**：Windows 侧每个同步周期无条件清空；安卓侧仅 Toast.LENGTH_LONG（约 3.5 秒）且新 Toast 顶掉旧 Toast | ① Windows：`SyncCoordinator` 15 秒窗口 + `SyncNoticeTests` 5 例 ② 安卓：`NoticeHolder`（纯 Java、可 JVM 单测）+ 今日页常驻提示条，WARN 级提示不被后续 INFO 级提示覆盖、到期才消失 ③ SPEC §16.8 追加 SY-15-AC3 / AC4 | Windows xunit **5/5 通过**；安卓 JVM 单测（NoticeHolderTest）**8 例通过** | **Windows 已关闭；安卓本轮完成** |
 | **G-02** | **离线改活动标题后今日待办标题不同步**（离线走 `server/sync/entities.js` 不级联，在线走 `server/api/activities.js` 级联） | `server/sync/entities.js` 的 `activity` 分支补 `today/committed[].title` 级联，使离线与在线**产生同一结果**；SPEC §16.7 登记派生关系与「离线改 estimate 不重建方格」的已知限制 | 服务端单测 **2 例**：离线 push 后标题同步 + 在线路径对照 | **已关闭** |
 | **BUG-03** | `windows/README.md` 仍陈述**不存在的** `pomomodoroMinutes` 键名缺陷，且「与服务端不自动同步」在 §14 之后已过期 | 两行改写为与 SPEC §13.9 / §14 一致的陈述；顺带补「与服务端同步」小节、修正单测数（30）与 parity 用例数（64）、目录树补 App.Tests | 文件核对 | **已关闭** |
 | **BUG-04** | **契约缺口**：§14.2 元数据落点、§8 缺 `/api/import` 与 `reestimateCount`、`sync.meta` / `sync.logMinRev` / `CONFLICT_LIMIT` 未登记 | SPEC **追加** §16.3 / §16.4 / §16.5 / §16.9 / §16.10（只追加不删改） | `git diff --numstat docs/SPEC.md` → **226 增 / 0 删** | **已关闭** |

@@ -158,6 +158,6 @@ cd android; $env:GRADLE_USER_HOME='D:\Users\summer\Downloads\Android\.gradle'
 | 产物 | 大小 | SHA256 |
 |---|---|---|
 | `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0-release.apk` | 10,115,711 B | `05F2C07584F7C8568239EDB486A503477BB11D2C1F49B03B12F45A6A80459195` |
-| `D:\summer\maxmin\tmp\番茄承诺-1.1.0.exe` | 75,913,958 B | `1A37684ED486F0090F8256C6DF92D97771FD3988813B6EC55F2AFB2DD4C2DC4D` |
+| `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0.exe` | 75,913,958 B | `1A37684ED486F0090F8256C6DF92D97771FD3988813B6EC55F2AFB2DD4C2DC4D` |
 
 > APK 签名（v1+v2+v3）与证书不变（证书 SHA-256 `e8f551ca…5826`），可**覆盖安装**上一版包。

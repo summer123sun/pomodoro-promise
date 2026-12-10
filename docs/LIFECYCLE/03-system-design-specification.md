@@ -4,7 +4,7 @@
 > 仓库：D:/summer/Pomodoro Promise　审查角色：软件交付与质量顾问（阶段 3 系统设计）
 > 审查时间：2026-12-10　基线 commit：c54b7ad（工作区另有 PLAN-5 未提交改动，文中逐处标注）
 > 上游规范：docs/SPEC.md §0~§15（用户拥有，只读）　执行计划：docs/PLAN/PLAN-1..5.md
-> 配套文档：04-编码与开发自测报告.md（阶段 4）、05-测试与验收报告.md（阶段 5）
+> 配套文档：04-coding-and-self-test-report.md（阶段 4）、05-test-and-acceptance-report.md（阶段 5）
 
 ---
 
@@ -810,4 +810,4 @@ sequenceDiagram
 - 规范：docs/SPEC.md §0~§15（只读）
 - 计划：docs/PLAN/PLAN-1.md ~ PLAN-5.md
 - 交付记录：docs/RELEASE-NOTES.md
-- 统计命令与原始输出：见 04-编码与开发自测报告.md §2、05-测试与验收报告.md §3
+- 统计命令与原始输出：见 04-coding-and-self-test-report.md §2、05-test-and-acceptance-report.md §3

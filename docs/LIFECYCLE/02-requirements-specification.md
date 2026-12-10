@@ -1,10 +1,10 @@
 # 02 · 需求规格说明书（SRS）
 
 > **软件生命周期 阶段 2 —— 需求分析**
-> 文档编号：docs/LIFECYCLE/02-需求规格说明书.md
+> 文档编号：docs/LIFECYCLE/02-requirements-specification.md
 > 编制日期：2026-12-10
 > 上游规范：docs/SPEC.md §0~§15（**只读引用，未作任何修改**）
-> 上游文档：docs/LIFECYCLE/01-项目章程与可行性.md（阶段 1）
+> 上游文档：docs/LIFECYCLE/01-project-charter-and-feasibility.md（阶段 1）
 > 下游消费者：docs/LIFECYCLE/03-*（系统设计）、04-*（编码与开发）、05-*（测试与验收）
 > 作者角色：软件项目顾问（阶段 2 责任范围）
 
@@ -802,7 +802,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File windows/tools/verify/conflic
 | 主题 | 路径 |
 |---|---|
 | 硬规范（只读） | docs/SPEC.md（880 行，§0 至 §15） |
-| 阶段 1 交付 | docs/LIFECYCLE/01-项目章程与可行性.md |
+| 阶段 1 交付 | docs/LIFECYCLE/01-project-charter-and-feasibility.md |
 | 需求追溯的实现锚点 | server/index.js（26 端点）、server/domain 的 rules 与 stats 与 timer、server/sync 四个模块、windows/src/PomodoroPromise.Domain 全部、android/app/src/main/java/com/xy/promisepromise 全部、public/js 全部 |
 | 测试资产 | server/__tests__ 六个文件 67 用例、windows/tools/parity/cases.json 62 例、windows/tests/PomodoroPromise.Domain.Tests 四个文件 25 个 Fact、android/app/src/test 四个文件 26 个用例、tools/contrast-check.js |
 | 验证脚本 | android/tools/verify 四个、windows/tools/verify 七个 |

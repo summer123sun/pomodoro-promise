@@ -15,10 +15,16 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <ctl:TimerRing x:Name="Ring" Grid.Column="0" Width="200" Height="200"
-                                       automation:AutomationProperties.AutomationId="TodayTimerRing" />
+                                       TrackBrush="{DynamicResource LineBrush}"
+                                       BarBrush="{DynamicResource TomatoBrush}"
+                                       ClockBrush="{DynamicResource InkBrush}"
+                                       KindBrush="{DynamicResource MutedBrush}"
+                                       automation:AutomationProperties.AutomationId="TodayTimerRing"
+                                       automation:AutomationProperties.Name="番茄钟进度环" />
                         <StackPanel Grid.Column="1" Margin="22,0,0,0" VerticalAlignment="Center">
                             <TextBlock x:Name="StatusText" FontSize="15" FontWeight="SemiBold"
-                                       automation:AutomationProperties.AutomationId="TodayTimerStatus" />
+                                       automation:AutomationProperties.AutomationId="TodayTimerStatus"
+                                       automation:AutomationProperties.Name="计时状态" />
                             <WrapPanel x:Name="ChipsPanel" Margin="0,8,0,0" />
                             <WrapPanel x:Name="TimerActions" Margin="0,12,0,0" />
                         </StackPanel>
@@ -37,6 +43,11 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="今日待办" />
                     <StackPanel x:Name="TodoPanel" />
+                    <TextBlock x:Name="TodoLockNotice" Visibility="Collapsed" Margin="0,4,0,0"
+                               Style="{StaticResource MutedText}"
+                               automation:AutomationProperties.AutomationId="TodayTodoLockNotice"
+                               automation:AutomationProperties.Name="当前活动锁定说明"
+                               Text="番茄钟进行中，当前活动已锁定；等响铃或休息结束后才能切换。" />
                 </StackPanel>
             </Border>
 

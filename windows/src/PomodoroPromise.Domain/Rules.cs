@@ -302,7 +302,10 @@ public sealed class Rules
 
     // ---------------- R14 当下清单 ----------------
 
-    /// <summary>R14：当下清单是二进制的，选中即成为唯一当前活动。</summary>
+    /// <summary>
+    /// R14：当下清单是二进制的，选中即成为唯一当前活动。
+    /// R2：一个番茄钟内不切换活动 —— 计时进行中（含暂停）切换会让结算落到另一个活动上。
+    /// </summary>
     public CommittedEntry PickActivity(AppState state, string activityId)
     {
         CommittedEntry? entry = state.Today.Committed.FirstOrDefault(e => e.ActivityId == activityId);
@@ -313,6 +316,11 @@ public sealed class Rules
         if (entry.Completed)
         {
             throw new RuleError("该活动已完成");
+        }
+        string status = state.Timer?.Status ?? "idle";
+        if (status == "running" || status == "paused")
+        {
+            throw new RuleError("番茄钟进行中，不能切换当前活动（等响铃后再切换）");
         }
         state.Today.CurrentActivityId = activityId;
         return entry;

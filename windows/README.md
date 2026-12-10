@@ -28,7 +28,8 @@ windows/
 │  ├─ PomodoroPromise.App/           net10.0-windows WPF 主程序 + 托盘 + 悬浮便签
 │  └─ PomodoroPromise.Parity/        net10.0        双实现比对的 C# 侧 runner
 ├─ tests/
-│  └─ PomodoroPromise.Domain.Tests/  net10.0 + xunit 25 个用例
+│  ├─ PomodoroPromise.Domain.Tests/  net10.0 + xunit 25 个用例
+│  └─ PomodoroPromise.App.Tests/     net10.0-windows + xunit 5 个用例（同步冲突提示驻留）
 ├─ tools/
 │  ├─ parity/    cases.json + parity.js + parity.ps1
 │  ├─ verify/    ui-verify.ps1 + capture.ps1 + capture-tray.ps1 + win32.ps1
@@ -44,8 +45,9 @@ windows/
 # 构建
 dotnet build windows\PomodoroPromise.sln -c Release
 
-# 单元测试（25 个用例）
+# 单元测试（30 个用例：Domain 25 + App 5）
 dotnet test windows\tests\PomodoroPromise.Domain.Tests\PomodoroPromise.Domain.Tests.csproj -c Release
+dotnet test windows\tests\PomodoroPromise.App.Tests\PomodoroPromise.App.Tests.csproj -c Release
 
 # 发布自包含单文件 exe（**不要开 PublishTrimmed**：WPF 不支持裁剪，会出坏包）
 dotnet publish windows\src\PomodoroPromise.App\PomodoroPromise.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
@@ -62,6 +64,20 @@ dotnet publish windows\src\PomodoroPromise.App\PomodoroPromise.App.csproj -c Rel
 | 数据目录覆盖 | 环境变量 `PP_DATA_FILE`（与服务端 `server/config.js` 同名约定），便于自动化验证用隔离数据文件 |
 | 启动崩溃日志 | 与数据文件同目录的 `startup-error.log` |
 
+### 4.1 与服务端同步（SPEC §14）
+
+桌面端**可以**与安卓端 / 服务端双向同步，但**默认关闭**：不填服务端地址就完全离线自用。
+
+| 项 | 值 |
+|---|---|
+| 服务端地址 | 在「设置 → 同步」里填写，形如 `http://192.168.1.20:3017` |
+| 拉取节奏 | 默认 15 秒轮询增量；窗口获得焦点时立即拉一次 |
+| 裁决规则 | 字段级 LWW，服务端为唯一仲裁方；时间戳相等或缺失一律服务端优先 |
+| 冲突提示 | 「部分本地改动被服务端较新版本覆盖（N 处）」，**驻留 15 秒**且不被后续同步周期清除 |
+| 令牌 | 服务端设了 `PP_TOKEN` 时，需在同步卡片里填 Bearer 令牌 |
+
+> 同步是**可选能力**：不配置服务端地址时，桌面端的行为与纯离线版完全一致。
+
 ## 5. 双实现一致性比对（parity）
 
 同一批输入分别喂给 **JS 规则**（`server/domain/*` + `server/api/*`）与 **C# 规则**，
@@ -76,8 +92,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File windows\tools\parity\parity.
   使两侧的 `nowIso` / `localDate` / `endsAt` / `remainingSeconds` 逐字节一致。
 - id 归一化：`uid()` 含随机段，比对前按首次出现顺序映射为 `<ID#n>`。
 - `today.notes` 是桌面端唯一扩展（§13.3），比对前从两侧一并剥离。
-- 用例集：`windows/tools/parity/cases.json`，覆盖 R1/R3/R4/R5/R6/R7/R8/R9/R10/R11/R12/R13/R14
-  + 惰性日切 + 惰性结算 + API 层用例，共 46 条。
+- 用例集：`windows/tools/parity/cases.json`，覆盖 R1/R2/R3/R4/R5/R6/R7/R8/R9/R10/R11/R12/R13/R14
+  + 惰性日切 + 惰性结算 + API 层用例 + 同步合并规则 + R2 计时守卫，共 64 条。
 
 ## 6. 真实运行验证与截图
 
@@ -111,8 +127,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File windows\tools\verify\ui-veri
 | 托盘图标默认在「隐藏图标」溢出区 | Windows 11 对新增托盘图标的默认行为；点任务栏右侧 `^` 展开即可看到，或把它拖到常显区 |
 | 贴边折叠按**主显示器工作区**判定 | 多屏时第二个显示器的边缘不触发折叠 |
 | 胶囊为 44 **逻辑**像素 | 物理像素随系统 DPI 缩放（本机 150% → 66 物理像素） |
-| 桌面端与服务端数据**不自动同步** | 两套并行实现；用导出/导入按同构格式手工互通 |
-| `settings.pomodoroMinutes` 键名 | 服务端 `createInitialState()` 实际写的是 `pomomodoroMinutes`（拼写多一个 "mo"），详见 SPEC §13.9 |
+| 与服务端的同步 | **已实现**双向同步（SPEC §14）：桌面端是主动拉取方，默认 15 秒轮询 + 窗口获得焦点即拉增量；服务端是唯一仲裁方。服务端地址在「设置 → 同步」里填写 |
+| `settings.pomodoroMinutes` 键名 | **不存在该缺陷**：服务端 `createInitialState()` 写的就是 `pomodoroMinutes`，拼写正确（经程序化复核，见 SPEC §13.9） |
 
 ## 8. 依赖白名单
 

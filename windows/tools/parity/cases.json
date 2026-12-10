@@ -405,6 +405,25 @@
     ], "expect": [
       {"path": "state.today.currentActivityId", "equals": "a_2"}
     ]},
+    {"id": "r2-no-pick-while-timer-running", "state": "S2", "steps": [
+      {"op": "rules.commitActivities", "args": {"activityIds": ["a_2"]}},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "rules.pickActivity", "args": {"activityId": "a_2"}}
+    ], "expect": [
+      {"path": "ok", "equals": false},
+      {"path": "error", "equals": "番茄钟进行中，不能切换当前活动（等响铃后再切换）"},
+      {"path": "state.today.currentActivityId", "equals": "a_1"}
+    ]},
+    {"id": "r2-pick-allowed-after-timer-settles", "state": "S2", "steps": [
+      {"op": "rules.commitActivities", "args": {"activityIds": ["a_2"]}},
+      {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
+      {"op": "test.forceElapsed"},
+      {"op": "timer.settleIfDue"},
+      {"op": "rules.pickActivity", "args": {"activityId": "a_2"}}
+    ], "expect": [
+      {"path": "ok", "equals": true},
+      {"path": "state.today.currentActivityId", "equals": "a_2"}
+    ]},
     {"id": "r4-buckets-not-merged", "state": "S2", "steps": [
       {"op": "timer.startTimer", "args": {"payload": {"kind": "focus", "minutes": 25, "activityId": "a_1"}}},
       {"op": "test.forceElapsed"},

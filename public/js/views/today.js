@@ -163,6 +163,8 @@ PP.views.today = (function () {
 
   function todoBlock(state) {
     var list = state.today.committed || [];
+    // R2：一个番茄钟内不切换当前活动（SPEC §7 R2）
+    var timerBusy = !!(state.timer && (state.timer.status === 'running' || state.timer.status === 'paused'));
     if (!list.length) {
       return U.h('div', { class: 'empty' }, [
         U.h('p', { text: '今日待办是空的。' }),
@@ -174,9 +176,11 @@ PP.views.today = (function () {
       var row = U.h('div', { class: 'todo-row' + (entry.completed ? ' todo-done' : '') }, [
         U.h('button', {
           class: 'btn btn-pick' + (entry.activityId === state.today.currentActivityId ? ' btn-current' : ''),
-          title: '设为当前活动（任一时刻只有一个）',
+          title: timerBusy ? '番茄钟进行中，不能切换当前活动（等响铃后再切换）' : '设为当前活动（任一时刻只有一个）',
           text: entry.activityId === state.today.currentActivityId ? '●' : '○',
+          disabled: timerBusy,
           onclick: function () {
+            if (timerBusy) { showErr({ message: '番茄钟进行中，不能切换当前活动（等响铃后再切换）' }); return; }
             PP.api.pick(entry.activityId).then(function (r) { PP.store.set(r.state); }).catch(showErr);
           }
         }),
@@ -191,6 +195,9 @@ PP.views.today = (function () {
       ]);
       wrap.appendChild(row);
     });
+    if (timerBusy) {
+      wrap.appendChild(U.h('p', { class: 'muted', text: '番茄钟进行中，当前活动已锁定；等响铃或休息结束后才能切换。' }));
+    }
     return wrap;
   }
 

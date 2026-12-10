@@ -125,11 +125,19 @@ function commitActivities(state, activityIds) {
 }
 
 
-/** R14：当下清单是二进制的，选中即成为唯一当前活动。 */
+/**
+ * R14：当下清单是二进制的，选中即成为唯一当前活动。
+ * R2：一个番茄钟内不切换活动 —— 计时进行中（含暂停）切换会让结算落到另一个活动上，
+ *      界面焦点与实际结算对象不一致。切换只允许发生在响铃 / 计时结束之后。
+ */
 function pickActivity(state, activityId) {
   const entry = state.today.committed.find(function (e) { return e.activityId === activityId; });
   if (!entry) throw new RuleError('该活动不在今日待办中');
   if (entry.completed) throw new RuleError('该活动已完成');
+  const t = state.timer || {};
+  if (t.status === 'running' || t.status === 'paused') {
+    throw new RuleError('番茄钟进行中，不能切换当前活动（等响铃后再切换）');
+  }
   state.today.currentActivityId = activityId;
   return entry;
 }

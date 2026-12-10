@@ -172,6 +172,12 @@ function applyEntity(state, path, merged, rev) {
       const item = Object.assign({}, merged.value);
       item.id = p.key;
       if (idx >= 0) state.activityList[idx] = item; else state.activityList.push(item);
+      // SY-09-AC3：离线改标题必须与在线路径（server/api/activities.js）一致地级联今日待办标题
+      if (typeof item.title === 'string' && state.today && Array.isArray(state.today.committed)) {
+        for (const e of state.today.committed) {
+          if (e && e.activityId === p.key) e.title = item.title;
+        }
+      }
       applied = true;
     }
   } else if (p.kind === 'committed') {

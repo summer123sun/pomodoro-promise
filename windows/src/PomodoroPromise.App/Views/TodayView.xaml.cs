@@ -214,6 +214,11 @@ public partial class TodayView : UserControl
         AppState state = State;
         TodoPanel.Children.Clear();
 
+        // R2：一个番茄钟内不切换当前活动（SPEC §7 R2 / §16.1 R2-AC3）
+        string timerStatus = state.Timer?.Status ?? "idle";
+        bool timerBusy = timerStatus is "running" or "paused";
+        TodoLockNotice.Visibility = timerBusy ? Visibility.Visible : Visibility.Collapsed;
+
         if (state.Today.Committed.Count == 0)
         {
             TodoPanel.Children.Add(new TextBlock { Text = "今日待办是空的。", Foreground = Muted, Margin = new Thickness(0, 2, 0, 4) });
@@ -235,6 +240,10 @@ public partial class TodayView : UserControl
             pick.Width = 32;
             pick.Margin = new Thickness(0, 0, 10, 0);
             pick.Padding = new Thickness(0);
+            pick.IsEnabled = !timerBusy;
+            pick.ToolTip = timerBusy
+                ? "番茄钟进行中，不能切换当前活动（等响铃后再切换）"
+                : "设为当前活动（任一时刻只有一个）";
             row.Children.Add(pick);
 
             var main = new StackPanel();

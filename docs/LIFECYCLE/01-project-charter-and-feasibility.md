@@ -46,7 +46,7 @@
 | 冲突提示 15 秒驻留（Windows） | 未实现（每个同步周期开头无条件清空提示） | **已实现** | windows/src/PomodoroPromise.App/Core/SyncCoordinator.cs:21 NoticeHoldSeconds = 15、:36 _noticeExpiresAtUtc、:162 noticeActive 判定、:173-174 设置与过期时间 |
 | 冲突提示的自动化测试 | 无 App 层测试工程 | **已实现**（5 个 xunit 用例） | windows/tests/PomodoroPromise.App.Tests/SyncNoticeTests.cs：ConflictNotice_SurvivesNextSyncCycle、ConflictNotice_FallsBackToNormalAfterWindow、FocusSync_RespectsAutoSyncSwitch、FocusSync_RunsWhenAutoSyncEnabled、NoPendingChange_DoesNotPush |
 | ISyncTransport 传输抽象 | 不存在 | **已实现** | windows/src/PomodoroPromise.Domain/ISyncTransport.cs（新增未跟踪） |
-| CI | 不存在 | **已实现**（4 个 job：服务端单测 / parity / 安卓单测与构建 / Windows 构建与 xunit） | .github/workflows/ci.yml:24, 36, 62, 98 |
+| CI | 不存在 | **已实现**（5 个 job：服务端单测 / parity / 安卓单测与构建 / Windows 构建与 xunit / 对比度实测） | .github/workflows/ci.yml；2026-12-11 真实 runner 实跑全绿（run 48772786008） |
 | README 架构图 | 231 行且无 mermaid | **已实现**（360 行，第 236 行起含 mermaid） | README.md |
 | 答辩演示脚本 | docs/DEMO.md 不存在 | **已实现** | docs/DEMO.md（新增未跟踪） |
 | 安卓 UI 自动化脚本 | 仅 ui.js | **已实现**（新增 ui-test.js 与 ui-test.ps1） | android/tools/verify/ui-test.js、ui-test.ps1 |

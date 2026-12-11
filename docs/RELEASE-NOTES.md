@@ -194,4 +194,44 @@ cd android; $env:GRADLE_USER_HOME='D:\Users\summer\Downloads\Android\.gradle'
 ### 7.4 GitHub 发布
 
 - 仓库：`summer123sun/pomodoro-promise`（公开），Release `v1.1.0` 附安卓 APK 与 Windows 自包含单文件 exe；
-- `main` 已快进到 `feature/windows-redesign`（`5d8e5ae`），组员 clone 后默认即最新完整版本。
+- `main` 已快进到 `feature/windows-redesign`（`6ed8147`），组员 clone 后默认即最新完整版本。
+
+---
+
+## 8. GitHub Actions CI 修复与全绿（2026-12-11）
+
+### 8.1 三轮排障实录
+
+| 轮次 | run | 结论 | 卡点 |
+|---|---|---|---|
+| 第 1 轮 | `48771030820`（main / `6ed8147`） | 3 / 5 | 服务端单测把 glob 加了引号（Node 20 不展开 glob，报 `Could not find ... *.test.js`）；`setup-android@v3` 默认安装已被 Google 下线的 `tools` 包 |
+| 第 2 轮 | `48771603545`（main / `c039d95`） | 4 / 5 | `android/gradlew` 在 git 索引里是 `100644`（Windows 端 `core.fileMode=false` 丢了可执行位）→ runner 上 `./gradlew` 报 `Permission denied`（exit 126） |
+| 第 3 轮 | `48772786008`（main / `7fb2f17`） | **5 / 5 全绿** | — |
+
+### 8.2 修复项
+
+1. **可执行位**：`android/gradlew` 索引模式 `100644 → 100755`，workflow 再兜底 `chmod +x`；另加 `.gitattributes` 把 `android/gradlew` 钉为 LF（CRLF 会让 Linux runner 无法执行脚本）。
+2. **守护进程 JDK**：Gradle 守护进程要求 JDK 25（`gradle/gradle-daemon-jvm.properties: toolchainVersion=25`），而 runner 原先只装 JDK 21，且 `auto-download=false` 会直接失败 → CI 改由 `actions/setup-java` 提供 JDK 25。
+3. **Android SDK 包名**：公共 SDK 仓库里 API 37 平台的包名是 `platforms;android-37.0`，**不存在** `platforms;android-37`（旧命名，写错只会报 `Failed to find package`）。
+4. **本机路径外泄**：`android/gradle.properties` 里写死的本机 jbr 绝对路径会随公开仓库分发泄露本机目录结构 → 改为在注释中说明由各机器写入用户级 `$GRADLE_USER_HOME/gradle.properties`（本机已写入，安卓 JVM 单测本地复跑 `BUILD SUCCESSFUL`）。
+5. **Windows 产物空转**：`windows` job 只 `dotnet build` 不产生 `publish/` 目录，artifact 上传步骤一直报 `No files were found ... No artifacts will be uploaded` → 补 `dotnet publish`。
+6. **服务端 glob**：glob 不加引号交给 bash 展开，与 Node 版本无关。
+
+### 8.3 第三轮实测结论与产物
+
+| job | 结果 |
+|---|---|
+| 服务端单测（Node，零依赖） | success |
+| 双实现 parity（服务端 JS ↔ Windows C#） | success（64 / 64，FAILED 0） |
+| 安卓单测 + 构建 | success（JVM 单测 + debug APK 构建） |
+| Windows 端构建 + 单测 | success（41 / 41 + publish + artifact 上传） |
+| 对比度实测（SPEC §15.7） | success（18 项，未达标 0） |
+
+CI 产物（Actions 页可下载）：
+
+| artifact | 大小 |
+|---|---|
+| `pomodoro-promise-debug-apk` | 4,639,338 B |
+| `pomodoro-promise-windows-release` | 70,321,497 B |
+
+> 仍存**非阻塞告警**：`actions/checkout@v4` / `setup-node@v4` / `setup-dotnet@v4` / `cache@v4` 目标 Node 20 已被 GitHub 弃用（强制以 Node 24 运行）。本轮**不动**这些 action 主版本——它们仍可用且四个 job 已验证通过，不为消除告警而引入未验证的变量。

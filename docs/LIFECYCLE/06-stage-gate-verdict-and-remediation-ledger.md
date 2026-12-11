@@ -65,7 +65,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | C-02 | 修复 R2 守卫（服务端 + C# + 三端 UI） | **已关闭** | 见 §2.1 BUG-01 |
 | C-03 | 修复离线标题级联 | **已关闭** | 见 §2.1 G-02 |
 | C-04 | 冲突提示 15 秒驻留（Windows + 安卓） | **已关闭** | 见 §2.1 BUG-02 |
-| C-05 | 补 CI / README 架构图 / DEMO / App 层测试工程 | **已关闭** | `.github/workflows/ci.yml`（4 job）、README（mermaid）、`docs/DEMO.md`、`windows/tests/PomodoroPromise.App.Tests`（5 例） |
+| C-05 | 补 CI / README 架构图 / DEMO / App 层测试工程 | **已关闭** | `.github/workflows/ci.yml`（5 job）、README（mermaid）、`docs/DEMO.md`、`windows/tests/PomodoroPromise.App.Tests`（5 例） |
 | C-06 | 补安卓端 truncated 全量降级用例 | **未关闭（P1）** | 服务端与 Windows 侧已有等价分支；安卓端需补 1 条 JVM 单测 |
 | C-07 | 登记 `CONFLICT_LIMIT = 200` / `LOG_LIMIT = 500` 并加可执行断言 | **部分关闭** | 已在 SPEC §16.4 登记；`LOG_LIMIT` 有单测断言，**`CONFLICT_LIMIT` 尚无断言**（P1） |
 | C-08 | 两端时钟偏差提示 | **未关闭（P1）** | SPEC §16 未承诺；建议下一批 |
@@ -86,7 +86,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | G-10 | P2 规范 | 三端冲突提示文案不同 | **部分关闭**：SPEC §16.8 统一**语义**要求；三端**字面**文案仍不同（「…（N 处）」vs「…：路径」） |
 | G-11 | P2 规范 | 服务端启动不打印局域网地址 | **未关闭**（C-09）：`PP_HOST=0.0.0.0` 可用，但启动横幅未打印 IP |
 | G-12 | P2 规范 | LWW 依赖客户端时钟，无偏差检测 | **未关闭**（C-08） |
-| G-13 | P2 规范 | CI / README / DEMO / App 测试工程 | **已关闭**（C-05）；余项：CI 上实跑一次确认全绿 |
+| G-13 | P2 规范 | CI / README / DEMO / App 测试工程 | **已关闭**（C-05）；CI 已于 2026-12-11 在真实 runner 实跑，5 个 job 全绿（run 48772786008） |
 | G-14 | P2 规范 | 安卓离线时承诺 / 画 X / 中断等全部不可用 | **未关闭**：属架构约束的必然收敛（§12.1「不得重实现规则」）；若要放宽须先经 SPEC 追加授权 |
 | G-15 | P2 规范 | 状态文件无定期备份策略 | **未关闭** |
 | G-16 | P2 规范 | 无响应时间基线与容量指标 | **未关闭** |
@@ -113,10 +113,10 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | 9 | **SPEC 只追加自证** | `git diff --numstat docs/SPEC.md` | **226 增 / 0 删** | 通过 |
 | 10 | **双端同步 §14.16 三条**（手机写→电脑看到 / 电脑写→手机看到 / 同字段冲突） | `android/tools/verify/android-sync-verify.ps1`、`windows/tools/verify/sync-verify.ps1` | **未复验**（需模拟器 + 服务端并行会话 + 独占 ADB） | 待复验 |
 | 11 | **Windows UI 自动化全流程** | `windows/tools/verify/ui-verify.ps1` | **已复验**：`VERIFY_RESULT ALL_PASS`（含胶囊形态、贴边、悬停预览、单击展开） | 待复验 |
-| 12 | **CI 4 个 job 实跑** | GitHub Actions | 仓库已推送至 `summer123sun/pomodoro-promise`，CI 由 GitHub Actions 运行（结果见仓库 Actions 页） | 待复验 |
+| 12 | **CI 5 个 job 实跑** | GitHub Actions | **已复验**：run `48772786008`（main / `7fb2f17`）五个 job 全绿；经三轮排障修复了 glob 展开、Android SDK 包名、`gradlew` 可执行位与守护进程 JDK 版本；产物 `pomodoro-promise-debug-apk`（4,639,338 B）与 `pomodoro-promise-windows-release`（70,321,497 B）已上传 | 通过 |
 
-> **口径**：第 1~7、9 项是本轮**亲自执行**并留存输出的【实测】；第 10~12 项写「未复验」而不是「通过」——
-> 它们需要模拟器 / 独占桌面 / 远程 runner，与本轮的并行构建窗口冲突。
+> **口径**：第 1~7、9 项是本轮**亲自执行**并留存输出的【实测】；第 12 项是**远程 runner 实测**（GitHub Actions，2026-12-11 复验）；第 10~11 项写「未复验」而不是「通过」——
+> 它们需要模拟器 / 独占桌面，与本轮的并行构建窗口冲突。
 
 ### 3.1 安卓 UI 自动化（零依赖 adb + uiautomator）
 
@@ -167,7 +167,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | L-4 | 服务端启动横幅不打印局域网地址 | P1 | 服务端负责人 | 启动时打印 `http://<局域网 IP>:3017/` |
 | L-5 | 三端冲突提示**字面**文案不统一 | P2 | 三端负责人 | 统一语义句式，计数展示方式可不同 |
 | L-6 | R15 响应式无自动化用例 | P2 | Web 负责人 | 至少对 375px 视口出一组截图证据 |
-| L-7 | CI 未在真实 runner 上实跑 | P2 | 交付负责人 | 推一次 CI，确认 4 个 job 全绿 |
+| L-7 | CI 未在真实 runner 上实跑 | P2 | 交付负责人 | **已关闭**：2026-12-11 推 CI 并修复三轮故障，run 48772786008 五个 job 全绿 |
 | L-8 | keystore 口令明文 | P2 | 交付负责人 | 见 §4 U4 |
 | L-9 | 离线改 `estimate` 不重建今日待办方格 | P2 | 安卓端负责人 | 需客户端显式推送 `today/committed/<id>` 路径 |
 

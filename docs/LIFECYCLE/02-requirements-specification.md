@@ -47,13 +47,14 @@
 | SY-15 / UI-20 冲突提示驻留（安卓） | Toast.LENGTH_LONG，约 3.5 秒 | **仍未修复** | android/.../ui/TodayFragment.java:222-223 仍走 toast()；:553-556 |
 | SY-15 / UI-20 配套自动化测试 | 无 App 层测试工程 | **已实现**（5 个 xunit 用例） | windows/tests/PomodoroPromise.App.Tests/SyncNoticeTests.cs：ConflictNotice_SurvivesNextSyncCycle、ConflictNotice_FallsBackToNormalAfterWindow、FocusSync_RespectsAutoSyncSwitch、FocusSync_RunsWhenAutoSyncEnabled、NoPendingChange_DoesNotPush |
 | SY-13 可注入传输层 | 无 ISyncTransport | **已实现** | windows/src/PomodoroPromise.Domain/ISyncTransport.cs（新增未跟踪） |
-| G-13 工程化证据链 | 无 CI、无 README 架构图、无 DEMO、无 App 层测试 | **已闭环** | .github/workflows/ci.yml（4 个 job：服务端单测 / parity / 安卓单测与构建 / Windows 构建与 xunit）；README.md 360 行含 mermaid（第 236 行起）；docs/DEMO.md；android/tools/verify/ui-test.js 与 ui-test.ps1 |
+| G-13 工程化证据链 | 无 CI、无 README 架构图、无 DEMO、无 App 层测试 | **已闭环** | .github/workflows/ci.yml（5 个 job：服务端单测 / parity / 安卓单测与构建 / Windows 构建与 xunit / 对比度实测）；README.md 360 行含 mermaid（第 236 行起）；docs/DEMO.md；android/tools/verify/ui-test.js 与 ui-test.ps1 |
 | R2 计时中切换活动守卫 | 四端全缺 | **仍未修复** | server/domain/rules.js:129 pickActivity 无 timer 守卫；server/ 与 public/ 未被并行工作流改动 |
 | G-02 离线改标题不级联 | 服务端不级联 | **仍未修复** | server/sync/entities.js 的 activity 分支只写 state.activityList |
 | D-1 ~ D-4 规范与实现不符 | 4 处 | **仍为 4 处**（本次复核未改变 server/ 与 docs/SPEC.md 的相关部分） | 见阶段 1 文档 §4.4.1 |
 
 > **复核结论**：SY-15 与 UI-20 由未达标降为 **部分达标**（Windows 侧闭环、安卓侧未闭环）；G-13 关闭；G-01、G-02 **仍然开放**，是阶段 5 的阻断项。
 > **本次复核未运行任何构建命令**，新增的 xunit 用例与 CI 配置 **未在本机执行**，其 PASS 状态为【待验证】。
+> （CI 侧已于 2026-12-11 在真实 runner 实跑全绿，见 §G-13 与 P0-5 行。）
 
 ---
 
@@ -670,7 +671,7 @@ Won't 不在本文档展开需求，只登记来源，供阶段 5 验收时做"�
 | G-10 | 【规范缺口】 | 三端冲突提示**文案不同**（Windows"部分本地改动被服务端较新版本覆盖（N 处）"、安卓"部分本地改动被服务端较新版本覆盖：路径"） | UI-20 | 统一**语义**（同一句话），呈现形式可不同；并统一冲突计数的展示。 |
 | G-11 | 【规范缺口】 | 服务端启动只打印回环地址，用户需自己查局域网 IP 才能让手机连上 | EN-15 | 启动时**同时打印局域网可访问地址**（如 http://192.168.x.x:3017/），或提供 PP_HOST=0.0.0.0 的一键脚本。 |
 | G-12 | 【规范缺口】 | LWW 依赖客户端时钟，两端时钟偏差会导致静默覆盖，**无任何提示** | SY-03 | 新增客户端与服务端时钟偏差检测：偏差大于 60 秒时在同步状态条提示校时；冲突提示文案区分"服务端值较新"与"疑似时钟偏差"。 |
-| G-13 | 【规范缺口】 | **复核：已闭环** —— CI（.github/workflows/ci.yml，4 个 job）、README mermaid 架构图、docs/DEMO.md、App 层测试工程均已落地 | EN-20 | 仅需在 CI 上实跑一次确认全绿（**本轮未执行**）；规范侧可把证据链登记为正式要求。 |
+| G-13 | 【规范缺口】 | **复核：已闭环** —— CI（.github/workflows/ci.yml，5 个 job）、README mermaid 架构图、docs/DEMO.md、App 层测试工程均已落地 | EN-20 | **已于 2026-12-11 在真实 runner 实跑全绿**（run 48772786008，五个 job 全通过）；规范侧可把证据链登记为正式要求。 |
 | G-14 | 【规范缺口】 | 安卓离线时承诺、画 X、中断标记、完成、计时、回顾全不可用，与"随手记录中断"的使用直觉冲突 | SY-09 / R7 | 评估"记一次中断"降级为**纯本地追加**（只写 today/unplannedUrgent 的一条本地记录并标记待同步，不含任何规则判定）——该行为与 §12.1 不冲突。**须先经 SPEC 追加授权。** |
 | G-15 | 【规范缺口】 | 状态文件**无定期备份**策略，只有损坏时自动备份 | NF-02 | 增加：每次日切或每 N 次写入生成一份带时间戳的备份，保留最近 K 份；提供手工导出入口（Web 设置页已有导出，桌面端需补）。 |
 | G-16 | 【规范缺口】 | 无响应时间基线与容量指标 | NF-01 | 定义：状态规模不超过 1000 活动与 365 记录时，读接口 P95 小于 200 ms；push 合并耗时小于 50 ms；明确不支持的规模上限。 |
@@ -730,7 +731,7 @@ Won't 不在本文档展开需求，只登记来源，供阶段 5 验收时做"�
 | **P0-2** | 按 Q2 修 server/sync/entities.js 的 activity 分支，补 today/committed 的 title 级联并加单测 | 领域负责人 | 新增服务端单测；AC-SY-09-AC3 通过 |
 | **P0-3** | 按 Q3 实现冲突提示 15 秒驻留：**Windows 侧已闭环**（复核）；**安卓侧改常驻提示条**（不得仅用 Toast）并补断言 | 客户端负责人 | 安卓侧常驻提示条 + 断言通过；Windows 侧见 §0.4 |
 | **P0-4** | 按 Q4 追加 SPEC §16（13 条规范缺口勘误），只追加不删改 | 规范所有者 | git diff --numstat docs/SPEC.md 删除为 0 |
-| **P0-5** | 补齐工程化证据链：CI、README mermaid 架构图、docs/DEMO.md、windows App 层测试工程 | 项目经理 | **复核：四项均已落地**；余项为在 CI 上实跑一次确认全绿（**本轮未执行**） |
+| **P0-5** | 补齐工程化证据链：CI、README mermaid 架构图、docs/DEMO.md、windows App 层测试工程 | 项目经理 | **复核：四项均已落地**；CI 已于 2026-12-11 在真实 runner 实跑确认全绿（run 48772786008） |
 
 #### P1（应在本轮迭代内关闭）
 

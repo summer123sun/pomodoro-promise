@@ -4,6 +4,8 @@
 
 > 核心机制：25 分钟不可分割的时间盒（原子性）+ 三张纸 + 一个计时器 + 每日回顾（PDCA）。
 
+[![CI](https://github.com/summer123sun/pomodoro-promise/actions/workflows/ci.yml/badge.svg)](https://github.com/summer123sun/pomodoro-promise/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/summer123sun/pomodoro-promise)](https://github.com/summer123sun/pomodoro-promise/releases/tag/v1.1.0)
+
 ---
 
 ## 快速开始
@@ -344,7 +346,9 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | WCAG 对比度实测 | `node tools/contrast-check.js` | 18 行对照表 + 三端 token 对齐检查 |
 | 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |
 
-CI：`.github/workflows/ci.yml`（server / parity / android / windows / visual 五个 job）。
+CI：`.github/workflows/ci.yml`（server / parity / android / windows / visual 五个 job）。**2026-12-11 已在 GitHub Actions 真实 runner 上实跑全绿**（[run 48772786008](https://github.com/summer123sun/pomodoro-promise/actions/runs/48772786008)）。
+
+CI 产物可在 Actions 页直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
 
 ---
 

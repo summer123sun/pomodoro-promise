@@ -364,7 +364,7 @@ CI 产物可在 Actions 页直接下载：`pomodoro-promise-debug-apk`（debug A
 
 ## 可安装包
 
-GitHub Release `v1.1.0` 提供两个附件，组员可直接下载安装：
+GitHub Release [`v1.1.0`](https://github.com/summer123sun/pomodoro-promise/releases/tag/v1.1.0) 提供两个附件，组员可直接下载安装：
 
 | 附件 | 平台 | 说明 |
 |---|---|---|
@@ -376,7 +376,7 @@ GitHub Release `v1.1.0` 提供两个附件，组员可直接下载安装：
 
 | 文档 | 内容 |
 |---|---|
-| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 |
+| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 |
 | [docs/PLAN/PLAN-5.md](docs/PLAN/PLAN-5.md) | 本批执行计划（WS-0 / 4A / 4B / 4C / 5）与验收清单 |
 | [docs/DEMO.md](docs/DEMO.md) | 5 分钟答辩演示脚本（操作路径 + 预期现象 + 规则编号） |
 | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录 |

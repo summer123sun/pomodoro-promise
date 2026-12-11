@@ -152,7 +152,7 @@
 | 动效导致 UI 自动化时序不稳 | 测试偶发失败 | 动效时长短（≤200ms）+ 测试在动画结束前 dump 会失败 → 测试脚本先停表并**等待 idle** |
 | 提交越界（改了不该改的文件） | 违反 SPEC | 提交前 `git diff --numstat docs/SPEC.md` 自证 **删除 = 0**；`git status --short` 清单报父会话 |
 
-**回滚方式**：本批所有改动在 `feature/ui-polish` 分支上，`feature/sync-and-polish`（`c54b7ad`）保持不变 → `git checkout feature/sync-and-polish` 即回到基线；未 push，无远程影响。
+**回滚方式**：本批所有改动在 `feature/ui-polish` 分支上，`feature/sync-and-polish`（`c54b7ad`）保持不变 → `git checkout feature/sync-and-polish` 即回到基线；本批改动已随 v1.1.0 推送到 GitHub（`summer123sun/pomodoro-promise`）。
 
 ---
 
@@ -210,9 +210,9 @@
 | Windows 深色主题 | 通过 | 设置页三选一 + 运行时 `DynamicResource` 切换；实拍 `D:\summer\maxmin\images\windows-dark.png` |
 | Windows 便签 | 通过 | 12 圆角 + `DropShadowEffect` + **不透明**背景；180ms `CubicEase` Storyboard |
 | WS-4C 冲突提示驻留 | 通过 | 新增 `windows/tests/PomodoroPromise.App.Tests`，**5 个 xunit 全绿**（冲突 → 再同步 → 提示仍在 / 超时回落 / 焦点同步受 autoSync 约束） |
-| 服务端回归 | 通过 | `node --test "server/__tests__/*.test.js"` → **67/67 通过** |
+| 服务端回归 | 通过 | `node --test "server/__tests__/*.test.js"` → **74/74 通过** |
 | parity 回归 | 通过 | `windows/tools/parity/parity.ps1` → **62 用例 0 失败** |
-| Windows 单测 | 通过 | `dotnet test` → Domain.Tests 25 个 + App.Tests 5 个 = **30/30 通过** |
+| Windows 单测 | 通过 | `dotnet test` → Domain.Tests 25 个 + App.Tests 16 个 = **41/41 通过** |
 | 安卓编译 | 通过 | `gradlew --offline :app:assembleDebug` 与 `:app:assembleRelease` 均 **BUILD SUCCESSFUL** |
 | CI | 通过 | `.github/workflows/ci.yml`：server / parity / android / windows / visual 五个 job |
 | README / DEMO | 通过 | `README.md`（含 mermaid 架构图）、`docs/DEMO.md`（5 分钟脚本，每步含操作路径 + 现象 + 规则编号） |

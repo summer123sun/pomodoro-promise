@@ -76,7 +76,7 @@
 | 安卓端 | Java 源码 35 个文件 / **4 687 行** + 资源 38 个文件 / **1 400 行** |
 | 桌面端 | windows/src 45 个文件 / **6 933 行**（含完整 R1~R15 的第二套实现） |
 | 规范文档 | docs/SPEC.md 880 行 + 5 份 [LOCKED] 计划书 + 121 行交付说明 |
-| 双实现比对 | windows/tools/parity/cases.json **62 个用例**（46 条规则用例 + 16 条同步用例） |
+| 双实现比对 | windows/tools/parity/cases.json **64 个用例**（32 条规则 + 16 条 API + 16 条同步） |
 
 > **顾问判断**：项目实际形态是"**一个三端（Web / Android / Windows）互联、以自建 Node 服务端为同步中枢的时间管理应用**"，课程评审只是它的**首个验收场景**，不是它的边界。这一点直接影响下面的范围界定与干系人分析——不能按"学生作业"的口径来定范围和风险。
 
@@ -97,8 +97,8 @@
 
 | 维度 | 指标 | 当前实测 |
 |---|---|---|
-| 规则正确性 | 服务端单测通过率 | **67/67 = 100%**【实测】 |
-| 双实现一致性 | parity 用例逐字节一致 | 62 个用例；**本轮未执行 parity**（需 dotnet build，受约束）→【待验证】 |
+| 规则正确性 | 服务端单测通过率 | **74/74 = 100%**【实测】 |
+| 双实现一致性 | parity 用例逐字节一致 | 64 个用例；**已实测 parity**：64/64 逐字节一致、FAILED 0 →【已验证】 |
 | 规范符合性 | SPEC 条款与实现一致 | **发现 4 处不符**（见 §4.4.1 与阶段 2 文档 §6） |
 | 可交付性 | 已签名 APK / 自包含 exe | windows/release/番茄承诺.exe 存在于工作区；APK 路径见 docs/RELEASE-NOTES.md【文档】 |
 | 工程化 | CI / 自动化 UI 测试 / README 架构图 | 首轮实测均缺失；**复核（2026-12-10 晚）时已全部落地**（.github/workflows/ci.yml、android/tools/verify/ui-test.js、README 360 行含 mermaid、docs/DEMO.md） |
@@ -266,7 +266,7 @@ server/domain/rules.js 与 windows/src/PomodoroPromise.Domain/Rules.cs 是**两�
 
 | 机制 | 证据【实测】 | 覆盖 |
 |---|---|---|
-| parity 逐字节比对 | windows/tools/parity/cases.json **62 个用例**（46 规则 + 16 同步） | R1、R4~R14 及同步 LWW 全分支 |
+| parity 逐字节比对 | windows/tools/parity/cases.json **64 个用例**（32 规则 + 16 API + 16 同步） | R1、R4~R14 及同步 LWW 全分支 |
 | 函数级一一对应 | JS rules.js 的 validateEstimate / commitActivities / pickActivity / markInterruption / finishActivity / undoFinish / drawX / applyReestimate / computeEstimateError / countReestimates ↔ C# Rules.cs:171 / 248 / 306 / 324 / 383 / 410 / 462 / 520 / 571 / 584 | 规则本体 |
 | 计时状态机对应 | JS timer.js 的 startTimer / pauseTimer / resumeTimer / stopTimer / settleIfDue / settle / ackTimer / timerState ↔ C# TimerEngine.cs:58 / 117 / 130 / 144 / 175 / 185 / 228 / 237 | R1 / R3 / R4 |
 | 统计对应 | JS stats.js 的 avgDailyPomodoros / drumBufferRope ↔ C# Stats.cs | R13 |
@@ -321,7 +321,7 @@ server/domain/rules.js 与 windows/src/PomodoroPromise.Domain/Rules.cs 是**两�
 | 交付物 | 状态【实测】 | 缺口 |
 |---|---|---|
 | 服务端可运行 | npm start → node server/index.js；配置项齐全（PP_HOST / PP_PORT / PP_TOKEN / PP_DATA_FILE） | 无 |
-| 服务端测试 | **67/67 通过**（本次实测） | 无 |
+| 服务端测试 | **74/74 通过**（本次实测） | 无 |
 | Web 端 | 13 文件，file:// 与 HTTP 双模式 | 无 |
 | 安卓单测 | 26 个 @Test（JsonTest 9 / SlotSymbolTest 5 / StateParserTest 8 / SlotOrderTest 4）【实测】 | 无 instrumented 测试（OOS-13，已登记） |
 | 安卓 APK | 【文档】已签名 release，SHA256 见 RELEASE-NOTES | 本轮未验证（禁构建） |

@@ -299,7 +299,7 @@ Stat 'windows-tests' 'windows/tests'
 
 | 准出条件（用户给定） | 判定 | 依据 |
 |---|---|---|
-| 冒烟自测通过 | **通过（服务端侧）** | `node --test` 67/67 通过，0 失败（本次实际执行，Node v24.14.0）；覆盖 R1/R3~R14 + 鉴权 + 同步 LWW 全分支 + 原子写 + 迁移语义 |
+| 冒烟自测通过 | **通过（服务端侧）** | `node --test` 74/74 通过，0 失败（本次实际执行，Node v24.14.0）；覆盖 R1/R3~R14 + 鉴权 + 同步 LWW 全分支 + 原子写 + 迁移语义 |
 | 没有通过自测的版本不应进入测试环节 | **有条件** | 服务端已具备进入测试的证据；**Windows / Android 侧的自测结果本次无法取得**（gradle / dotnet 未跑），需父会话补跑后再判定 |
 | 可运行版本 | **通过（Windows 端除外）** | Web + Android 已有已签名 APK 产物记录（docs/RELEASE-NOTES.md §1：10,097,226 字节，SHA256 C1161C78…25E，apksigner verify 通过，**待父会话复验**）；Windows 自包含 exe 的构建记录见 PLAN-3 DoD D3/D8，**本次未复验** |
 

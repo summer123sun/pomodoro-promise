@@ -104,16 +104,16 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 |---|---|---|---|---|
 | 1 | **服务端单元测试** | `node --test "server/__tests__/*.test.js"` | **74 / 74 通过**（原 67 + R2 守卫 5 + 离线标题级联 2） | 通过 |
 | 2 | **双实现 parity（JS ↔ C# 逐字节）** | `powershell -File windows/tools/parity/parity.ps1` | **64 / 64 一致，FAILED 0**（原 62 + R2 守卫 2 条） | 通过 |
-| 3 | **Windows xunit** | `dotnet test windows/PomodoroPromise.sln -c Release` | **30 / 30 通过**（Domain 25 + App 5） | 通过 |
+| 3 | **Windows xunit** | `dotnet test windows/PomodoroPromise.sln -c Release` | **41 / 41 通过**（Domain 25 + App 16） | 通过 |
 | 4 | **安卓 JVM 单测** | `gradlew --offline :app:testDebugUnitTest` | **34 / 34 通过**（原 26 + NoticeHolder 8） | 通过 |
 | 5 | **对比度实测** | `node tools/contrast-check.js` | 18 项全通过；**未达标 0 项、token 不一致 0 项** | 通过 |
-| 6 | **安卓 release 签名包** | `gradlew --offline assembleRelease` + `apksigner verify --print-certs` | 构建成功；签名校验通过；证书 SHA-256 `e8f551ca…5826`；**10,115,687 B**；APK SHA-256 `F1C54749…F001`；versionName 1.1.0 / versionCode 2 / minSdk 30 / targetSdk 37 | 通过 |
-| 7 | **Windows 自包含单文件 exe** | `dotnet publish … --self-contained true -p:PublishSingleFile=true` | **75,913,958 B**；SHA-256 `1A37684E…DC4D`；双击即用，无需 .NET 运行时 | 通过 |
+| 6 | **安卓 release 签名包** | `gradlew --offline assembleRelease` + `apksigner verify --print-certs` | 构建成功；签名校验通过；证书 SHA-256 `e8f551ca…5826`；**10,115,711 B**；APK SHA-256 `05F2C075…59195`；versionName 1.1.0 / versionCode 2 / minSdk 30 / targetSdk 37 | 通过 |
+| 7 | **Windows 自包含单文件 exe** | `dotnet publish … --self-contained true -p:PublishSingleFile=true` | **75,926,963 B**；SHA-256 `F44BAAB4…79A7`；双击即用，无需 .NET 运行时 | 通过 |
 | 8 | **安卓 UI 自动化（零依赖 adb + uiautomator）** | `android/tools/verify/ui-test.ps1` | 见 §3.1（PLAN-5 批次） | 见 §3.1 |
 | 9 | **SPEC 只追加自证** | `git diff --numstat docs/SPEC.md` | **226 增 / 0 删** | 通过 |
 | 10 | **双端同步 §14.16 三条**（手机写→电脑看到 / 电脑写→手机看到 / 同字段冲突） | `android/tools/verify/android-sync-verify.ps1`、`windows/tools/verify/sync-verify.ps1` | **未复验**（需模拟器 + 服务端并行会话 + 独占 ADB） | 待复验 |
-| 11 | **Windows UI 自动化全流程** | `windows/tools/verify/ui-verify.ps1` | **未复验**（需独占桌面交互；本轮 Windows UI 有改动，脚本需重跑） | 待复验 |
-| 12 | **CI 4 个 job 实跑** | GitHub Actions | **未跑**（仓库无 remote，从未 push；本地等价命令已在第 1~4 项覆盖） | 待复验 |
+| 11 | **Windows UI 自动化全流程** | `windows/tools/verify/ui-verify.ps1` | **已复验**：`VERIFY_RESULT ALL_PASS`（含胶囊形态、贴边、悬停预览、单击展开） | 待复验 |
+| 12 | **CI 4 个 job 实跑** | GitHub Actions | 仓库已推送至 `summer123sun/pomodoro-promise`，CI 由 GitHub Actions 运行（结果见仓库 Actions 页） | 待复验 |
 
 > **口径**：第 1~7、9 项是本轮**亲自执行**并留存输出的【实测】；第 10~12 项写「未复验」而不是「通过」——
 > 它们需要模拟器 / 独占桌面 / 远程 runner，与本轮的并行构建窗口冲突。

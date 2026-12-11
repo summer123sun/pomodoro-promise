@@ -148,7 +148,7 @@ cd android; $env:GRADLE_USER_HOME='D:\Users\summer\Downloads\Android\.gradle'
 |---|---|
 | 服务端单测 | **74 / 74** |
 | 双实现 parity（逐字节） | **64 / 64，FAILED 0** |
-| Windows xunit | **30 / 30**（Domain 25 + App 5） |
+| Windows xunit | **41 / 41**（Domain 25 + App 16） |
 | 安卓 JVM 单测 | **34 / 34** |
 | 安卓 UI 自动化 | **7 PASS / 0 FAIL** |
 | 对比度实测 | 18 项全通过，未达标 0 项 |
@@ -157,7 +157,41 @@ cd android; $env:GRADLE_USER_HOME='D:\Users\summer\Downloads\Android\.gradle'
 
 | 产物 | 大小 | SHA256 |
 |---|---|---|
-| `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0-release.apk` | 10,115,711 B | `05F2C07584F7C8568239EDB486A503477BB11D2C1F49B03B12F45A6A80459195` |
-| `D:\summer\maxmin\tmp\PomodoroPromise-1.1.0.exe` | 75,913,958 B | `1A37684ED486F0090F8256C6DF92D97771FD3988813B6EC55F2AFB2DD4C2DC4D` |
+| `PomodoroPromise-1.1.0-release.apk`（GitHub Release 附件） | 10,115,711 B | `05F2C07584F7C8568239EDB486A503477BB11D2C1F49B03B12F45A6A80459195` |
+| `PomodoroPromise-1.1.0.exe`（GitHub Release 附件） | 75,926,963 B | `F44BAAB45499865B0FC04D1FE491510672D3C784E13119B7F759FE8B581E79A7` |
 
 > APK 签名（v1+v2+v3）与证书不变（证书 SHA-256 `e8f551ca…5826`），可**覆盖安装**上一版包。
+
+---
+
+## 7. Windows 端形态升级与 GitHub 发布（2026-12-11）
+
+### 7.1 Windows 客户端重新设计（参考 PaperTodo v3.31，clean-room 实现）
+
+- 悬浮便签胶囊由 **60×156 竖条** 升级为 **210×46 DIP 横向药丸**（半粒外形：贴边侧直角、另一侧全圆），拖到边缘 24 DIP 内四向吸附；
+- 新增**可交互悬停预览卡**（独立无边框浮窗）：计时环 + 今日待办可直接勾选 + 画 X + 开始/暂停/继续/放弃，全部走既有领域服务，UI 层零规则重算；
+- **多显示器正确性**：`MonitorFromPoint` / `GetMonitorInfo` / `GetDpiForMonitor`，贴边落点、预览卡夹取、胶囊尺寸按指针所在显示器；
+- 纸感统一：主窗口与今日分区 16 圆角 + 统一阴影 token，新增 `ShadowColor` / `CapsuleColor` / `CapsuleLineColor`，浅深两套键名完全一致；
+- 无缝隙交接：单击胶囊展开便签并打开/聚焦主窗口「今日」视图。
+- 契约登记：SPEC **追加 §17**（增 98 行 / 删 0 行），§17.6 记录与 §13.5「44px 竖条胶囊」的**有意偏离**。
+
+### 7.2 顺带修复的既有缺陷
+
+1. 折叠动画把 `Opacity` 动画到 0 且 `FillBehavior=HoldEnd` 钉死 → 分层窗口整窗 alpha=0，**旧胶囊既不可见也不可命中**；
+2. 拖拽把物理像素位移直接加到 DIP 坐标（150% DPI 下窗口飞离指针）；
+3. 圆角切角处命中死区（自动化脚本抓取点正好落在透明区）；
+4. 预览卡首次打开渲染为空（`Render()` 的 `IsLoaded` 守卫早于 `Show()`）。
+
+### 7.3 本轮复验
+
+| 验证项 | 结果 |
+|---|---|
+| Windows xunit | **41 / 41**（Domain 25 + App 16，新增 11 条胶囊几何单测） |
+| Windows UI 自动化 | `VERIFY_RESULT ALL_PASS` |
+| 双实现 parity | 64 / 64，FAILED 0 |
+| 对比度实测 | 18 项全通过，未达标 0 项 |
+
+### 7.4 GitHub 发布
+
+- 仓库：`summer123sun/pomodoro-promise`（公开），Release `v1.1.0` 附安卓 APK 与 Windows 自包含单文件 exe；
+- `main` 已快进到 `feature/windows-redesign`（`5d8e5ae`），组员 clone 后默认即最新完整版本。

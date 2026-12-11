@@ -334,13 +334,13 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 
 | 目标 | 命令 | 现状 |
 |---|---|---|
-| 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 67 个 |
+| 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 74 个 |
 | 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 4 个测试类 |
 | 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
-| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 30 个（25 规则/存储/统计 + 5 同步提示） |
-| 双实现 parity | `powershell -ExecutionPolicy Bypass -File windows/tools/parity/parity.ps1` | 62 个用例 |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 41 个（Domain 25 + App 16） |
+| 双实现 parity | `powershell -ExecutionPolicy Bypass -File windows/tools/parity/parity.ps1` | 64 个用例 |
 | WCAG 对比度实测 | `node tools/contrast-check.js` | 18 行对照表 + 三端 token 对齐检查 |
 | 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |
 
@@ -348,6 +348,26 @@ CI：`.github/workflows/ci.yml`（server / parity / android / windows / visual �
 
 ---
 
+## 界面预览
+
+| Android 今日 | Android 清单 | Android 回顾 | Android 设置 |
+|---|---|---|---|
+| ![](docs/images/android-today-light.png) | ![](docs/images/android-list-light.png) | ![](docs/images/android-review-light.png) | ![](docs/images/android-settings-light.png) |
+
+| Windows 主界面 | Windows 深色 | 贴边药丸胶囊 | 悬停预览卡 |
+|---|---|---|---|
+| ![](docs/images/windows-light.png) | ![](docs/images/windows-dark.png) | ![](docs/images/windows-capsule.png) | ![](docs/images/windows-preview-card.png) |
+
+## 可安装包
+
+GitHub Release `v1.1.0` 提供两个附件，组员可直接下载安装：
+
+| 附件 | 平台 | 说明 |
+|---|---|---|
+| `PomodoroPromise-1.1.0-release.apk` | Android（minSdk 30 / targetSdk 37） | 已签名（v1+v2+v3），证书不变，可覆盖安装 |
+| `PomodoroPromise-1.1.0.exe` | Windows x64 | 自包含单文件，双击即用，无需安装 .NET 运行时 |
+
+---
 ## 文档索引
 
 | 文档 | 内容 |

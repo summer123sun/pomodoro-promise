@@ -67,10 +67,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Gradle 守护进程要求 JDK 25（gradle/gradle-daemon-jvm.properties: toolchainVersion=25），
+      # 而 gradle.properties 里 auto-download=false：缺 JDK 25 会直接失败，不会自动下载 foojay 的 JDK。
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
 
       # packages 必须显式给出：setup-android@v3 的默认值是已被 Google 下线的
       # 旧 "tools" 包，会让 sdkmanager 直接失败退出（Failed to find package 'tools'）。
@@ -83,10 +85,12 @@ jobs:
 
       # 预装编译所需组件；个别通道/命名差异导致装不上时交给 AGP 自动补齐
       # （sdk.download=true 时 AGP 会自行下载缺失的 platform 与 build-tools）。
+      # 注意：公共 SDK 仓库里 API 37 平台的包名是 platforms;android-37.0，
+      # 并不存在 platforms;android-37（旧命名，写错只会报 Failed to find package）。
       - name: 安装编译所需 SDK 组件
         run: |
           sdkmanager --install "build-tools;36.0.0" || true
-          sdkmanager --install "platforms;android-37" || sdkmanager --install "platforms;android-37.0" || true
+          sdkmanager --install "platforms;android-37.0" || true
 
       - name: Gradle 缓存
         uses: actions/cache@v4
@@ -96,6 +100,12 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/**') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # git 索引里 android/gradlew 已是 100755，但 Windows 端提交（core.fileMode=false）
+      # 可能再次丢掉可执行位，这里兜底 chmod 一次，避免 "Permission denied"（exit 126）。
+      - name: 赋予 gradlew 可执行权限
+        working-directory: android
+        run: chmod +x gradlew
 
       - name: 安卓 JVM 单测
         working-directory: android
@@ -133,6 +143,11 @@ jobs:
 
       - name: 运行 xunit 单测
         run: dotnet test windows/PomodoroPromise.sln -c Release --no-build --nologo
+
+      # 只 dotnet build 不会产出 publish 目录，上传步骤会报
+      # "No files were found ... No artifacts will be uploaded" 而空转，这里补一次 publish。
+      - name: 发布自包含单文件 exe
+        run: dotnet publish windows/src/PomodoroPromise.App/PomodoroPromise.App.csproj -c Release
 
       - name: 上传可执行文件
         uses: actions/upload-artifact@v4

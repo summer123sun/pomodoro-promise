@@ -6,11 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# 四个 job + 一个视觉检查：
-#   server    ：Node 服务端零依赖单测（规则 R1~R15 + 同步契约，67 个）
-#   parity    ：Windows 端 C# 规则实现 与 服务端 JS 实现的逐字节比对（62 个用例）
+# 五个 job：
+#   server    ：Node 服务端零依赖单测（规则 R1~R15 + 同步契约，74 个）
+#   parity    ：Windows 端 C# 规则实现 与 服务端 JS 实现的逐字节比对（64 个用例）
 #   android   ：安卓端 JVM 单测 + debug APK 构建
-#   windows   ：Windows 端 Release 构建 + xunit 单测（30 个）
+#   windows   ：Windows 端 Release 构建 + xunit 单测（41 个）
 #   visual    ：WCAG 对比度实测（SPEC §15.7，不达标即失败）
 #
 # 缓存策略：
@@ -28,10 +28,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
-      - name: 运行服务端单测（67 个）
-        run: node --test "server/__tests__/*.test.js"
+      # glob **必须**交给 bash 展开：带引号时 bash 原样传给 node，
+      # 而 Node 20 不展开 glob（会报 Could not find ... *.test.js）；
+      # 展开后 node --test 收到明确的文件列表，任何 Node 版本都能跑。
+      - name: 运行服务端单测（74 个）
+        run: node --test server/__tests__/*.test.js
 
   parity:
     name: 双实现 parity（服务端 JS <-> Windows C#）
@@ -41,7 +44,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -54,7 +57,7 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('windows/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      - name: 运行 parity 比对（62 个用例）
+      - name: 运行 parity 比对（64 个用例）
         shell: pwsh
         run: ./windows/tools/parity/parity.ps1
 
@@ -69,7 +72,21 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # packages 必须显式给出：setup-android@v3 的默认值是已被 Google 下线的
+      # 旧 "tools" 包，会让 sdkmanager 直接失败退出（Failed to find package 'tools'）。
       - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: 接受 SDK 许可
+        run: yes | sdkmanager --licenses > /dev/null
+
+      # 预装编译所需组件；个别通道/命名差异导致装不上时交给 AGP 自动补齐
+      # （sdk.download=true 时 AGP 会自行下载缺失的 platform 与 build-tools）。
+      - name: 安装编译所需 SDK 组件
+        run: |
+          sdkmanager --install "build-tools;36.0.0" || true
+          sdkmanager --install "platforms;android-37" || sdkmanager --install "platforms;android-37.0" || true
 
       - name: Gradle 缓存
         uses: actions/cache@v4
@@ -131,7 +148,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: WCAG 对比度实测（不达标即失败）
         run: node tools/contrast-check.js

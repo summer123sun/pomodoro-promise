@@ -659,6 +659,21 @@ public static class SyncMerger
             }
             JsonObject newItem = CloneWithKey(merged.Value, "id", key);
             if (index >= 0) list[index] = newItem; else list.Add(newItem);
+            // 离线改标题与在线路径（server/api/activities.js）一致：级联今日待办标题
+            if (TryString(newItem["title"], out string titleText)
+                && state["today"] is JsonObject todayForTitle
+                && todayForTitle["committed"] is JsonArray committedForTitle)
+            {
+                foreach (JsonNode? entryNode in committedForTitle)
+                {
+                    if (entryNode is JsonObject entryForTitle
+                        && TryString(entryForTitle["activityId"], out string entryActivityId)
+                        && entryActivityId == key)
+                    {
+                        entryForTitle["title"] = titleText;
+                    }
+                }
+            }
             return true;
         }
 

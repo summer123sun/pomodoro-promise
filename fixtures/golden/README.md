@@ -17,6 +17,8 @@
   `{ id, ok, value?, error?, state }`，已做确定性归一化（见下）。
 - `merge-vectors.json`：对称字段级 LWW 合并向量，每项 `{ id, a, b, expected }`；
   `a`/`b` 为信封或 `null`，`expected` 为对称合并结果信封。生成时已断言交换律与幂等性。
+- `snapshot-vectors.json`：快照级对称合并向量，每项 `{ id, local, remote, expected }`；
+  `local`/`remote`/`expected` 为 `{ path: envelope }` 映射。生成时同样断言交换律与幂等性。
 
 ## 归一化规则（比较前对 C# / Java 实际输出执行，与旧 parity.js 一致）
 
@@ -57,13 +59,25 @@
 7. 结果不包含 conflicts 字段；同一对信封无论谁先谁后结果必须完全一致（交换律），
    且与已有合并结果再合并保持不变（幂等）。
 
+## 快照级对称合并（MergeSnapshots）与删除级联清理
+
+路径映射 `{ path: envelope }` 按路径并集逐路径执行上述 `MergeEnvelope`（字典序遍历），再执行确定性清理：
+
+1. 若某活动 `activityList/<id>` 合并结果为墓碑（`value === null`）：
+   - `today/committed/<id>` 若存在且为值，改为墓碑
+     `{ value: null, updatedAt: max(committed.updatedAt, activity.updatedAt), fieldUpdatedAt: {} }`；
+   - `today/currentActivityId` 若值为 `{ currentActivityId: "<id>" }`，改为
+     `{ value: { currentActivityId: null }, updatedAt: max(cur.updatedAt, newFieldTs), fieldUpdatedAt: { currentActivityId: newFieldTs } }`，
+     其中 `newFieldTs = max(cur.fieldUpdatedAt.currentActivityId, activity.updatedAt)`（均为空则省略该字段）。
+2. 清理只依赖双方输入，交换律与幂等性同样必须成立。
+
 ## 生成与维护
 
 - 生成命令（仓库根）：`node tools/golden/generate.js`
   - 读取 `core-cases.json`，通过 `windows/tools/parity/parity.js run` 调用现有 JS 服务端（固定时钟）
     产出原始结果，再做上述归一化写入 `core-expected.json`。
-  - 参考实现 `tools/golden/symmetric-merge.js` 生成 `merge-vectors.json`，并断言每个向量的
-    交换律、对幂等性。
+  - 参考实现 `tools/golden/symmetric-merge.js` 生成 `merge-vectors.json` 与 `snapshot-vectors.json`，
+    并断言每个向量的交换律、幂等性。
   - 连续两次执行产物逐字节一致；`core-cases.json` 为手工维护的输入，不由脚本生成。
 - 阶段4删除 `server/` 后，`tools/golden/` 与 `windows/tools/parity/` 一并移除，仅保留本目录静态夹具；
   C# xUnit（`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs`）与 Java JUnit（阶段1起）

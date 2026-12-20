@@ -1,0 +1,230 @@
+{
+  "_comment": "对称快照合并向量（路径并集 + 删除级联清理；由 tools/golden/generate.js 生成）。规则见 fixtures/golden/README.md。",
+  "vectors": [
+    {
+      "id": "disjoint-entities-union",
+      "local": {
+        "settings/userName": {
+          "value": {
+            "userName": "夏天"
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "userName": "2026-12-03T01:00:00.000Z"
+          }
+        },
+        "activityList/a_local": {
+          "value": {
+            "title": "本地活动",
+            "estimate": 2
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "title": "2026-12-03T01:00:00.000Z",
+            "estimate": "2026-12-03T01:00:00.000Z"
+          }
+        }
+      },
+      "remote": {
+        "settings/soundEnabled": {
+          "value": {
+            "soundEnabled": false
+          },
+          "updatedAt": "2026-12-03T02:00:00.000Z",
+          "fieldUpdatedAt": {
+            "soundEnabled": "2026-12-03T02:00:00.000Z"
+          }
+        }
+      },
+      "expected": {
+        "activityList/a_local": {
+          "value": {
+            "title": "本地活动",
+            "estimate": 2
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "estimate": "2026-12-03T01:00:00.000Z",
+            "title": "2026-12-03T01:00:00.000Z"
+          }
+        },
+        "settings/soundEnabled": {
+          "value": {
+            "soundEnabled": false
+          },
+          "updatedAt": "2026-12-03T02:00:00.000Z",
+          "fieldUpdatedAt": {
+            "soundEnabled": "2026-12-03T02:00:00.000Z"
+          }
+        },
+        "settings/userName": {
+          "value": {
+            "userName": "夏天"
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "userName": "2026-12-03T01:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "field-merge-across-sides",
+      "local": {
+        "activityList/a_1": {
+          "value": {
+            "title": "新标题",
+            "estimate": 1
+          },
+          "updatedAt": "2026-12-03T03:00:00.000Z",
+          "fieldUpdatedAt": {
+            "title": "2026-12-03T03:00:00.000Z",
+            "estimate": "2026-12-03T01:00:00.000Z"
+          }
+        }
+      },
+      "remote": {
+        "activityList/a_1": {
+          "value": {
+            "title": "旧标题",
+            "estimate": 5
+          },
+          "updatedAt": "2026-12-03T02:00:00.000Z",
+          "fieldUpdatedAt": {
+            "title": "2026-12-03T01:00:00.000Z",
+            "estimate": "2026-12-03T02:00:00.000Z"
+          }
+        }
+      },
+      "expected": {
+        "activityList/a_1": {
+          "value": {
+            "estimate": 5,
+            "title": "新标题"
+          },
+          "updatedAt": "2026-12-03T03:00:00.000Z",
+          "fieldUpdatedAt": {
+            "estimate": "2026-12-03T02:00:00.000Z",
+            "title": "2026-12-03T03:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "activity-tombstone-cascades-committed-and-current",
+      "local": {
+        "activityList/a_1": {
+          "value": null,
+          "updatedAt": "2026-12-03T03:00:00.000Z",
+          "fieldUpdatedAt": {}
+        }
+      },
+      "remote": {
+        "activityList/a_1": {
+          "value": {
+            "title": "写报告",
+            "estimate": 2,
+            "done": false
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "title": "2026-12-03T01:00:00.000Z",
+            "estimate": "2026-12-03T01:00:00.000Z",
+            "done": "2026-12-03T01:00:00.000Z"
+          }
+        },
+        "today/committed/a_1": {
+          "value": {
+            "activityId": "a_1",
+            "title": "写报告",
+            "completed": false,
+            "used": 0
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "activityId": "2026-12-03T01:00:00.000Z",
+            "title": "2026-12-03T01:00:00.000Z",
+            "completed": "2026-12-03T01:00:00.000Z",
+            "used": "2026-12-03T01:00:00.000Z"
+          }
+        },
+        "today/currentActivityId": {
+          "value": {
+            "currentActivityId": "a_1"
+          },
+          "updatedAt": "2026-12-03T02:00:00.000Z",
+          "fieldUpdatedAt": {
+            "currentActivityId": "2026-12-03T02:00:00.000Z"
+          }
+        }
+      },
+      "expected": {
+        "activityList/a_1": {
+          "value": null,
+          "updatedAt": "2026-12-03T03:00:00.000Z",
+          "fieldUpdatedAt": {}
+        },
+        "today/committed/a_1": {
+          "value": null,
+          "updatedAt": "2026-12-03T03:00:00.000Z",
+          "fieldUpdatedAt": {}
+        },
+        "today/currentActivityId": {
+          "value": {
+            "currentActivityId": null
+          },
+          "updatedAt": "2026-12-03T03:00:00.000Z",
+          "fieldUpdatedAt": {
+            "currentActivityId": "2026-12-03T03:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "tombstone-vs-live-and-remote-only",
+      "local": {
+        "activityList/a_gone": {
+          "value": null,
+          "updatedAt": "2026-12-03T02:00:00.000Z",
+          "fieldUpdatedAt": {}
+        }
+      },
+      "remote": {
+        "activityList/a_gone": {
+          "value": {
+            "title": "旧活动"
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "title": "2026-12-03T01:00:00.000Z"
+          }
+        },
+        "today/date": {
+          "value": {
+            "date": "2026-12-03"
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "date": "2026-12-03T01:00:00.000Z"
+          }
+        }
+      },
+      "expected": {
+        "activityList/a_gone": {
+          "value": null,
+          "updatedAt": "2026-12-03T02:00:00.000Z",
+          "fieldUpdatedAt": {}
+        },
+        "today/date": {
+          "value": {
+            "date": "2026-12-03"
+          },
+          "updatedAt": "2026-12-03T01:00:00.000Z",
+          "fieldUpdatedAt": {
+            "date": "2026-12-03T01:00:00.000Z"
+          }
+        }
+      }
+    }
+  ]
+}

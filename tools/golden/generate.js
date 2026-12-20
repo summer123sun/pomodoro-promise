@@ -6,6 +6,7 @@
  * 产物：
  *   fixtures/golden/core-expected.json
  *   fixtures/golden/merge-vectors.json
+ *   fixtures/golden/snapshot-vectors.json
  *
  * 依赖 server/ 与 windows/tools/parity/parity.js 作为参考实现；
  * 阶段4删除服务端后本脚本一并移除，仅保留静态夹具。
@@ -21,6 +22,7 @@ const GOLDEN_DIR = path.join(ROOT, 'fixtures', 'golden');
 const CASES_FILE = path.join(GOLDEN_DIR, 'core-cases.json');
 const EXPECTED_FILE = path.join(GOLDEN_DIR, 'core-expected.json');
 const MERGE_FILE = path.join(GOLDEN_DIR, 'merge-vectors.json');
+const SNAPSHOT_FILE = path.join(GOLDEN_DIR, 'snapshot-vectors.json');
 const PARITY_JS = path.join(ROOT, 'windows', 'tools', 'parity', 'parity.js');
 
 const entities = require(path.join(ROOT, 'server', 'sync', 'entities'));
@@ -201,5 +203,97 @@ function generateMergeVectors() {
   console.log('GOLDEN_MERGE ' + vectors.length);
 }
 
+function buildSnapshotInputs() {
+  const settingsUser = env({ userName: '夏天' }, T1, { userName: T1 });
+  const settingsSound = env({ soundEnabled: false }, T2, { soundEnabled: T2 });
+  const activityFull = env(
+    { title: '写报告', estimate: 2, done: false },
+    T1,
+    { title: T1, estimate: T1, done: T1 }
+  );
+  const committedFull = env(
+    { activityId: 'a_1', title: '写报告', completed: false, used: 0 },
+    T1,
+    { activityId: T1, title: T1, completed: T1, used: T1 }
+  );
+  return [
+    {
+      id: 'disjoint-entities-union',
+      local: {
+        'settings/userName': settingsUser,
+        'activityList/a_local': env(
+          { title: '本地活动', estimate: 2 },
+          T1,
+          { title: T1, estimate: T1 }
+        )
+      },
+      remote: {
+        'settings/soundEnabled': settingsSound
+      }
+    },
+    {
+      id: 'field-merge-across-sides',
+      local: {
+        'activityList/a_1': env(
+          { title: '新标题', estimate: 1 },
+          T3,
+          { title: T3, estimate: T1 }
+        )
+      },
+      remote: {
+        'activityList/a_1': env(
+          { title: '旧标题', estimate: 5 },
+          T2,
+          { title: T1, estimate: T2 }
+        )
+      }
+    },
+    {
+      id: 'activity-tombstone-cascades-committed-and-current',
+      local: {
+        'activityList/a_1': env(null, T3, {})
+      },
+      remote: {
+        'activityList/a_1': activityFull,
+        'today/committed/a_1': committedFull,
+        'today/currentActivityId': env({ currentActivityId: 'a_1' }, T2, { currentActivityId: T2 })
+      }
+    },
+    {
+      id: 'tombstone-vs-live-and-remote-only',
+      local: {
+        'activityList/a_gone': env(null, T2, {})
+      },
+      remote: {
+        'activityList/a_gone': env({ title: '旧活动' }, T1, { title: T1 }),
+        'today/date': env({ date: '2026-12-03' }, T1, { date: T1 })
+      }
+    }
+  ];
+}
+
+function generateSnapshotVectors() {
+  const inputs = buildSnapshotInputs();
+  const vectors = inputs.map(function (v) {
+    const expected = symMerge.mergeSnapshots(v.local, v.remote);
+    const swapped = symMerge.mergeSnapshots(v.remote, v.local);
+    if (entities.canonical(expected) !== entities.canonical(swapped)) {
+      throw new Error('snapshot merge symmetry violated: ' + v.id);
+    }
+    const idem = symMerge.mergeSnapshots(expected, v.remote);
+    if (entities.canonical(idem) !== entities.canonical(expected)) {
+      throw new Error('snapshot merge idempotence violated: ' + v.id);
+    }
+    return { id: v.id, local: v.local, remote: v.remote, expected: expected };
+  });
+  const doc = {
+    _comment: '对称快照合并向量（路径并集 + 删除级联清理；由 tools/golden/generate.js 生成）。规则见 fixtures/golden/README.md。',
+    vectors: vectors
+  };
+  writeJson(SNAPSHOT_FILE, doc);
+  console.log('GOLDEN_SNAPSHOT ' + vectors.length);
+}
+
 generateCoreExpected();
 generateMergeVectors();
+generateSnapshotVectors();

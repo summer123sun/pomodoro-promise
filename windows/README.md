@@ -28,8 +28,8 @@ windows/
 │  ├─ PomodoroPromise.App/           net10.0-windows WPF 主程序 + 托盘 + 悬浮便签
 │  └─ PomodoroPromise.Parity/        net10.0        双实现比对的 C# 侧 runner
 ├─ tests/
-│  ├─ PomodoroPromise.Domain.Tests/  net10.0 + xunit 25 个用例
-│  └─ PomodoroPromise.App.Tests/     net10.0-windows + xunit 5 个用例（同步冲突提示驻留）
+│  ├─ PomodoroPromise.Domain.Tests/  net10.0 + xunit 35 个用例（规则/golden/对称合并/账本）
+│  └─ PomodoroPromise.App.Tests/     net10.0-windows + xunit 17 个用例（对等同步/回环 HTTP）
 ├─ tools/
 │  ├─ parity/    cases.json + parity.js + parity.ps1
 │  ├─ verify/    ui-verify.ps1 + capture.ps1 + capture-tray.ps1 + win32.ps1
@@ -45,7 +45,7 @@ windows/
 # 构建
 dotnet build windows\PomodoroPromise.sln -c Release
 
-# 单元测试（30 个用例：Domain 25 + App 5）
+# 单元测试（52 个用例：Domain 35 + App 17）
 dotnet test windows\tests\PomodoroPromise.Domain.Tests\PomodoroPromise.Domain.Tests.csproj -c Release
 dotnet test windows\tests\PomodoroPromise.App.Tests\PomodoroPromise.App.Tests.csproj -c Release
 
@@ -61,22 +61,25 @@ dotnet publish windows\src\PomodoroPromise.App\PomodoroPromise.App.csproj -c Rel
 | 项 | 值 |
 |---|---|
 | 数据文件 | `%APPDATA%\PomodoroPromise\state.json` |
-| 数据目录覆盖 | 环境变量 `PP_DATA_FILE`（与服务端 `server/config.js` 同名约定），便于自动化验证用隔离数据文件 |
+| 同步账本 | 与数据文件同目录的 `peer.json`（字段级时间戳 + 墓碑 + 监听端口/令牌） |
+| 数据目录覆盖 | 环境变量 `PP_DATA_FILE`（与服务端 `server/config.js` 同名约定），便于自动化验证用隔离数据文件；`PP_PEER_FILE` 可单独覆盖账本路径 |
 | 启动崩溃日志 | 与数据文件同目录的 `startup-error.log` |
 
-### 4.1 与服务端同步（SPEC §14）
+### 4.1 对等局域网同步
 
-桌面端**可以**与安卓端 / 服务端双向同步，但**默认关闭**：不填服务端地址就完全离线自用。
+桌面端与安卓端各自保存完整数据、都能独立离线使用；桌面端启动时在局域网监听同步端口（默认 `3017`），
+手机端填写桌面端「设置 → 局域网同步」里显示的地址与配对令牌后发起同步即可双向合并。
 
 | 项 | 值 |
 |---|---|
-| 服务端地址 | 在「设置 → 同步」里填写，形如 `http://192.168.1.20:3017` |
-| 拉取节奏 | 默认 15 秒轮询增量；窗口获得焦点时立即拉一次 |
-| 裁决规则 | 字段级 LWW，服务端为唯一仲裁方；时间戳相等或缺失一律服务端优先 |
-| 冲突提示 | 「部分本地改动被服务端较新版本覆盖（N 处）」，**驻留 15 秒**且不被后续同步周期清除 |
-| 令牌 | 服务端设了 `PP_TOKEN` 时，需在同步卡片里填 Bearer 令牌 |
+| 监听端口 | 默认 `3017`，可在「设置 → 局域网同步」修改并重启监听 |
+| 配对令牌 | 可留空（不校验）；填写后同步请求需带 `Authorization: Bearer <令牌>` |
+| 合并规则 | 对称字段级 LWW：逐字段比较时间戳，更晚者胜；相等按 canonical JSON 字典序决胜 |
+| 删除 | 账本保留墓碑 `{ value:null, updatedAt, fieldUpdatedAt:{} }`，删除同步到对端 |
+| 协议 | `GET /api/peer/ping` 探测；`POST /api/peer/sync` 交换 `{ snapshot: { path: envelope } }` 并返回合并后快照 |
+| 冲突提示 | 对称合并不存在「覆盖/拒绝」，同步状态在设置页与状态栏显示 |
 
-> 同步是**可选能力**：不配置服务端地址时，桌面端的行为与纯离线版完全一致。
+> 同步是**可选能力**：关闭监听或对端不在线时，两端各自照常离线使用；LWW 以本机时钟为准，两端系统时间应大致准确。
 
 ## 5. 双实现一致性比对（parity）
 
@@ -127,7 +130,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File windows\tools\verify\ui-veri
 | 托盘图标默认在「隐藏图标」溢出区 | Windows 11 对新增托盘图标的默认行为；点任务栏右侧 `^` 展开即可看到，或把它拖到常显区 |
 | 贴边折叠按**主显示器工作区**判定 | 多屏时第二个显示器的边缘不触发折叠 |
 | 胶囊为 44 **逻辑**像素 | 物理像素随系统 DPI 缩放（本机 150% → 66 物理像素） |
-| 与服务端的同步 | **已实现**双向同步（SPEC §14）：桌面端是主动拉取方，默认 15 秒轮询 + 窗口获得焦点即拉增量；服务端是唯一仲裁方。服务端地址在「设置 → 同步」里填写 |
+| 对等局域网同步 | 阶段2 已实现桌面端监听 + 对称合并；安卓对等同步客户端与配对在阶段3 接入，旧 Node 服务端与旧同步路径在阶段4 移除 |
 | `settings.pomodoroMinutes` 键名 | **不存在该缺陷**：服务端 `createInitialState()` 写的就是 `pomodoroMinutes`，拼写正确（经程序化复核，见 SPEC §13.9） |
 
 ## 8. 依赖白名单

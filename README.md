@@ -269,9 +269,9 @@ flowchart LR
 | 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
 | 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
 | 悬浮便签 | 可拖动、贴边折叠为胶囊、悬停预览、**背景不透明**（半透明会透出桌面图标，隐私问题） |
-| 同步 | 可选，默认关闭；未配置服务端地址时**行为与纯离线完全一致** |
+| 同步 | 对等局域网同步监听（默认 3017 端口，可关闭）；两端各自独立离线使用，手机端发起同步 |
 | 状态文件 | `%APPDATA%\PomodoroPromise\state.json`（原子写 + 损坏备份），唯一扩展 `today.notes` |
-| 同步账本 | 独立 sidecar `%APPDATA%\PomodoroPromise\sync.json`（不写进 `state.json`，保持与服务端同构） |
+| 同步账本 | 独立 sidecar `%APPDATA%\PomodoroPromise\peer.json`（字段级时间戳 + 墓碑，不写进 `state.json`） |
 
 ### 构建
 
@@ -284,23 +284,26 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 
 ---
 
-## 同步机制（安卓 ↔ Windows，服务端为中枢）
+## 同步机制（双端本地优先 + 对称局域网同步）
 
-三个同步端点（SPEC §14.6），其余业务端点语义不变：
+> 阶段2 起 Windows 端已切换为对等局域网同步：本机监听 + 字段级时间戳/墓碑 + 对称合并；
+> 旧 Node 服务端同步端点与安卓旧同步客户端在阶段3/4 迁移并移除。
+
+对等同步协议（最小 HTTP/1.1，`TcpListener` 实现，无新增依赖）：
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/sync/state` | 权威全量状态 + 当前 `rev` |
-| GET | `/api/sync/changes?since=<rev>` | 增量拉取；返回 `hasMore` / `truncated` |
-| POST | `/api/sync/push` | 推入本地改动，服务端做**字段级 LWW**，返回 `applied` / `merged` / `conflicts` / 权威 `state` |
+| GET | `/api/peer/ping` | 连通性/协议探测：`{ ok:true, app:"pomodoro-promise", protocol:1 }` |
+| POST | `/api/peer/sync` | 请求 `{ snapshot: { path: envelope } }`，返回 `{ ok:true, protocol:1, snapshot: { path: 合并后 envelope } }` |
 
-- **字段级 LWW**：逐字段比较 `fieldUpdatedAt`，服务端时间戳更晚者胜；相等 / 缺失一律以服务端为准。
-- **不阻塞**：冲突写进 `sync.conflicts`，同步照常完成；被覆盖的一端要**提示**用户。
-- **冲突提示驻留**：Windows 端的冲突提示保留 **15 秒**窗口，窗口内的后续同步周期不会把它冲掉
-  （本批修掉的 bug；单测见 `windows/tests/PomodoroPromise.App.Tests/SyncNoticeTests.cs`）。
-- **主动拉取**：安卓前台每 8 秒 + `onResume` 必拉；Windows 每 10 秒 + 窗口获得焦点；
-  都必须走增量端点，**不得**用全量拉取冒充（SPEC §14.16）。
-- 鉴权沿用 `PP_TOKEN` Bearer（令牌为空时放行）。
+- **无权威端**：两端各自保存完整数据与账本；同步时双方快照按路径并集执行同一套**对称字段级 LWW**
+  （`fieldUpdatedAt` 更晚者胜；相等时按 canonical JSON 字典序决胜），交换律与幂等性由
+  `fixtures/golden/{merge-vectors,snapshot-vectors}.json` 冻结并由 Windows 单测回放。
+- **墓碑**：删除实体不会直接消失，而是在账本写墓碑 `{ value:null, updatedAt, fieldUpdatedAt:{} }`，
+  保证删除能传播到对端；删除活动还会确定性清理 `today/committed/<id>` 与 `today/currentActivityId`。
+- **本地独立**：未连接/未监听时两端照常离线使用；Windows 默认监听 3017 端口，可在「设置 → 局域网同步」
+  修改端口、配对令牌（可选，Bearer 校验）或关闭监听。
+- **时钟提示**：LWW 以本机时钟为准，两端系统时间应保持大致准确；同一毫秒连续写入由本地时间戳单调递增兜底。
 
 ---
 
@@ -341,7 +344,7 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
-| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 42 个（Domain 26 + App 16） |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 52 个（Domain 35 + App 17） |
 | 双实现 parity | `powershell -ExecutionPolicy Bypass -File windows/tools/parity/parity.ps1` | 64 个用例 |
 | WCAG 对比度实测 | `node tools/contrast-check.js` | 18 行对照表 + 三端 token 对齐检查 |
 | 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |

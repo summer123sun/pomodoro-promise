@@ -66,45 +66,24 @@ public partial class SettingsView : UserControl
         RenderSync();
     }
 
-    /// <summary>渲染同步卡片（配置 + 状态）。</summary>
+    /// <summary>渲染局域网同步卡片（监听地址 + 配置 + 状态）。</summary>
     private void RenderSync()
     {
         if (_sync is null) return;
-        SyncConfig config = _sync.Config;
-        if (!SyncServerInput.IsKeyboardFocusWithin) SyncServerInput.Text = config.Server;
-        if (!SyncTokenInput.IsKeyboardFocusWithin) SyncTokenInput.Text = config.Token;
-        if (!SyncIntervalInput.IsKeyboardFocusWithin) SyncIntervalInput.Text = config.IntervalSeconds.ToString();
-        SyncAutoCheck.IsChecked = config.AutoSync;
+        if (!SyncPortInput.IsKeyboardFocusWithin) SyncPortInput.Text = _sync.Port.ToString();
+        if (!SyncTokenInput.IsKeyboardFocusWithin) SyncTokenInput.Text = _sync.Token;
+        SyncListenCheck.IsChecked = _sync.Enabled;
+        SyncAddressText.Text = _sync.AddressSummary();
         SyncStatusText.Text = "同步状态：" + _sync.Status
-            + "　｜　已同步 rev=" + _sync.LastRev
-            + "　｜　待推送 " + _sync.PendingCount + " 条"
             + "　｜　上次同步 " + (_sync.LastSyncAt.Length > 0 ? _sync.LastSyncAt : "（尚未同步）");
     }
 
     private void OnSaveSync(object sender, RoutedEventArgs e)
     {
         if (_sync is null) return;
-        var config = new SyncConfig
-        {
-            Server = SyncServerInput.Text,
-            Token = SyncTokenInput.Text,
-            AutoSync = SyncAutoCheck.IsChecked == true,
-            IntervalSeconds = int.TryParse(SyncIntervalInput.Text, out int seconds) && seconds >= 2 ? seconds : 10,
-            LastRev = _sync.Config.LastRev,
-            LastSyncAt = _sync.Config.LastSyncAt,
-            Meta = _sync.Config.Meta,
-            Pending = _sync.Config.Pending
-        };
-        _sync.SaveConfig(config);
+        int port = int.TryParse(SyncPortInput.Text, out int parsed) ? parsed : _sync.Port;
+        _sync.ApplyConfig(port, SyncTokenInput.Text, SyncListenCheck.IsChecked == true);
         _controller.SetStatus("同步设置已保存");
-    }
-
-    private async void OnSyncNow(object sender, RoutedEventArgs e)
-    {
-        if (_sync is null) return;
-        _controller.SetStatus("正在同步…");
-        await _sync.SyncAsync();
-        RenderSync();
     }
 
     private void OnSave(object sender, RoutedEventArgs e)

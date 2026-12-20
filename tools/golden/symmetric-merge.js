@@ -149,4 +149,52 @@ function mergeSymmetric(aRaw, bRaw) {
   return { value: outValue, updatedAt: updatedAt, fieldUpdatedAt: ft };
 }
 
-module.exports = { mergeSymmetric: mergeSymmetric };
+/**
+ * 快照级对称合并：按路径并集对每个信封执行 mergeSymmetric，并做确定性引用清理：
+ *   - 活动合并结果为墓碑时，today/committed/<id> 若仍为值则一并改为墓碑；
+ *   - today/currentActivityId 若仍指向被删活动则置 null（保留时间戳）。
+ * 清理结果仍只取决于双方输入（与顺序无关），两端各自执行收敛到同一快照。
+ */
+function mergeSnapshots(localMap, remoteMap) {
+  const a = localMap && typeof localMap === 'object' && !Array.isArray(localMap) ? localMap : {};
+  const b = remoteMap && typeof remoteMap === 'object' && !Array.isArray(remoteMap) ? remoteMap : {};
+  const keys = entities.sortedUnionKeys(a, b);
+  const out = {};
+  for (const k of keys) {
+    out[k] = mergeSymmetric(a[k], b[k]);
+  }
+  for (const k of keys) {
+    if (k.indexOf('activityList/') !== 0) continue;
+    const env = out[k];
+    if (!env || env.value !== null) continue;
+    const id = k.slice('activityList/'.length);
+    const delTs = env.updatedAt || null;
+    const committedKey = 'today/committed/' + id;
+    if (Object.prototype.hasOwnProperty.call(out, committedKey)) {
+      const c = out[committedKey];
+      if (c && c.value !== null) {
+        out[committedKey] = {
+          value: null,
+          updatedAt: maxTs(c.updatedAt, delTs),
+          fieldUpdatedAt: {}
+        };
+      }
+    }
+    const curKey = 'today/currentActivityId';
+    const cur = out[curKey];
+    if (cur && cur.value && typeof cur.value === 'object' && !Array.isArray(cur.value) && cur.value.currentActivityId === id) {
+      const curFieldTs = isStr(cur.fieldUpdatedAt.currentActivityId) ? cur.fieldUpdatedAt.currentActivityId : null;
+      const newFieldTs = maxTs(curFieldTs, delTs);
+      const newFt = {};
+      if (isStr(newFieldTs)) newFt.currentActivityId = newFieldTs;
+      out[curKey] = {
+        value: { currentActivityId: null },
+        updatedAt: maxTs(cur.updatedAt, newFieldTs),
+        fieldUpdatedAt: entities.sortedFieldTs(newFt)
+      };
+    }
+  }
+  return out;
+}
+
+module.exports = { mergeSymmetric: mergeSymmetric, mergeSnapshots: mergeSnapshots };

@@ -1,27 +1,34 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
 using PomodoroPromise.Domain;
 
 namespace PomodoroPromise.App.Core;
 
 /// <summary>
-/// UI 侧门面：持有唯一 AppState 内存副本。
-/// 写操作 → 原子落盘 → StateChanged 事件 → 各视图整体重渲染（与 §8「返回完整新状态」语义等价）。
+/// UI 侧门面：持有唯一 AppState 内存副本与对等同步账本。
+/// 写操作 → 原子落盘 → 账本按字段打时间戳/墓碑 → StateChanged 事件 → 各视图整体重渲染。
 /// </summary>
 public sealed class AppController
 {
-    private readonly IClock _clock = new SystemClock();
+    private readonly IClock _clock;
     private readonly Rules _rules;
     private readonly Stats _stats;
     private readonly TimerEngine _timer;
     private readonly AppService _service;
     private readonly StateStore _store;
+    private readonly PeerLedgerStore _ledgerStore;
+    private readonly PeerLedger _ledger;
 
-    public AppController(string? dataFile = null)
+    public AppController(string? dataFile = null, IClock? clock = null, string? peerFile = null)
     {
+        _clock = clock ?? new SystemClock();
         _rules = new Rules(_clock);
         _stats = new Stats(_clock, _rules);
         _timer = new TimerEngine(_clock, _rules);
         _service = new AppService(_rules, _stats, _timer);
         _store = new StateStore(dataFile ?? StateStore.DefaultDataFile(), _clock);
+        _ledgerStore = new PeerLedgerStore(peerFile ?? PeerLedgerStore.DefaultFile(_store.DataFile));
+        _ledger = _ledgerStore.Load();
 
         AppState? loaded = _store.Load();
         State = loaded ?? _rules.CreateInitialState();
@@ -29,9 +36,11 @@ public sealed class AppController
         {
             _rules.EnsureCurrentDay(State);
             _store.Save(State);
+            RecordLedger(seedMissingAsBaseline: true);
         }
         else
         {
+            RecordLedger(seedMissingAsBaseline: true);
             Prepare();
         }
         SoundService.Enabled = State.Settings.SoundEnabled;
@@ -46,31 +55,47 @@ public sealed class AppController
     /// <summary>状态文件损坏时的备份路径（供 UI 提示）。</summary>
     public string? CorruptBackupPath => _store.LastCorruptBackupPath;
 
+    /// <summary>对等同步账本（含监听端口/令牌与各实体信封）。</summary>
+    public PeerLedger Ledger => _ledger;
+
+    /// <summary>保存账本（监听配置修改后由 SyncCoordinator 调用）。</summary>
+    public void SaveLedger()
+    {
+        _ledgerStore.Save(_ledger);
+    }
+
     /// <summary>状态提示（错误信息等）。</summary>
     public string StatusMessage { get; private set; } = "";
 
-    /// <summary>状态变化（写操作后、跨日归档后）。</summary>
+    /// <summary>状态变化（写操作后、跨日归档后、对等同步合并后）。</summary>
     public event EventHandler? StateChanged;
-
-    /// <summary>同步协调器（未启用同步时为 null；桌面端默认仍是纯离线）。</summary>
-    public SyncCoordinator? Sync { get; set; }
-
-    /// <summary>是否捕获本地写操作的改动（启用同步时才捕获，避免无谓开销）。</summary>
-    public bool SyncCaptureEnabled { get; set; }
-
-    /// <summary>本地写操作后触发（携带写前 / 写后的状态快照，供同步登记改动）。</summary>
-    public event EventHandler<LocalChangeEventArgs>? LocalChanged;
-
-    public sealed class LocalChangeEventArgs : EventArgs
-    {
-        public string BeforeJson { get; init; } = "";
-        public string AfterJson { get; init; } = "";
-    }
 
     /// <summary>计时推进（每秒一次，仅刷新时钟显示）。</summary>
     public event EventHandler? Ticked;
 
-    /// <summary>读路径：等价 server/index.js 的 readState()（惰性日切 + 惰性结算）。</summary>
+    /// <summary>本地写入时间戳：UTC 定长 ISO（与 golden 夹具同口径）。</summary>
+    private string NowIso()
+    {
+        return _clock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+    }
+
+    private JsonObject StateNode()
+    {
+        return JsonNode.Parse(StateJson.Serialize(State)) as JsonObject ?? new JsonObject();
+    }
+
+    /// <summary>把当前状态同步进对等账本（见 PeerLedger.RecordState）。</summary>
+    private bool UpdateLedger(bool seedMissingAsBaseline)
+    {
+        return _ledger.RecordState(StateNode(), NowIso(), seedMissingAsBaseline);
+    }
+
+    private void RecordLedger(bool seedMissingAsBaseline)
+    {
+        if (UpdateLedger(seedMissingAsBaseline)) _ledgerStore.Save(_ledger);
+    }
+
+    /// <summary>读路径：惰性日切 + 惰性结算。</summary>
     private bool Prepare()
     {
         bool dirty = false;
@@ -82,24 +107,26 @@ public sealed class AppController
             SoundService.Bell();
             StatusMessage = "番茄钟结束！";
         }
-        if (dirty) _store.Save(State);
+        if (dirty)
+        {
+            _store.Save(State);
+            RecordLedger(false);
+        }
         return dirty;
     }
 
-    /// <summary>写操作：执行 → 刷新今日记录 → 原子落盘 → 通知视图。</summary>
+    /// <summary>写操作：执行 → 刷新今日记录 → 原子落盘 → 账本打时间戳 → 通知视图。</summary>
     public T? Mutate<T>(Func<AppService, AppState, T> action)
     {
         try
         {
             Prepare();
-            string beforeJson = SyncCaptureEnabled ? StateJson.Serialize(State) : "";
             T? result = action(_service, State);
             Rules.RefreshTodayRecord(State);
-            string afterJson = SyncCaptureEnabled ? StateJson.Serialize(State) : "";
             _store.Save(State);
+            RecordLedger(false);
             SoundService.Enabled = State.Settings.SoundEnabled;
             if (StatusMessage.Length == 0 || StatusMessage == "番茄钟结束！") StatusMessage = "";
-            if (SyncCaptureEnabled) LocalChanged?.Invoke(this, new LocalChangeEventArgs { BeforeJson = beforeJson, AfterJson = afterJson });
             Notify();
             return result;
         }
@@ -143,6 +170,7 @@ public sealed class AppController
         {
             Rules.RefreshTodayRecord(State);
             _store.Save(State);
+            RecordLedger(false);
             SoundService.Bell();
             StatusMessage = "番茄钟结束！";
             Notify();
@@ -164,17 +192,98 @@ public sealed class AppController
         Notify();
     }
 
-    /// <summary>
-    /// 用服务端返回的权威状态整体覆盖本地（同步用）。
-    /// 保留桌面端独有的 today.notes（SPEC §13.3 的唯一扩展，服务端没有这个键）。
-    /// </summary>
-    public void ReplaceState(AppState incoming, string? notes)
+    /// <summary>本地对等账本快照（发给对端/参与合并的信封映射副本）。</summary>
+    public JsonObject SnapshotForSync()
     {
-        if (notes != null) incoming.Today.Notes = notes;
+        return _ledger.Snapshot();
+    }
+
+    /// <summary>
+    /// 应用对等合并后的完整快照：逐路径写回本地状态（保留 timer 与 today.notes），
+    /// 账本整体替换为合并结果（不打新时间戳），原子落盘并通知视图。
+    /// 必须在 UI 线程调用（SyncCoordinator 已做调度）。
+    /// </summary>
+    public JsonObject ApplyPeerSnapshot(JsonObject merged)
+    {
+        var stateObj = StateNode();
+        var paths = new List<string>();
+        foreach (var kv in merged) paths.Add(kv.Key);
+        paths.Sort(StringComparer.Ordinal);
+
+        foreach (string path in paths)
+        {
+            if (merged[path] is not JsonObject env) continue;
+            string? updatedAt = env["updatedAt"] is JsonValue uv && uv.TryGetValue<string>(out string? uts) ? uts : null;
+            var result = new SyncMerger.MergeResult
+            {
+                Value = env["value"] is JsonObject valueObj ? (JsonObject)valueObj.DeepClone() : null,
+                UpdatedAt = updatedAt,
+                FieldUpdatedAt = SymmetricMerge.SortedFieldTs(env["fieldUpdatedAt"])
+            };
+            SyncMerger.ApplyEntity(stateObj, path, result);
+        }
+
+        AppState incoming = StateJson.Deserialize(stateObj.ToJsonString());
         State = incoming;
-        _rules.EnsureCurrentDay(State);
+        JsonObject reconciled = ReconcileLedger(StateNode(), merged);
+        _ledger.ReplaceMerged(reconciled);
+        bool dayChanged = _rules.EnsureCurrentDay(State);
+        _ledger.LastSyncAt = NowIso();
+        if (dayChanged) _ledger.RecordState(StateNode(), NowIso(), false);
         _store.Save(State);
+        _ledgerStore.Save(_ledger);
         SoundService.Enabled = State.Settings.SoundEnabled;
         Notify();
+        return _ledger.Snapshot();
+    }
+
+    /// <summary>
+    /// 把合并快照对齐到本地状态序列化后的实体形状：模型默认字段补进信封值时沿用实体既有时间戳，
+    /// 不把补默认字段当作本地新写入，避免下一次本地写操作给合并结果补打时间戳。
+    /// </summary>
+    private static JsonObject ReconcileLedger(JsonObject stateNode, JsonObject merged)
+    {
+        JsonObject live = SyncMerger.ExtractEntities(stateNode);
+        var output = new JsonObject();
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var kv in merged) paths.Add(kv.Key);
+        foreach (string path in paths)
+        {
+            if (merged[path] is not JsonObject env) continue;
+            string? updatedAt = env["updatedAt"] is JsonValue uv && uv.TryGetValue<string>(out string? uts) ? uts : null;
+            JsonObject? mergedValue = env["value"] as JsonObject;
+            JsonObject? liveValue = live.TryGetPropertyValue(path, out JsonNode? liveNode)
+                && liveNode is JsonObject liveEnv
+                ? liveEnv["value"] as JsonObject
+                : null;
+
+            if (env["value"] is null || liveValue is null)
+            {
+                output[path] = SymmetricMerge.NormalizeEnvelope(env) ?? SymmetricMerge.EmptyEnvelope();
+                continue;
+            }
+
+            var oldFt = SymmetricMerge.SortedFieldTs(env["fieldUpdatedAt"]);
+            var newFt = new JsonObject();
+            foreach (string field in SortedKeys(liveValue))
+            {
+                string? ts = oldFt[field] is JsonValue fv && fv.TryGetValue<string>(out string? s) ? s : null;
+                if (ts is null && mergedValue is not null && !mergedValue.ContainsKey(field) && updatedAt is not null)
+                {
+                    ts = updatedAt;
+                }
+                if (ts is not null) newFt[field] = ts;
+            }
+            output[path] = SymmetricMerge.MakeEnvelope(liveValue, updatedAt, SymmetricMerge.SortedFieldTs(newFt));
+        }
+        return output;
+    }
+
+    private static List<string> SortedKeys(JsonObject obj)
+    {
+        var keys = new List<string>();
+        foreach (var kv in obj) keys.Add(kv.Key);
+        keys.Sort(StringComparer.Ordinal);
+        return keys;
     }
 }

@@ -11,14 +11,12 @@ namespace PomodoroPromise.App.Shell;
 public partial class MainWindow : Window
 {
     private readonly AppController _controller;
-    private readonly SyncCoordinator? _sync;
     private readonly Dictionary<string, UserControl> _views;
     private string _currentKey = "today";
 
     public MainWindow(AppController controller, SyncCoordinator? sync = null)
     {
         _controller = controller;
-        _sync = sync;
         InitializeComponent();
 
         _views = new Dictionary<string, UserControl>
@@ -80,13 +78,6 @@ public partial class MainWindow : Window
         var state = _controller.State;
         HeaderInfo.Text = $"{state.Today.Date}　·　今日番茄 {state.Today.PomodorosCompleted}　·　作废 {state.Timer.VoidedCount}";
         StatusText.Text = _controller.StatusMessage;
-    }
-
-    /// <summary>窗口获得焦点时触发一次增量拉取（§14.9 / §14.16：主动拉取是同步的必要条件）。</summary>
-    protected override void OnActivated(EventArgs e)
-    {
-        base.OnActivated(e);
-        _sync?.TriggerFocusSync();
     }
 
     private void OnNavToday(object sender, RoutedEventArgs e) => Show("today");

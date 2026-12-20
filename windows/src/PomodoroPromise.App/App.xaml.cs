@@ -43,10 +43,7 @@ public partial class App : Application
         {
             Controller = new AppController();
             Sync = new SyncCoordinator(Controller);
-            Controller.Sync = Sync;
-            Controller.SyncCaptureEnabled = Sync.Configured;
-            Controller.LocalChanged += (_, e) => Sync.RecordLocalChanges(e.BeforeJson, e.AfterJson);
-            Sync.ApplyTimer();
+            Sync.Start();
             Shell = new MainWindow(Controller, Sync);
             Sticky = new StickyWindow(Controller);
             _tray = new TrayIconService(Controller, Shell, Sticky);

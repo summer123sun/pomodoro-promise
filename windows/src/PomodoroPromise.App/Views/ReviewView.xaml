@@ -45,7 +45,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}" Text="今日笔记（Markdown）" />
                     <TextBlock Style="{StaticResource MutedText}"
-                               Text="这一栏只存在本机，是桌面端相对服务端状态文件的唯一扩展（SPEC §13.3）。" />
+                               Text="这一栏只存在本机，不参与对等同步，是状态文件的桌面端扩展（SPEC §13.3）。" />
                     <avalonedit:TextEditor x:Name="NotesEditor" Height="220" ShowLineNumbers="True"
                                            FontFamily="Consolas" FontSize="13" WordWrap="True"
                                            automation:AutomationProperties.AutomationId="NotesEditor"

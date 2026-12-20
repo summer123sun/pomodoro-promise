@@ -42,11 +42,12 @@ public class AboutFragment extends Fragment {
         sb.append("规则来源\n");
         sb.append("本应用的番茄工作法规则（R1~R15：原子性、预估序列、中断标记、计数口径、");
         sb.append("鼓-缓冲区-绳子等）全部来自《番茄工作法图解》（Staffan Nöteberg）。\n");
-        sb.append("服务端（Node）与桌面端（Windows）各实现一份，并用双实现逐字节比对工具钉死一致性。\n\n");
+        sb.append("安卓端（Java）与桌面端（Windows，C#）各自内置完整规则实现，并共同回放仓库冻结的 golden 夹具钉死一致性。\n\n");
 
         sb.append("同步说明\n");
-        sb.append("手机与电脑通过自建 Node 服务端同步：服务端是唯一真源，");
-        sb.append("两端都是它的可离线副本，冲突按「字段级后写覆盖」裁决（以服务端时间戳为准）。\n\n");
+        sb.append("手机与电脑各自保存完整数据与同步账本，都能完全离线独立使用；");
+        sb.append("需要互通时通过局域网做对称字段级同步（字段级后写覆盖 + 删除墓碑，无权威端），");
+        sb.append("在设置页填写电脑端地址与配对令牌后点「立即同步」。\n\n");
 
         sb.append("许可证\n");
         sb.append("本项目为移动开发课程期末作业，源码仅供学习与答辩演示使用。\n");

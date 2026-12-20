@@ -19,7 +19,7 @@ public partial class App : Application
     public StickyWindow? Sticky { get; private set; }
     private TrayIconService? _tray;
 
-    /// <summary>同步协调器（未配置服务端地址时是纯离线的旁路模块，不影响现有行为）。</summary>
+    /// <summary>同步协调器（局域网监听与对等合并；对端不在线时不影响离线使用）。</summary>
     public SyncCoordinator? Sync { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)

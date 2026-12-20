@@ -80,7 +80,7 @@
 - 回放方：
   - Windows：`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs` 回放 `core-cases.json` + `core-expected.json`；
     `SymmetricMergeTests.cs` 回放 `merge-vectors.json` 与 `snapshot-vectors.json`。
-  - Android：`android/app/src/test/java/com/xy/promisepromise/engine/GoldenCoreTest.java` 回放 68 个业务用例；
+  - Android：`android/app/src/test/java/com/xy/promisepromise/GoldenCoreTest.java` 回放 68 个业务用例；
     `sync/SymmetricMergeTest.java` 回放 25 条合并向量 + 4 条快照向量，并单独验证 canonical 决胜与数值 deepEqual。
 - 两个平台单测通过 `android/app/build.gradle` 的测试资源目录直接引用 `fixtures/golden`（Android）与仓库相对路径（Windows），
   **不得修改夹具内容以迁就实现**；夹具变更只允许追加新用例文件，不动既有向量。

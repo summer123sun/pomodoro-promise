@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 统计层（SPEC §7 R13），按 server/domain/stats.js 移植。 */
+/** 统计层（SPEC §7 R13，双端共享 fixtures/golden 契约）。 */
 public final class Stats {
 
     private final Clock clock;

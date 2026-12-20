@@ -1,6 +1,4 @@
-node_modules/
-
-# 运行时数据
+# 运行时数据（应用自身数据在 %APPDATA% / SharedPreferences；data/ 为旧服务端遗留运行目录）
 data/
 tmp/
 *.tmp

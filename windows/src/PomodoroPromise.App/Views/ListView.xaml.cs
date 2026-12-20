@@ -10,7 +10,7 @@ namespace PomodoroPromise.App.Views;
 
 /// <summary>
 /// 清单视图：活动清单（新增/编辑/删除）+ 勾选提交今日承诺。
-/// 交互语义 1:1 对齐 public/js/views/list.js。
+/// 清单页交互语义（历史 Web 参考实现已随阶段4移除，当前为唯一实现）。
 /// </summary>
 public partial class ListView : UserControl
 {

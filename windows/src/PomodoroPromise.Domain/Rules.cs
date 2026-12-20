@@ -65,7 +65,7 @@ public static class JsValue
 
 /// <summary>
 /// 领域规则层（SPEC §7 R1~R15）。
-/// 与 server/domain/rules.js **逐函数一一对应**：同名、同常量、同边界条件、同 localDate 本地自然日口径。
+/// 领域规则实现：同常量、同边界条件、同 localDate 本地自然日口径；行为由 fixtures/golden 冻结。
 /// 只做状态变换，不触碰 UI 与文件系统，便于直接单测。
 /// </summary>
 public sealed class Rules

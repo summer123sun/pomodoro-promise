@@ -1,7 +1,7 @@
 namespace PomodoroPromise.Domain;
 
 /// <summary>
-/// 可注入时钟。生产用 <see cref="SystemClock"/>；parity 用固定时钟，
+/// 可注入时钟。生产用 <see cref="SystemClock"/>；单测与 golden 回放用固定时钟，
 /// 使两侧的时间戳/日期口径逐字节一致。
 /// </summary>
 public interface IClock
@@ -26,7 +26,7 @@ public sealed class SystemClock : IClock
     public long UnixMilliseconds => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 }
 
-/// <summary>固定时钟（parity 与单测用）。</summary>
+/// <summary>固定时钟（golden 回放与单测用）。</summary>
 public sealed class FixedClock : IClock
 {
     private readonly DateTime _utc;

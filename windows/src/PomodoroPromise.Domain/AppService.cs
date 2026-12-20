@@ -175,7 +175,7 @@ public sealed class ImportResult
 
 /// <summary>
 /// 应用服务层（用例语义）。
-/// 与 server/api/* 五个模块 **逐函数一一对应**：activities / today / timer / records / settings。
+/// 本地业务服务：activities / today / timer / records / settings 五组操作。
 /// 桌面端离线自包含，没有 REST 层，这些用户可见行为（warning 文案、回顾结论、取值范围校验、
 /// 导入覆盖语义）必须内联，否则与 Web / 安卓端行为不一致。
 /// </summary>

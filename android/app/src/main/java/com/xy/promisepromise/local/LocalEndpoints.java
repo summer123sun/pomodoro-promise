@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 本地业务端点层：把 server/api/*.js 的全部业务 handler 逐条移植到 Java。
+ * 本地业务端点层：在本机完成全部业务操作（离线独立可用）。
  * 输入输出保持与旧 HTTP 接口相同的 Map 形状（{ok:true, state, ...}），
  * 让 AppController 与各 Fragment 无需改写调用方式。
  */

@@ -9,7 +9,7 @@ namespace PomodoroPromise.App.Views;
 
 /// <summary>
 /// 今日视图：番茄钟 + 当前活动 + 今日待办 + 计划外紧急。
-/// 交互语义 1:1 对齐 public/js/views/today.js。
+/// 今日页交互语义（历史 Web 参考实现已随阶段4移除，当前为唯一实现）。
 /// </summary>
 public partial class TodayView : UserControl
 {

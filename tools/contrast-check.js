@@ -2,7 +2,7 @@
 /**
  * WCAG 2.1 对比度实测（SPEC §15.7）
  *
- * 零依赖：直接解析三端色板文件，逐对计算对比度，输出表格并给出是否达标。
+ * 零依赖：直接解析两端（Android / Windows）色板文件，逐对计算对比度，输出表格并给出是否达标。
  *   node tools/contrast-check.js            # 打印表格 + 汇总
  *   node tools/contrast-check.js --json     # 机器可读
  *
@@ -182,7 +182,7 @@ for (const [fgToken, bgToken, kind, label] of PAIRS) {
   });
 }
 
-// ---- 三端 token 对齐检查 ----
+// ---- 两端（Android / Windows）token 对齐检查 ----
 const align = [];
 for (const [androidName, _x, wpfKey] of MAP) {
   const aL = aLight[androidName];
@@ -213,7 +213,7 @@ if (asJson) {
       + (r.dark === null ? 'n/a' : r.dark.toFixed(2)) + ' | ' + verdict + ' |');
   }
   console.log('');
-  console.log('=== 三端 token 对齐（浅色 / 深色）===');
+  console.log('=== 两端 token 对齐（浅色 / 深色）===');
   for (const a of align) {
     console.log('  ' + a.token.padEnd(14)
       + ' android ' + String(a.androidLight).padEnd(9) + ' windows ' + String(a.windowsLight).padEnd(9)

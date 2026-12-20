@@ -1,21 +1,14 @@
-using System.Globalization;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace PomodoroPromise.Domain;
 
 /// <summary>
-/// 同步合并 / 差分 —— 与服务端 <c>server/sync/{entities,merge,stamp}.js</c> **逐字节一致**。
-///
-/// 设计口径（SPEC §14.3 / §14.4 / §14.7）：
-///   - 一切都在 JSON 层操作（JsonNode），不碰强类型模型：
-///     桌面端的 state.json 保持与服务端同构（§13.3），同步账本单独放 sidecar。
-///   - 实体信封 envelope = { value, updatedAt, fieldUpdatedAt }，value 只含业务字段。
-///   - 合并角色固定：a = 服务端 / 权威侧，b = 客户端侧。
-///   - 时间戳一律是定长 ISO 串（yyyy-MM-ddTHH:mm:ss.fffZ），字典序即时间序。
-///
-/// parity 工具（windows/tools/parity）会把本类与 JS 实现逐字节比对。
+/// 状态实体抽取 / 合并结果写回 / 深度比较（双端对等同步的状态层适配）。
+///   - 一切都在 JSON 层操作（JsonNode），不碰强类型模型。
+///   - 抽取出的实体信封 = { value, updatedAt, fieldUpdatedAt }，value 只含业务字段；
+///     时间戳与墓碑由对等账本 sidecar（<see cref="PeerLedger"/>）维护，本类不生成元数据。
+///   - 对称字段级 LWW 合并本身在 <see cref="SymmetricMerge"/> 中实现。
 /// </summary>
 public static class SyncMerger
 {
@@ -25,74 +18,9 @@ public static class SyncMerger
     /// <summary>today 参与 LWW 的顶层字段（timer 不参与）。</summary>
     public static readonly string[] TodayFields = { "currentActivityId", "date", "pomodorosByMinutes", "pomodorosCompleted" };
 
-    private static readonly JsonSerializerOptions CanonicalOptions = new()
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
-
     // ---------------- 规范化与比较 ----------------
 
-    /// <summary>
-    /// 规范化 JSON 文本（键排序）——用于「深度相等」比较，消除键序差异。
-    /// 与 JS 侧 server/sync/entities.js 的 canonical() 同口径。
-    /// </summary>
-    public static string Canonical(JsonNode? node)
-    {
-        if (node is null) return "null";
-        if (node is JsonArray arr)
-        {
-            var parts = new List<string>();
-            foreach (var item in arr) parts.Add(Canonical(item));
-            return "[" + string.Join(",", parts) + "]";
-        }
-        if (node is JsonObject obj)
-        {
-            var keys = SortedKeys(obj);
-            var parts = new List<string>();
-            foreach (var key in keys)
-            {
-                parts.Add(JsonSerializer.Serialize(key, CanonicalOptions) + ":" + Canonical(obj[key]));
-            }
-            return "{" + string.Join(",", parts) + "}";
-        }
-        if (node is JsonValue value)
-        {
-            if (value.TryGetValue<JsonElement>(out var element))
-            {
-                switch (element.ValueKind)
-                {
-                    case JsonValueKind.String:
-                        return JsonSerializer.Serialize(element.GetString(), CanonicalOptions);
-                    case JsonValueKind.True:
-                        return "true";
-                    case JsonValueKind.False:
-                        return "false";
-                    case JsonValueKind.Number:
-                        return Number(element.GetDouble());
-                    default:
-                        return "null";
-                }
-            }
-            if (value.TryGetValue<string>(out var s)) return JsonSerializer.Serialize(s, CanonicalOptions);
-            if (value.TryGetValue<bool>(out var b)) return b ? "true" : "false";
-            if (value.TryGetValue<double>(out var d)) return Number(d);
-            return "null";
-        }
-        return "null";
-    }
-
-    /// <summary>数字的规范写法（整数不带小数点，与 JS JSON.stringify 一致）。</summary>
-    private static string Number(double d)
-    {
-        if (double.IsNaN(d) || double.IsInfinity(d)) return "null";
-        if (Math.Floor(d) == d && Math.Abs(d) < 1e15)
-        {
-            return ((long)d).ToString(CultureInfo.InvariantCulture);
-        }
-        return d.ToString("R", CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>深度相等（键序无关）。直接递归比较结构，避免 Canonical() 构造整棵 JSON 字符串。</summary>
+    /// <summary>深度相等（键序无关）。直接递归比较结构，避免 CanonicalValue() 构造整棵 JSON 字符串。</summary>
     public static bool DeepEqual(JsonNode? a, JsonNode? b)
     {
         if (ReferenceEquals(a, b)) return true;
@@ -124,12 +52,12 @@ public static class SyncMerger
             {
                 if (double.IsNaN(aNum) || double.IsInfinity(aNum) || double.IsNaN(bNum) || double.IsInfinity(bNum))
                 {
-                    return Canonical(a) == Canonical(b);
+                    return SymmetricMerge.CanonicalValue(a) == SymmetricMerge.CanonicalValue(b);
                 }
                 return aNum == bNum;
             }
         }
-        return Canonical(a) == Canonical(b);
+        return SymmetricMerge.CanonicalValue(a) == SymmetricMerge.CanonicalValue(b);
     }
 
     // ---------------- 工具 ----------------
@@ -139,14 +67,6 @@ public static class SyncMerger
         var keys = obj.Select(kv => kv.Key).ToList();
         keys.Sort(StringComparer.Ordinal);
         return keys;
-    }
-
-    private static List<string> SortedUnionKeys(JsonObject a, JsonObject b)
-    {
-        var keys = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var kv in a) keys.Add(kv.Key);
-        foreach (var kv in b) keys.Add(kv.Key);
-        return keys.ToList();
     }
 
     private static bool TryString(JsonNode? node, out string value)
@@ -209,66 +129,12 @@ public static class SyncMerger
         return output;
     }
 
-    /// <summary>字段时间戳映射：只保留字符串值，键按字典序排列。</summary>
-    public static JsonObject SortedFieldTs(JsonNode? raw)
-    {
-        var output = new JsonObject();
-        if (raw is not JsonObject obj) return output;
-        var keys = SortedKeys(obj);
-        foreach (var key in keys)
-        {
-            var value = obj[key];
-            if (value is JsonValue jv && jv.TryGetValue<string>(out var s)) output[key] = s;
-        }
-        return output;
-    }
-
-    /// <summary>读某个 path 的元数据（updatedAt / fieldUpdatedAt / rev）。</summary>
-    public static (string? UpdatedAt, JsonObject FieldUpdatedAt, long Rev) MetaOf(JsonObject state, string path)
-    {
-        var sync = state["sync"] as JsonObject;
-        var meta = sync?["meta"] as JsonObject;
-        var entry = meta?[path] as JsonObject;
-        if (entry is null) return (null, new JsonObject(), 0L);
-        string? updatedAt = entry["updatedAt"] is JsonValue uv && uv.TryGetValue<string>(out var us) ? us : null;
-        var fieldTs = SortedFieldTs(entry["fieldUpdatedAt"]);
-        long rev = entry["rev"] is JsonValue rv && rv.TryGetValue<long>(out var rl) ? rl : 0L;
-        return (updatedAt, fieldTs, rev);
-    }
-
-    /// <summary>把实体信封转成 JSON（键序：value, updatedAt, fieldUpdatedAt）。</summary>
-    public static JsonObject EnvelopeToJson(JsonObject? value, string? updatedAt, JsonObject fieldUpdatedAt)
-    {
-        var output = new JsonObject
-        {
-            ["value"] = value?.DeepClone(),
-            ["updatedAt"] = updatedAt,
-            ["fieldUpdatedAt"] = fieldUpdatedAt.DeepClone()
-        };
-        return output;
-    }
-
-    /// <summary>从 JSON 读出实体信封（兼容 value 为 null / 缺字段）。</summary>
-    public static (JsonObject? Value, string? UpdatedAt, JsonObject FieldUpdatedAt) EnvelopeFromJson(JsonNode? node)
-    {
-        if (node is not JsonObject obj) return (null, null, new JsonObject());
-        JsonObject? value = obj["value"] as JsonObject;
-        string? updatedAt = obj["updatedAt"] is JsonValue uv && uv.TryGetValue<string>(out var us) ? us : null;
-        var fieldTs = SortedFieldTs(obj["fieldUpdatedAt"]);
-        return (value, updatedAt, fieldTs);
-    }
-    private static void AddEnvelope(JsonObject output, JsonObject state, string path, JsonObject value)
-    {
-        var (updatedAt, fieldTs, _) = MetaOf(state, path);
-        output[path] = EnvelopeToJson(value, updatedAt, fieldTs);
-    }
-
     // ---------------- 实体抽取（SPEC §14.3） ----------------
 
     /// <summary>
-    /// 抽取全部 LWW 实体 -> { path: envelope }。
-    /// **插入顺序必须与 JS 侧完全一致**（settings 按键排序 -> activityList -> today.committed
-    /// -> today.unplannedUrgent -> records -> today 顶层字段），parity 逐键序比对依赖这一点。
+    /// 抽取全部 LWW 实体 -> { path: envelope }（value 只含业务字段，元字段时间戳由对等账本维护）。
+    /// 插入顺序：settings 按键排序 -> activityList -> today.committed -> today.unplannedUrgent
+    /// -> records -> today 顶层字段。
     /// </summary>
     public static JsonObject ExtractEntities(JsonNode? state)
     {
@@ -280,7 +146,7 @@ public static class SyncMerger
             foreach (var key in SortedKeys(settings))
             {
                 var wrapped = new JsonObject { [key] = settings[key]?.DeepClone() };
-                AddEnvelope(output, obj, "settings/" + key, wrapped);
+                output["settings/" + key] = SymmetricMerge.MakeEnvelope(wrapped, null, new JsonObject());
             }
         }
 
@@ -290,7 +156,7 @@ public static class SyncMerger
             {
                 if (item is not JsonObject entity) continue;
                 if (!TryString(entity["id"], out var id)) continue;
-                AddEnvelope(output, obj, "activityList/" + id, BusinessValue(entity));
+                output["activityList/" + id] = SymmetricMerge.MakeEnvelope(BusinessValue(entity), null, new JsonObject());
             }
         }
 
@@ -302,7 +168,7 @@ public static class SyncMerger
                 {
                     if (item is not JsonObject entity) continue;
                     if (!TryString(entity["activityId"], out var id)) continue;
-                    AddEnvelope(output, obj, "today/committed/" + id, BusinessValue(entity));
+                    output["today/committed/" + id] = SymmetricMerge.MakeEnvelope(BusinessValue(entity), null, new JsonObject());
                 }
             }
 
@@ -312,7 +178,7 @@ public static class SyncMerger
                 {
                     if (item is not JsonObject entity) continue;
                     if (!TryString(entity["id"], out var id)) continue;
-                    AddEnvelope(output, obj, "today/unplannedUrgent/" + id, BusinessValue(entity));
+                    output["today/unplannedUrgent/" + id] = SymmetricMerge.MakeEnvelope(BusinessValue(entity), null, new JsonObject());
                 }
             }
         }
@@ -323,7 +189,7 @@ public static class SyncMerger
             {
                 if (item is not JsonObject entity) continue;
                 if (!TryString(entity["date"], out var date)) continue;
-                AddEnvelope(output, obj, "records/" + date, BusinessValue(entity));
+                output["records/" + date] = SymmetricMerge.MakeEnvelope(BusinessValue(entity), null, new JsonObject());
             }
         }
 
@@ -333,258 +199,21 @@ public static class SyncMerger
             {
                 if (!todayFields.ContainsKey(field)) continue;
                 var wrapped = new JsonObject { [field] = todayFields[field]?.DeepClone() };
-                AddEnvelope(output, obj, "today/" + field, wrapped);
+                output["today/" + field] = SymmetricMerge.MakeEnvelope(wrapped, null, new JsonObject());
             }
         }
 
         return output;
     }
 
-    // ---------------- 合并（SPEC §14.4） ----------------
+    // ---------------- 合并结果（对等快照写回用） ----------------
 
-    /// <summary>冲突记录（服务端值胜出时写入 sync.conflicts）。</summary>
-    public sealed class Conflict
-    {
-        public string Type { get; init; } = "";
-        public string? Field { get; init; }
-        public string? ServerTs { get; init; }
-        public string? ClientTs { get; init; }
-    }
-
-    /// <summary>合并结果。</summary>
+    /// <summary>合并结果：写回状态所需的最小信封字段。</summary>
     public sealed class MergeResult
     {
         public JsonObject? Value { get; set; }
         public string? UpdatedAt { get; set; }
         public JsonObject FieldUpdatedAt { get; set; } = new();
-        public List<Conflict> Conflicts { get; } = new();
-    }
-
-    /// <summary>b 是否比 a 更晚（两边都必须有字符串时间戳）。</summary>
-    public static bool IsNewer(string? tsB, string? tsA)
-    {
-        if (tsB is null || tsA is null) return false;
-        return string.CompareOrdinal(tsB, tsA) > 0;
-    }
-
-    /// <summary>取两个时间戳的较大者。</summary>
-    public static string? MaxTs(string? a, string? b)
-    {
-        if (a is null) return b;
-        if (b is null) return a;
-        return string.CompareOrdinal(a, b) >= 0 ? a : b;
-    }
-
-    /// <summary>一组字段时间戳里的最大值。</summary>
-    public static string? MaxOfFieldTs(JsonObject fieldTs)
-    {
-        string? best = null;
-        foreach (var kv in fieldTs.ToList())
-        {
-            if (kv.Value is not JsonValue value) continue;
-            if (!value.TryGetValue<string>(out var s)) continue;
-            if (best is null || string.CompareOrdinal(s, best) > 0) best = s;
-        }
-        return best;
-    }
-
-    /// <summary>客户端新增实体：字段时间戳缺失时用实体级 updatedAt 兜底。</summary>
-    public static JsonObject FillFromEntityTs(JsonObject? value, JsonObject fieldTs, string? updatedAt)
-    {
-        var output = new JsonObject();
-        if (value is null) return output;
-        var keys = SortedKeys(value);
-        foreach (var key in keys)
-        {
-            string? ts = fieldTs[key] is JsonValue fv && fv.TryGetValue<string>(out var fs) ? fs : null;
-            output[key] = ts ?? updatedAt;
-        }
-        return output;
-    }
-
-    /// <summary>
-    /// 字段级 LWW 合并。a = 服务端 / 权威侧，b = 客户端侧（SPEC §14.4 全表）。
-    /// </summary>
-    public static MergeResult MergeEntity(JsonObject? aEnvelope, JsonObject? bEnvelope)
-    {
-        var result = new MergeResult();
-
-        if (bEnvelope is null)
-        {
-            if (aEnvelope is null) return result;
-            var (keptValue, keptUpdated, keptFieldTs) = EnvelopeFromJson(aEnvelope);
-            result.Value = keptValue;
-            result.UpdatedAt = keptUpdated;
-            result.FieldUpdatedAt = keptFieldTs;
-            return result;
-        }
-
-        var (bValue, bUpdated, bFieldTs) = EnvelopeFromJson(bEnvelope);
-
-        if (aEnvelope is null)
-        {
-            var ft = FillFromEntityTs(bValue, bFieldTs, bUpdated);
-            result.Value = bValue?.DeepClone() as JsonObject;
-            result.UpdatedAt = MaxTs(bUpdated, MaxOfFieldTs(ft));
-            result.FieldUpdatedAt = ft;
-            return result;
-        }
-
-        var (aValue, aUpdated, aFieldTs) = EnvelopeFromJson(aEnvelope);
-        bool aDeleted = aValue is null;
-        bool bDeleted = bValue is null;
-
-        if (aDeleted && bDeleted)
-        {
-            result.Value = null;
-            result.UpdatedAt = aUpdated;
-            result.FieldUpdatedAt = aFieldTs;
-            return result;
-        }
-
-        if (aDeleted && !bDeleted)
-        {
-            if (IsNewer(bUpdated, aUpdated))
-            {
-                var ft = FillFromEntityTs(bValue, bFieldTs, bUpdated);
-                result.Value = bValue?.DeepClone() as JsonObject;
-                result.UpdatedAt = MaxTs(bUpdated, MaxOfFieldTs(ft));
-                result.FieldUpdatedAt = ft;
-                return result;
-            }
-            result.Value = null;
-            result.UpdatedAt = aUpdated;
-            result.FieldUpdatedAt = aFieldTs;
-            result.Conflicts.Add(new Conflict { Type = "delete", Field = null, ServerTs = aUpdated, ClientTs = bUpdated });
-            return result;
-        }
-
-        if (!aDeleted && bDeleted)
-        {
-            if (IsNewer(bUpdated, aUpdated))
-            {
-                result.Value = null;
-                result.UpdatedAt = bUpdated;
-                result.FieldUpdatedAt = new JsonObject();
-                return result;
-            }
-            result.Value = aValue;
-            result.UpdatedAt = aUpdated;
-            result.FieldUpdatedAt = aFieldTs;
-            result.Conflicts.Add(new Conflict { Type = "delete", Field = null, ServerTs = aUpdated, ClientTs = bUpdated });
-            return result;
-        }
-
-        var merged = new JsonObject();
-        var mergedTs = new JsonObject();
-
-        foreach (var field in SortedUnionKeys(aValue!, bValue!))
-        {
-            bool inA = aValue!.ContainsKey(field);
-            bool inB = bValue!.ContainsKey(field);
-            string? tsA = aFieldTs[field] is JsonValue av && av.TryGetValue<string>(out var aText) ? aText : null;
-            string? tsB = bFieldTs[field] is JsonValue bv && bv.TryGetValue<string>(out var bText) ? bText : null;
-
-            if (inA && !inB)
-            {
-                merged[field] = aValue[field]?.DeepClone();
-                if (tsA is not null) mergedTs[field] = tsA;
-            }
-            else if (!inA && inB)
-            {
-                merged[field] = bValue[field]?.DeepClone();
-                mergedTs[field] = tsB ?? bUpdated;
-            }
-            else if (IsNewer(tsB, tsA))
-            {
-                merged[field] = bValue[field]?.DeepClone();
-                mergedTs[field] = tsB;
-            }
-            else
-            {
-                merged[field] = aValue[field]?.DeepClone();
-                if (tsA is not null) mergedTs[field] = tsA;
-                if (!DeepEqual(aValue[field], bValue[field]))
-                {
-                    result.Conflicts.Add(new Conflict { Type = "field", Field = field, ServerTs = tsA, ClientTs = tsB });
-                }
-            }
-        }
-
-        result.Value = merged;
-        result.FieldUpdatedAt = SortedFieldTs(mergedTs);
-        result.UpdatedAt = MaxOfFieldTs(result.FieldUpdatedAt);
-        return result;
-    }
-    // ---------------- 差分捕获（SPEC §14.7） ----------------
-
-    /// <summary>变更条目。</summary>
-    public sealed class Change
-    {
-        public string Path { get; init; } = "";
-        public JsonObject? Value { get; init; }
-        public string? UpdatedAt { get; init; }
-        public JsonObject FieldUpdatedAt { get; init; } = new();
-    }
-
-    /// <summary>差分捕获：写前 / 写后两份状态 -> 变更列表 + 新的字段时间戳。</summary>
-    public static (List<Change> Changes, JsonObject Meta) StampDiff(JsonNode? before, JsonNode? after, string now)
-    {
-        return DiffEnvelopes(ExtractEntities(before), ExtractEntities(after), now);
-    }
-
-    /// <summary>信封级差分（与 JS server/sync/stamp.js 的 diffEnvelopes 同口径）。</summary>
-    public static (List<Change> Changes, JsonObject Meta) DiffEnvelopes(JsonObject beforeEnts, JsonObject afterEnts, string now)
-    {
-        var changes = new List<Change>();
-        var meta = new JsonObject();
-
-        foreach (var path in SortedUnionKeys(beforeEnts, afterEnts))
-        {
-            JsonObject? a = beforeEnts[path] as JsonObject;
-            JsonObject? b = afterEnts[path] as JsonObject;
-
-            if (b is null)
-            {
-                changes.Add(new Change { Path = path, Value = null, UpdatedAt = now, FieldUpdatedAt = new JsonObject() });
-                meta[path] = new JsonObject { ["updatedAt"] = now, ["fieldUpdatedAt"] = new JsonObject() };
-                continue;
-            }
-
-            var (bValue, _, bFieldTs) = EnvelopeFromJson(b);
-
-            if (a is null)
-            {
-                var addedTs = new JsonObject();
-                var addedKeys = bValue is null ? new List<string>() : SortedKeys(bValue);
-                foreach (var key in addedKeys) addedTs[key] = now;
-                changes.Add(new Change { Path = path, Value = bValue, UpdatedAt = now, FieldUpdatedAt = addedTs });
-                meta[path] = new JsonObject { ["updatedAt"] = now, ["fieldUpdatedAt"] = addedTs.DeepClone() };
-                continue;
-            }
-
-            var (aValue, _, _) = EnvelopeFromJson(a);
-            var aObj = aValue ?? new JsonObject();
-            var bObj = bValue ?? new JsonObject();
-
-            var changed = new List<string>();
-            foreach (var field in SortedUnionKeys(aObj, bObj))
-            {
-                bool inA = aObj.ContainsKey(field);
-                bool inB = bObj.ContainsKey(field);
-                if (inA != inB) { changed.Add(field); continue; }
-                if (!DeepEqual(aObj[field], bObj[field])) changed.Add(field);
-            }
-            if (changed.Count == 0) continue;
-
-            var mergedTs = SortedFieldTs(bFieldTs);
-            foreach (var field in changed) mergedTs[field] = now;
-            var updatedAt = MaxOfFieldTs(mergedTs);
-            changes.Add(new Change { Path = path, Value = bObj, UpdatedAt = updatedAt, FieldUpdatedAt = mergedTs });
-            meta[path] = new JsonObject { ["updatedAt"] = updatedAt, ["fieldUpdatedAt"] = mergedTs.DeepClone() };
-        }
-
-        return (changes, meta);
     }
 
     // ---------------- 写回状态 ----------------
@@ -609,7 +238,7 @@ public static class SyncMerger
         return null;
     }
 
-    /// <summary>把合并结果写回状态（不写元数据：元数据由桌面端放在 sidecar 里）。</summary>
+    /// <summary>把合并结果写回状态（不写元数据：字段级时间戳由对等账本 sidecar 维护）。</summary>
     public static bool ApplyEntity(JsonObject state, string path, MergeResult merged)
     {
         var parsed = ParsePath(path);
@@ -659,7 +288,7 @@ public static class SyncMerger
             }
             JsonObject newItem = CloneWithKey(merged.Value, "id", key);
             if (index >= 0) list[index] = newItem; else list.Add(newItem);
-            // 离线改标题与在线路径（server/api/activities.js）一致：级联今日待办标题
+            // 本地改标题路径一致：级联今日待办标题
             if (TryString(newItem["title"], out string titleText)
                 && state["today"] is JsonObject todayForTitle
                 && todayForTitle["committed"] is JsonArray committedForTitle)
@@ -722,47 +351,5 @@ public static class SyncMerger
         }
 
         return false;
-    }
-
-    // ---------------- 输出（parity 用） ----------------
-
-    /// <summary>合并结果 -> JSON（键序：value, updatedAt, fieldUpdatedAt, conflicts）。</summary>
-    public static JsonObject MergeResultToJson(MergeResult result)
-    {
-        var conflicts = new JsonArray();
-        foreach (var conflict in result.Conflicts)
-        {
-            conflicts.Add(new JsonObject
-            {
-                ["type"] = conflict.Type,
-                ["field"] = conflict.Field,
-                ["serverTs"] = conflict.ServerTs,
-                ["clientTs"] = conflict.ClientTs
-            });
-        }
-        return new JsonObject
-        {
-            ["value"] = result.Value?.DeepClone(),
-            ["updatedAt"] = result.UpdatedAt,
-            ["fieldUpdatedAt"] = result.FieldUpdatedAt.DeepClone(),
-            ["conflicts"] = conflicts
-        };
-    }
-
-    /// <summary>变更列表 -> JSON（键序：path, value, updatedAt, fieldUpdatedAt）。</summary>
-    public static JsonArray ChangesToJson(IEnumerable<Change> changes)
-    {
-        var array = new JsonArray();
-        foreach (var change in changes)
-        {
-            array.Add(new JsonObject
-            {
-                ["path"] = change.Path,
-                ["value"] = change.Value?.DeepClone(),
-                ["updatedAt"] = change.UpdatedAt,
-                ["fieldUpdatedAt"] = change.FieldUpdatedAt.DeepClone()
-            });
-        }
-        return array;
     }
 }

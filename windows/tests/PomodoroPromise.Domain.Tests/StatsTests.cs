@@ -5,7 +5,7 @@ using Xunit;
 namespace PomodoroPromise.Domain.Tests;
 
 /// <summary>
-/// 移植自 server/__tests__/stats.test.js（7 个用例，同输入同期望值）。
+/// 统计规则单测（7 个用例；历史 JS 参考测试已随阶段4移除）。
 /// </summary>
 public class StatsTests
 {

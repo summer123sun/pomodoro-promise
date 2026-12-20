@@ -11,7 +11,7 @@ namespace PomodoroPromise.App.Views;
 
 /// <summary>
 /// 设置视图：时长、间隔、缓冲区天数、音效开关 + 导出/导入。
-/// 交互语义 1:1 对齐 public/js/views/settings.js。
+/// 设置页交互语义（历史 Web 参考实现已随阶段4移除，当前为唯一实现）。
 /// </summary>
 public partial class SettingsView : UserControl
 {

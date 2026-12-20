@@ -228,3 +228,39 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 
 > **文档结束**。本文与 `01~05` 共同构成「软件生命周期前五步」的完整交付：
 > `01` 章程与可行性 → `02` SRS → `03` 系统设计 → `04` 编码与开发自测 → `05` 测试与验收 → **`06` 准出判定与整改台账**。
+
+---
+
+## 7. 架构迁移记录：双端本地优先 + 对称局域网同步（阶段0~4，2026-12-21 追加）
+
+> 本节为后续追加记录：`01~05` 历史快照与本文 §1~§6 结论**不回改**；旧架构相关条款由 `docs/SPEC.md` §18 取代，旧资产已在阶段4从仓库移除。
+
+| 阶段 | 提交 | 内容 | 验证 |
+|---|---|---|---|
+| 阶段0 | `9ceb9d5` | 冻结双端共享 golden 夹具：`core-cases/expected`（68 业务用例）、`merge-vectors`（25）、`snapshot-vectors`（4，含交换律/幂等） | Windows GoldenTests 回放；Android 阶段1 起回放 |
+| 阶段1 | `b226f21` | Android 内置本地 R1~R15 规则引擎（`engine/*`）、本地存储与端点（`local/*`），安卓可完全离线独立使用 | Android JVM 单测；`assembleDebug` |
+| 阶段2 | `89805d3` | Windows 对等账本（字段级时间戳/墓碑/基线/单调/不重戳）、对称字段级合并、局域网监听端点（`/api/peer/ping`、`/api/peer/sync`）与设置页「局域网同步」 | Windows 单测 52/52；CI success |
+| 阶段3 | `eaa4a04` | Android 对等同步客户端、账本、实体适配与配对同步界面；401 统一提示核对配对令牌 | Android 52/52；Windows 52/52；跨端真实监听联调（ping/sync/401/活动合并/令牌保留） |
+| 阶段4 | 本次收口 | 删除 `server/`、`public/`、`index.html`、`package.json`、parity 与 `tools/golden/`、旧同步/UI 验证脚本；CI 5→3 job；`SyncMerger` 裁剪；版本 1.2.0 / versionCode 3；SPEC §18；README/手册/演示/版本说明/夹具说明更新 | Android 52/52 + debug/release APK；Windows 52/52 + 发布 exe；对比度 0/0；跨端联调复跑通过；SPEC `79 0`（仅新增） |
+
+### 7.1 旧架构遗留项处置
+
+| 旧条款 / 遗留项 | 处置 |
+|---|---|
+| Node 服务端为唯一真源 / 唯一裁决（01/02/03/04 中相关描述） | 由 SPEC §18.1 / §18.3 取代；`server/` 已移除，两端各自内置完整规则与数据 |
+| `§12.1` 安卓不重实现规则、只能连服务端 | 由 SPEC §18.1 取代；安卓已内置完整规则引擎与本地存储，完全离线独立 |
+| `§14` 角色式 LWW、`rev`/变更日志/冲突提示、`/api/sync/*` | 由 SPEC §18.2~§18.4 取代；对称字段级 LWW + 墓碑 + 两端账本，无权威端、无冲突记录 |
+| 双实现 parity（JS↔C#，64 用例）与 `tools/golden/` 生成链 | 由 `fixtures/golden/` 静态契约两端共同回放取代；生成链与 parity 已移除 |
+| 旧同步/UI 验证脚本（依赖 server 或旧界面） | 随旧架构删除；保留 `windows/tools/verify/ui-verify.ps1` 等两端现有验证脚本 |
+| L-1~L-4（旧服务端/三端同步整改项） | 涉及旧服务端与旧角色式同步，随旧资产移除不再适用 |
+| L-5 / L-6 / L-9 等已知限制条目 | 作为历史记录保留；其中与旧三端/旧同步相关的表述由本节与 SPEC §18 取代 |
+| §15.7 视觉对比度口径 | 取值与实测口径不变；基准载体改为两端冻结色板（`tools/contrast-check.js` 只读 Android + Windows 色板） |
+| keystore 口令明文（L-8 / U4） | 维持「仅教学用」标注，历史快照不回改；v1.2.0 沿用既有证书 |
+
+### 7.2 迁移后验证数字（2026-12-21）
+
+- Android JVM 单测 10 个测试类 52 例（failures=0 / errors=0）；`app-debug.apk` 12,163,271 B；`app-release.apk` 10,154,147 B。
+- Windows xunit 52 例（Domain 35 + App 17）；发布 exe 75,925,605 B。
+- `node tools/contrast-check.js`：未达标 0 项、token 不一致 0 项。
+- 跨端联调：`LISTENING=True PING_OK=true SYNC_OK=true SNAPSHOT_SIZE=12 WRONG_TOKEN_STATUS=401 WRONG_TOKEN_REJECTED=true STATE_HAS_ACTIVITY=True PEER_HAS_ACTIVITY=True PEER_KEEPS_TOKEN=True CLIENT_EXIT=0`。
+- CI 调整为 3 job（android / windows / visual）；详细记录见 `docs/RELEASE-NOTES.md` §9。

@@ -4,47 +4,83 @@
 
 > 核心机制：25 分钟不可分割的时间盒（原子性）+ 三张纸 + 一个计时器 + 每日回顾（PDCA）。
 
-[![CI](https://github.com/summer123sun/pomodoro-promise/actions/workflows/ci.yml/badge.svg)](https://github.com/summer123sun/pomodoro-promise/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/summer123sun/pomodoro-promise)](https://github.com/summer123sun/pomodoro-promise/releases/tag/v1.1.0)
+[![CI](https://github.com/summer123sun/pomodoro-promise/actions/workflows/ci.yml/badge.svg)](https://github.com/summer123sun/pomodoro-promise/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/summer123sun/pomodoro-promise)](https://github.com/summer123sun/pomodoro-promise/releases)
+
+---
+
+## 架构：双端本地优先 + 对称局域网同步
+
+**两端各自内置完整 R1~R15 规则引擎与本地存储，都能完全离线独立使用**；需要互通时通过局域网做**对称字段级同步**（字段级 LWW + 删除墓碑，无权威端）。
+
+```mermaid
+flowchart LR
+    subgraph W["Windows 端 · .NET 10 / WPF / C#"]
+        W1["本地规则引擎 R1~R15"]
+        W2["本地状态 state.json + 账本 peer.json"]
+        W3["主面板 + 悬浮便签 + 托盘"]
+        W4["局域网监听 :3017（可改/可关）"]
+    end
+
+    subgraph A["Android 端 · Java + XML"]
+        A1["本地规则引擎 R1~R15"]
+        A2["SharedPreferences 本地状态 + 账本"]
+        A3["底部四页 + 后台响铃"]
+        A4["同步客户端（发起方）"]
+    end
+
+    A4 -- "POST /api/peer/sync\n{ snapshot: { path: envelope } }" --> W4
+    W4 -- "返回合并后快照" --> A4
+    W1 --- W2
+    A1 --- A2
+```
+
+- 阶段4 已移除旧 Node 服务端（`server/`）、Web 端（`public/`、`index.html`、`package.json`）、双实现 parity 与夹具生成脚本（`tools/golden/`）。
+- `fixtures/golden/` 作为双端共享的静态契约保留，由两端单测共同回放，不再依赖 Node/服务端运行。
+- 不新增运行时依赖：Android 零新增（自研纯 Java JSON + `HttpURLConnection`）；Windows 依赖白名单仍为 `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`。
 
 ---
 
 ## 快速开始
 
-```bash
-node server/index.js
+**Windows**：双击 `PomodoroPromise.exe` 即可（自包含单文件，无需安装 .NET 运行时）；默认完全离线可用。
+
+**Android**：安装 APK 即可单机离线使用（Android 11 / API 30 及以上）。
+
+两端都内置完整规则与数据，不安装或不开同步都不影响使用。
+
+### 从源码构建
+
+```powershell
+# Windows（需要 .NET 10 SDK；发布产物运行不需要 .NET）
+cd windows
+dotnet build PomodoroPromise.sln -c Release
+dotnet publish src\PomodoroPromise.App\PomodoroPromise.App.csproj -c Release
+# 产物：windows\src\PomodoroPromise.App\bin\Release\net10.0-windows\win-x64\publish\PomodoroPromise.exe
+
+# Android（需要 JDK 25 + Android SDK；本机 SDK 路径写在 android/local.properties，不入库）
+cd android
+.\gradlew.bat --offline :app:testDebugUnitTest   # JVM 单测（10 个测试类 / 52 例）
+.\gradlew.bat --offline :app:assembleDebug       # 产出 app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat --offline :app:assembleRelease     # 签名发布包（凭证在 local.properties，不入库）
 ```
 
-启动后终端会打印访问地址（默认 <http://localhost:3017/>），浏览器打开即可使用。
-
-```bash
-npm start     # 等价于 node server/index.js
-npm test      # node --test "server/__tests__/*.test.js"，运行全部单元测试
-```
-
-**零第三方运行时依赖**：`package.json` 没有 `dependencies`，后端只用 Node 标准库（`node:http` / `node:fs`），前端是原生 HTML/CSS/JS。
+> 仓库不再需要 Node 运行时；仅 `node tools/contrast-check.js`（对比度实测）用 Node 执行。
 
 ---
 
-## 配置项
-
-监听地址与端口都是环境变量，**没有硬编码**（为后续 Android 客户端远程访问预留）：
-
-| 变量 | 默认值 | 说明 |
-|---|---|---|
-| `PP_HOST` | `localhost` | 监听地址。局域网访问用 `PP_HOST=0.0.0.0` |
-| `PP_PORT` | `3017` | 监听端口 |
-| `PP_DATA_FILE` | `data/state.json` | 数据文件路径 |
-| `PP_TOKEN` | （空） | 访问令牌。非空时 `/api/*` 必须带 `Authorization: Bearer <token>`，否则 `401`；静态资源不鉴权。为空时行为完全不变 |
-
----
-
-## 局域网 + 手机访问（安卓客户端）
-
-安卓端内置完整规则引擎与本地存储，**单机离线即可完整使用**；需要与 Windows 端互通时走对称局域网同步。
+## 局域网同步配置（手机 ↔ 电脑，对等双向）
 
 ### 1. 电脑端（Windows）
 
-启动 Windows 客户端，保持「设置 → 局域网同步」开启监听（默认端口 `3017`，可改端口或设置配对令牌），设置页会显示本机同步地址。
+启动 Windows 客户端，打开「设置 → 局域网同步」：
+
+| 项 | 说明 |
+|---|---|
+| 开启监听 | 默认开启，监听默认端口 `3017`，可改端口或关闭 |
+| 配对令牌 | 可选；留空不校验，填写后手机需带同一令牌 |
+| 本机同步地址 | 设置页会显示（如 `http://192.168.1.100:3017`） |
+
+端口被占用或改了端口后点保存即可重启监听；Windows 防火墙需放行该端口（首次监听时系统可能弹出提示，选择允许）。
 
 ### 2. 安卓端填什么
 
@@ -55,9 +91,27 @@ npm test      # node --test "server/__tests__/*.test.js"，运行全部单元测
 | 电脑端地址 | 电脑在局域网里的地址，例如 `http://192.168.1.100:3017`（与电脑端设置页显示一致）。**不能用 localhost**（手机的 localhost 指的是手机自己） |
 | 配对令牌 | 与电脑端「设置 → 局域网同步」里的配对令牌一致；电脑端未设置时可留空 |
 
-点「保存同步设置」，再点「立即同步」即可双向合并。合并按对称字段级 LWW 裁决，删除通过墓碑同步到对端；两端各自保存完整数据，任一端离线都不影响本机使用。
+点「保存同步设置」，再点「立即同步」即可双向合并。状态条显示电脑端地址与上次同步时间；未配置地址时应用处于本地模式，全部功能照常离线可用。
 
-> 旧 Node 服务端（`server/` + Web 端）在阶段4移除；当前阶段仅保留用于 golden 夹具生成与历史验证。
+### 3. 对等同步协议
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/peer/ping` | 连通性/协议探测：`{ ok:true, app:"pomodoro-promise", protocol:1 }` |
+| POST | `/api/peer/sync` | 请求 `{ snapshot: { path: envelope } }`；响应 `{ ok:true, protocol:1, snapshot: { path: 合并后 envelope } }` |
+
+- **无权威端**：两端各自保存完整数据与账本；同步时双方快照按路径并集执行同一套**对称字段级 LWW**
+  （`fieldUpdatedAt` 更晚者胜；相等时按 canonical JSON 字典序决胜），交换律与幂等性由
+  `fixtures/golden/{merge-vectors,snapshot-vectors}.json` 冻结并由两端单测回放。
+- **墓碑**：删除实体不会直接消失，而是在账本写墓碑 `{ value:null, updatedAt, fieldUpdatedAt:{} }`，
+  保证删除能传播到对端；删除活动还会确定性清理 `today/committed/<id>` 与 `today/currentActivityId`。
+- **本地独立**：未连接/未监听时两端照常离线使用；配对令牌可选（Bearer 校验），401 时安卓端提示核对配对令牌。
+- **两端账本**：Windows 账本为独立 sidecar `%APPDATA%\PomodoroPromise\peer.json`；Android 账本存
+  `SharedPreferences` 的 `peer_ledger` 键。本地写入只给变化字段打时间戳，同一毫秒连续写入/时钟回拨单调递增；
+  合并写回整体替换账本且不重新打戳，并保留本机计时器状态与 `today.notes`。
+- **手机发起**：安卓 `PeerSyncClient` 调 `POST /api/peer/sync`，网络请求在本地状态锁外执行；
+  合并后统一在主线程刷新界面并提示「已与电脑端同步」。
+- **时钟提示**：LWW 以本机时钟为准，两端系统时间应保持大致准确。
 
 ---
 
@@ -68,71 +122,57 @@ npm test      # node --test "server/__tests__/*.test.js"，运行全部单元测
 | 项 | 值 |
 |---|---|
 | 包名 | `com.xy.promisepromise` |
+| 版本 | `1.2.0`（versionCode 3） |
 | Gradle / AGP | 9.8.0 / 9.3.0 |
 | compileSdk / minSdk / targetSdk | 37 / 30 / 37 |
 | 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
 | HTTP / JSON | `java.net.HttpURLConnection` / 自研纯 Java JSON 解析器（零依赖，生产与单测共用） |
-| 数据与同步 | 本地规则引擎 + `SharedPreferences` 本地状态 + 对等同步账本（字段级时间戳/墓碑），离线独立可用 |
+| 规则与数据 | 本地规则引擎（R1~R15）+ `SharedPreferences` 本地状态 + 对等同步账本（字段级时间戳/墓碑），离线独立可用 |
+| 同步 | 设置页填电脑端地址与配对令牌后点「立即同步」；对端地址为 `http://<电脑局域网IP>:3017` |
 
-### 构建
+APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）。
 
-```powershell
-cd android
-.\gradlew.bat assembleDebug      # 产出 app\build\outputs\apk\debug\app-debug.apk
-.\gradlew.bat test                # JVM 单元测试（JSON / slots / 本地引擎 + golden 夹具 / 对称合并 / 账本 / 对等同步）
-```
+---
 
-APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）；
-`android/local.properties` 记录本机 SDK 路径，同样不入库。
+## Windows 客户端
+
+源码在 `windows/`，**.NET 10 + WPF + C#**，**离线自包含**（自带完整 R1~R15 规则实现）。
+
+| 项 | 值 |
+|---|---|
+| 版本 | `1.2.0` |
+| 运行时 | .NET 10（`net10.0-windows`） |
+| 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
+| 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
+| 悬浮便签 | 可拖动、贴边折叠为胶囊、悬停预览、**背景不透明**（半透明会透出桌面图标，隐私问题） |
+| 同步 | 对等局域网同步监听（默认 3017 端口，可改可关）；两端各自独立离线使用，手机端发起同步 |
+| 状态文件 | `%APPDATA%\PomodoroPromise\state.json`（原子写 + 损坏备份），唯一扩展 `today.notes` |
+| 同步账本 | 独立 sidecar `%APPDATA%\PomodoroPromise\peer.json`（字段级时间戳 + 墓碑 + 监听配置，不写进 `state.json`） |
+
+数据目录可用环境变量 `PP_DATA_FILE` 覆盖，账本路径可用 `PP_PEER_FILE` 覆盖，便于自动化验证用隔离数据文件。
 
 ---
 
 ## 目录结构
 
 ```
-index.html                前端入口（单页，四视图切换）
-server/
-  index.js                HTTP 服务入口 + 路由分发
-  config.js               端口、监听地址、数据文件路径（配置项）
-  store.js                状态读写 + 原子写（临时文件 + rename）
-  domain/
-    rules.js              领域规则（原子性 / 预估 / 计数口径）
-    stats.js              统计计算（鼓-缓冲区-绳子等）
-    timer.js              番茄钟计时状态机（含惰性结算）
-  api/                    各业务路由
-  __tests__/              node:test 单元测试
-public/
-  styles.css              番茄红 + 米白纸感主题
-  js/                     前端脚本（传统 <script> 顺序加载，全挂 PP 命名空间）
-    util.js api.js state.js symbols.js sound.js timer.js app.js
-    views/today.js list.js review.js settings.js
-data/state.json           运行时生成，不入版本库
-docs/SPEC.md              硬规范（用户拥有）
-docs/PLAN/                执行计划
 android/                   安卓客户端工程（Java + XML 视图，零新增第三方依赖）
+  app/src/main/java/com/xy/promisepromise/
+    engine/                本地 R1~R15 规则引擎（Rules / Stats / TimerEngine）
+    local/                 本地存储、账本与业务端点（LocalStore / LocalEngine / LocalEndpoints）
+    sync/                  对称合并、实体适配、账本与对等同步客户端（SymmetricMerge / SyncEntities / PeerLedger / PeerSyncClient）
+    ui/                    今日 / 清单 / 回顾 / 设置四页与控制器
+  app/src/test/            JVM 单测（golden 夹具回放 / 对称合并 / 账本 / 对等协议 / 本地引擎）
+windows/
+  src/PomodoroPromise.Domain/   纯领域层（规则/统计/计时/原子写存储/对等账本/对称合并/局域网监听端点）
+  src/PomodoroPromise.App/      WPF 主程序 + 托盘 + 悬浮便签
+  tests/                        xunit 单测（Domain 35 + App 17）
+  tools/verify/                 真实窗口 UI 自动化与截图脚本
+  tools/IconGen/                程序化生成 app.ico
+fixtures/golden/           双端共享 golden 夹具（静态契约）
+docs/                      硬规范 SPEC / PLAN / LIFECYCLE / 使用手册 / 演示脚本 / 版本记录
+tools/contrast-check.js    WCAG 对比度实测（读取两端色板）
 ```
-
----
-
-## 架构要点
-
-### 规则在服务端
-
-原子性、预估规则、计数口径、统计计算全部在后端实现并保证，前端只做渲染与交互。
-每次写操作返回**完整新状态**，前端整体重渲染。后续原生 Android 客户端复用同一套 REST API 即可得到完全一致的行为。
-
-### 番茄钟由后端计时
-
-服务端记录 `startedAt` / `endsAt`，前端轮询 `/api/timer/state` 对齐。
-**关闭浏览器再打开、换设备访问，计时状态依然正确。**
-
-### 惰性结算
-
-若前端未调用 `/api/timer/ack`（例如直接关掉页面），服务端会在**任何读请求**时按 `endsAt` 自动判定该钟已走完并完成结算（含分桶计数与画 X），保证番茄钟永不漏计。
-
-### 原子写
-
-先写 `state.json.tmp`，再 `rename` 覆盖，避免断电或崩溃写坏文件。
 
 ---
 
@@ -196,7 +236,7 @@ android/                   安卓客户端工程（Java + XML 视图，零新增
 4. **响铃**：画 X，休息 3~5 分钟。每 4 个钟安排一次长休息。
 5. **傍晚**：「回顾」页走完四步，记录表与鼓-缓冲区-绳子仪表自动更新。
 
-快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需二次确认）。
+Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需二次确认）。
 
 ---
 
@@ -209,98 +249,9 @@ android/                   安卓客户端工程（Java + XML 视图，零新增
 
 ---
 
-## 测试
-
-```bash
-npm test
-```
-
-覆盖 R1（原子性）、R6（重估序列）、R12（预估误差符号）、R13（鼓-缓冲区-绳子）等核心规则，
-以及完整 HTTP 契约与持久化（原子写、重启后数据保留）。
----
-
-## 三端架构图
-
-```mermaid
-flowchart LR
-    subgraph Clients["客户端（各自可离线）"]
-        A["安卓端 · Java + XML<br/>UI / 本地缓存 / 待推送队列<br/>前台服务后台响铃"]
-        W["Windows 端 · .NET 10 + WPF<br/>自带 R1~R15 规则实现<br/>悬浮便签 + 托盘 + 同步客户端"]
-        P["Web 端 · 原生 HTML/CSS/JS<br/>零依赖"]
-    end
-
-    S["Node 服务端（同步中枢 · 唯一真源）<br/>domain/rules.js R1~R15<br/>sync/ 字段级 LWW<br/>26 个 REST 端点"]
-    D[("server/data/state.json<br/>原子写 + 损坏备份")]
-
-    A -- "REST /api/**" --> S
-    W -- "REST /api/** + /api/sync/*" --> S
-    P -- "REST /api/**" --> S
-    S <--> D
-    S -- "GET /api/sync/changes?since=rev（≤10s 主动拉取）" --> A
-    S -- "GET /api/sync/changes?since=rev（≤10s 主动拉取）" --> W
-```
-
-> 上文的「目录结构」小节写于只有 Web + 安卓的阶段；**Windows 端**在 `windows/`，
-> 同步中枢在 `server/sync/`，完整结构见 [docs/PLAN/PLAN-5.md](docs/PLAN/PLAN-5.md) 的文件清单。
-
----
-
-## Windows 客户端
-
-源码在 `windows/`，**.NET 10 + WPF + C#**，**离线自包含**（自带完整 R1~R15 规则实现）。
-
-| 项 | 值 |
-|---|---|
-| 运行时 | .NET 10（`net10.0-windows`） |
-| 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
-| 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
-| 悬浮便签 | 可拖动、贴边折叠为胶囊、悬停预览、**背景不透明**（半透明会透出桌面图标，隐私问题） |
-| 同步 | 对等局域网同步监听（默认 3017 端口，可关闭）；两端各自独立离线使用，手机端发起同步 |
-| 状态文件 | `%APPDATA%\PomodoroPromise\state.json`（原子写 + 损坏备份），唯一扩展 `today.notes` |
-| 同步账本 | 独立 sidecar `%APPDATA%\PomodoroPromise\peer.json`（字段级时间戳 + 墓碑，不写进 `state.json`） |
-
-### 构建
-
-```powershell
-cd windows
-dotnet build PomodoroPromise.sln -c Release
-dotnet test PomodoroPromise.sln -c Release          # 42 个 xunit
-dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
-```
-
----
-
-## 同步机制（双端本地优先 + 对称局域网同步）
-
-> 阶段2 起 Windows 端已切换为对等局域网同步：本机监听 + 字段级时间戳/墓碑 + 对称合并；
-> 阶段3 起安卓端也已切换为对等同步客户端（设置页填电脑端地址与配对令牌，点「立即同步」发起合并，
-> 本机账本存 `SharedPreferences` 的 `peer_ledger` 键）；旧 Node 服务端与 Web 端在阶段4移除。
-
-对等同步协议（最小 HTTP/1.1，`TcpListener` 实现，无新增依赖）：
-
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/peer/ping` | 连通性/协议探测：`{ ok:true, app:"pomodoro-promise", protocol:1 }` |
-| POST | `/api/peer/sync` | 请求 `{ snapshot: { path: envelope } }`，返回 `{ ok:true, protocol:1, snapshot: { path: 合并后 envelope } }` |
-
-- **无权威端**：两端各自保存完整数据与账本；同步时双方快照按路径并集执行同一套**对称字段级 LWW**
-  （`fieldUpdatedAt` 更晚者胜；相等时按 canonical JSON 字典序决胜），交换律与幂等性由
-  `fixtures/golden/{merge-vectors,snapshot-vectors}.json` 冻结并由 Windows 单测回放。
-- **墓碑**：删除实体不会直接消失，而是在账本写墓碑 `{ value:null, updatedAt, fieldUpdatedAt:{} }`，
-  保证删除能传播到对端；删除活动还会确定性清理 `today/committed/<id>` 与 `today/currentActivityId`。
-- **本地独立**：未连接/未监听时两端照常离线使用；Windows 默认监听 3017 端口，可在「设置 → 局域网同步」
-  修改端口、配对令牌（可选，Bearer 校验）或关闭监听。
-- **安卓端账本**：与 Windows 同口径的实现（`SymmetricMerge` / `SyncEntities` / `PeerLedger`）；本地写入经
-  `LocalEngine` 自动打戳与写墓碑，同步合并后整体替换账本且不重戳，并保留本机计时器状态与 `today.notes`。
-- **手机发起**：安卓 `PeerSyncClient` 调 `POST /api/peer/sync`，合并网络请求在本地状态锁外执行；
-  401 等配对错误直接提示，收发的快照信封与 Windows 端一致。
-- **时钟提示**：LWW 以本机时钟为准，两端系统时间应保持大致准确；同一毫秒连续写入由本地时间戳单调递增兜底。
-
----
-
 ## 视觉与无障碍（SPEC §15）
 
-三端共用一套色板（以 Web `public/styles.css` 为基准），深浅两套：
+**两端冻结同一套色板**（Android `values/colors.xml` + `values-night/colors.xml` 与 Windows `Theme/Colors.xaml` + `Theme/Colors.Dark.xaml`），深浅两套：
 
 | token | 浅色 | 深色 | 用途 |
 |---|---|---|---|
@@ -315,36 +266,37 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 - 深色主题：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
   Windows 浅 / 深两套 ResourceDictionary + 设置页三选一（浅色 / 深色 / 跟随系统，默认跟随系统，
   **运行时用 `DynamicResource` 切换，StaticResource 会切不动**）。
-- 对比度是**实测**的，不是目测：`node tools/contrast-check.js` 直接读色板算 WCAG 比值，
+- 对比度是**实测**的，不是目测：`node tools/contrast-check.js` 直接读两端色板算 WCAG 比值，
   正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记 ≥ 3:1（明细见 SPEC §15.7）。
 - 空状态：四个页面都有**自绘矢量图标 + 引导语 + 可用的主行动按钮**（不引图片资源、不加依赖）。
 - 动效：环形进度 `ValueAnimator` 平滑插值、列表项 stagger 进场、切页 120ms 淡入、
   便签展开/折叠 180ms `CubicEase`；**尊重系统「移除动画」开关**。
-- 无障碍：图标 / 自绘控件补 `contentDescription`，自绘控件朗读语义
-  （「剩余 12 分 30 秒」「已完成 3 个番茄钟，还剩 2 格」）；Windows 端 AutomationProperties +
+- 无障碍：图标 / 自绘控件补 `contentDescription`，自绘控件朗读语义；Windows 端 AutomationProperties +
   键盘可达 + 焦点可见。
 
 ---
 
-## 构建与验证命令（全量）
+## 测试与 CI
 
 | 目标 | 命令 | 现状 |
 |---|---|---|
-| 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 74 个 |
-| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 10 个测试类（52 例，含 68 个 golden 业务用例回放、25 条对称信封合并向量、4 条快照合并向量、账本与对等协议回环） |
-| 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
-| 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
+| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 10 个测试类（52 例，含 golden 68 个业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环） |
+| Android debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
+| Android 签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
-| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 52 个（Domain 35 + App 17） |
-| 双实现 parity | `powershell -ExecutionPolicy Bypass -File windows/tools/parity/parity.ps1` | 64 个用例 |
-| WCAG 对比度实测 | `node tools/contrast-check.js` | 18 行对照表 + 三端 token 对齐检查 |
-| 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 52 例（Domain 35 + App 17） |
+| Windows 发布 | `dotnet publish windows/src/PomodoroPromise.App/PomodoroPromise.App.csproj -c Release` | 自包含单文件 exe（不要开 `PublishTrimmed`） |
+| WCAG 对比度实测 | `node tools/contrast-check.js` | 两端 token 对齐检查 + 对比度对照表（不达标即失败） |
 
-CI：`.github/workflows/ci.yml`（server / parity / android / windows / visual 五个 job）。**2026-12-11 已在 GitHub Actions 真实 runner 上实跑全绿**（[run 48772786008](https://github.com/summer123sun/pomodoro-promise/actions/runs/48772786008)）。
+CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
-> **最新全绿 run**：当前 HEAD `8b479f8` 对应 [run 48773832962](https://github.com/summer123sun/pomodoro-promise/actions/runs/48773832962)（**5 个 job 全部 success**；产物 `pomodoro-promise-debug-apk` 4,639,342 B、`pomodoro-promise-windows-release` 70,321,521 B）。上文的 run 48772786008 保留为历史证据。
+| job | 内容 |
+|---|---|
+| `android` | JDK 25 + Android SDK 组件 → JVM 单测（52 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
+| `windows` | .NET 10 → Release 构建 → xunit 单测（52 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
+| `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 
-CI 产物可在 Actions 页直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
+共享 golden 夹具（`fixtures/golden/`）由两端单测共同回放，替代旧「服务端 JS ↔ Windows C# parity」。
 
 ---
 
@@ -358,24 +310,24 @@ CI 产物可在 Actions 页直接下载：`pomodoro-promise-debug-apk`（debug A
 |---|---|---|---|
 | ![](docs/images/windows-light.png) | ![](docs/images/windows-dark.png) | ![](docs/images/windows-capsule.png) | ![](docs/images/windows-preview-card.png) |
 
-## 可安装包
+---
 
-GitHub Release [`v1.1.0`](https://github.com/summer123sun/pomodoro-promise/releases/tag/v1.1.0) 提供两个附件，组员可直接下载安装：
+## 构建产物与发布
 
-| 附件 | 平台 | 说明 |
-|---|---|---|
-| `PomodoroPromise-1.1.0-release.apk` | Android（minSdk 30 / targetSdk 37） | 已签名（v1+v2+v3），证书不变，可覆盖安装 |
-| `PomodoroPromise-1.1.0.exe` | Windows x64 | 自包含单文件，双击即用，无需安装 .NET 运行时 |
+- CI Actions 页可直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
+- GitHub Release `v1.1.0` 为旧三端架构的历史发布包；`v1.2.0` 双端架构版本以 CI 产物 / 本地签名构建为准（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §9）。
+- Android 签名沿用既有 keystore（证书不变，可覆盖安装 v1.1.0）；release 构建凭证只存本机 `android/local.properties`，不入库。
 
 ---
+
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
-| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 |
-| [docs/PLAN/PLAN-5.md](docs/PLAN/PLAN-5.md) | 本批执行计划（WS-0 / 4A / 4B / 4C / 5）与验收清单 |
-| [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：三端安装、局域网同步配置、日常流程、常见问题与已知限制 |
-| [docs/DEMO.md](docs/DEMO.md) | 5 分钟答辩演示脚本（操作路径 + 预期现象 + 规则编号） |
-| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录 |
-| [android/tools/verify/reports/ui-test-report.md](android/tools/verify/reports/ui-test-report.md) | 安卓 UI 自动化测试报告（PASS/FAIL 逐条） |
-
+| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 + §18 双端本地优先与对称局域网同步 |
+| [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：两端安装、局域网同步配置、日常流程、常见问题与已知限制 |
+| [docs/DEMO.md](docs/DEMO.md) | 5 分钟演示脚本（双端对等同步 + 离线独立 + 回顾与规则） |
+| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录（§1~§8 历史，§9 v1.2.0） |
+| [docs/LIFECYCLE/06-stage-gate-verdict-and-remediation-ledger.md](docs/LIFECYCLE/06-stage-gate-verdict-and-remediation-ledger.md) | 生命周期台账与架构迁移记录（§7） |
+| [fixtures/golden/README.md](fixtures/golden/README.md) | 双端共享 golden 夹具与对称合并契约 |
+| [windows/README.md](windows/README.md) | Windows 端构建、目录、对等监听与验证 |

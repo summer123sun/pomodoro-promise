@@ -7,7 +7,7 @@ namespace PomodoroPromise.Domain;
 /// 状态数据模型。
 ///
 /// 重要：属性声明顺序 = 服务端对象字面量的键顺序。
-/// parity 比对会逐键序校验，因此**不可随意调整声明顺序**。
+/// 序列化键序有既有契约（golden 回放与前版本数据兼容），因此**不可随意调整声明顺序**。
 /// </summary>
 public sealed class AppState
 {
@@ -54,7 +54,7 @@ public sealed class TodayState
 
     /// <summary>
     /// 桌面端相对服务器 state.json 的**唯一**扩展（SPEC §13.3）：回顾页每日笔记（Markdown）。
-    /// 服务端不会写这个键；parity 比对前会从 C# 输出中剥离。
+    /// 桌面端唯一扩展字段（不参与对等同步，同步合并时保留本机值）。
     /// </summary>
     [JsonPropertyName("notes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -77,7 +77,7 @@ public sealed class CommittedEntry
     /// <summary>
     /// drawX 在没有空 slot 时追加的标记。
     /// 服务端是**动态追加**的键（只有触发过才存在），因此这里用可空 + 缺省省略，
-    /// 保证 C# 序列化出的键集合与 JS 完全一致（否则 parity 逐字节比对会失配）。
+    /// 保证 C# 序列化出的键集合与既有契约一致（golden 回放逐键序比对依赖这一点）。
     /// </summary>
     [JsonPropertyName("pendingFill")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

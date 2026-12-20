@@ -5,7 +5,7 @@ namespace PomodoroPromise.Domain;
 
 /// <summary>
 /// 状态读写 + 原子写 + 损坏备份。
-/// 与 server/store.js **逐函数一一对应**：load / save / clearCache / ensureDir，
+/// 本机状态文件读写：load / save / clearCache / ensureDir，
 /// 损坏时重命名为 .corrupt-&lt;epochMs&gt; 并以初始状态启动。
 /// </summary>
 public sealed class StateStore
@@ -26,7 +26,7 @@ public sealed class StateStore
 
     /// <summary>
     /// 默认数据文件：%APPDATA%\PomodoroPromise\state.json（磁盘路径用 ASCII）。
-    /// 可用环境变量 PP_DATA_FILE 覆盖（与服务端 server/config.js 的约定同名），
+    /// 可用环境变量 PP_DATA_FILE 覆盖，
     /// 便于自动化验证跑在隔离的数据文件上，不污染用户真实数据。
     /// </summary>
     public static string DefaultDataFile()

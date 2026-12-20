@@ -8,7 +8,7 @@ namespace PomodoroPromise.App.Views;
 
 /// <summary>
 /// 回顾视图：记录表四列 + 统计 + 鼓-缓冲区-绳子 + 每日回顾四阶段 + 今日笔记（Markdown，AvalonEdit）。
-/// 交互语义 1:1 对齐 public/js/views/review.js。
+/// 回顾页交互语义（历史 Web 参考实现已随阶段4移除，当前为唯一实现）。
 /// </summary>
 public partial class ReviewView : UserControl
 {

@@ -5,7 +5,7 @@ namespace PomodoroPromise.Domain;
 /// <summary>
 /// JS 数值语义对齐。
 /// 关键点：JavaScript 的 Math.round(x) 等价于 floor(x + 0.5)（向 +∞ 取整），
-/// 与 C# Math.Round 的默认「银行家舍入」不同，必须显式实现，否则 parity 会不一致。
+/// 与 C# Math.Round 的默认「银行家舍入」不同，必须显式实现以保持与既有规则一致。
 /// </summary>
 public static class JsMath
 {

@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.TimeZone;
 
-/** 领域规则层（SPEC §7 R1~R15），按 server/domain/rules.js 逐条移植。 */
+/** 领域规则层（SPEC §7 R1~R15，双端共享 fixtures/golden 契约）。 */
 public final class Rules {
 
     public static final String KIND_BOX = "box";

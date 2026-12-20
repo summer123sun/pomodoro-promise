@@ -26,7 +26,7 @@ public sealed class StatsResult
 
 /// <summary>
 /// 统计计算（SPEC §7 R13）。
-/// 与 server/domain/stats.js **逐函数一一对应**。
+/// 统计计算；行为由双端共享的 fixtures/golden 用例冻结（早期 JS 参考实现已在阶段4移除）。
 /// </summary>
 public sealed class Stats
 {

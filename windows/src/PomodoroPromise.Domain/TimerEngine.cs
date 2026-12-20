@@ -28,7 +28,7 @@ public sealed class TimerView
 
 /// <summary>
 /// 番茄钟计时状态机。
-/// 与 server/domain/timer.js **逐函数一一对应**。
+/// 计时状态机；行为由双端共享的 fixtures/golden 用例冻结（早期 JS 参考实现已在阶段4移除）。
 /// 桌面端由本机计时（离线自包含，无服务端），但字段口径与惰性结算语义完全一致。
 /// </summary>
 public sealed class TimerEngine

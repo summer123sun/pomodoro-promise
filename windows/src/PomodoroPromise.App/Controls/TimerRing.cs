@@ -5,7 +5,7 @@ using System.Windows.Media;
 namespace PomodoroPromise.App.Controls;
 
 /// <summary>
-/// 环形计时进度（复刻 public/js/timer.js 的 SVG 环）。
+/// 环形计时进度控件。
 /// 倒数语义：剩余比例越大，圆环越满。
 /// </summary>
 public sealed class TimerRing : FrameworkElement

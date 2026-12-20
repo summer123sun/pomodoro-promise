@@ -242,3 +242,41 @@ CI 产物（Actions 页可下载）：
 | `pomodoro-promise-windows-release` | 70,321,497 B |
 
 > 仍存**非阻塞告警**：`actions/checkout@v4` / `setup-node@v4` / `setup-dotnet@v4` / `cache@v4` 目标 Node 20 已被 GitHub 弃用（强制以 Node 24 运行）。本轮**不动**这些 action 主版本——它们仍可用且四个 job 已验证通过，不为消除告警而引入未验证的变量。
+
+## 9. v1.2.0（2026-12-21）：双端本地优先 + 对称局域网同步
+
+> 对应架构迁移阶段0~4（提交 `9ceb9d5` / `b226f21` / `89805d3` / `eaa4a04` / 本次阶段4收口提交）；`docs/SPEC.md` 追加 §18（仅新增 79 行，§0~§17 一字未改）。
+
+### 9.1 架构与移除范围
+
+- 仅保留 Windows（.NET 10 / WPF / C#）与 Android（Java + XML）两端；两端各自内置完整 R1~R15 规则引擎与本地存储，**完全离线独立可用**。
+- 删除：`server/`、`public/`、`index.html`、`package.json`、`windows/src/PomodoroPromise.Parity/`、`windows/tools/parity/`、`tools/golden/`，以及过时的旧同步/UI 验证脚本（`windows/tools/verify/{sync-verify,conflict-verify,conflict-notice2,conflict-notice3}.ps1` 与 `android/tools/verify/` 下的旧同步/后台响铃/UI 脚本）；`windows/PomodoroPromise.sln` 移除 Parity 项目。
+- 保留：`fixtures/golden/` 静态夹具（双端共同回放）、`tools/contrast-check.js`（两端色板）、`net/ApiClient`（供 `PeerSyncClient` 复用）、Android INTERNET 权限与 `network_security_config`（局域网 HTTP 必需）。
+- 清理：`SyncMerger.cs` 移除角色式合并/差分/旧信封元数据方法，仅保留对等同步需要的实体抽取、合并结果写回与深度比较（DeepEqual 回退改用 `SymmetricMerge.CanonicalValue`）；源码中指向旧服务端/Web 的注释同步更新。
+- 依赖白名单不变：Android 零新增；Windows 仍为 AvalonEdit + Hardcodet.NotifyIcon.Wpf。
+
+### 9.2 两端能力
+
+- **Windows**：对等账本 `PeerLedger`（字段级时间戳、墓碑、`peer.json` sidecar、基线 seed / 单调递增 / 合并不重戳）、`PeerHttpServer` 局域网监听（`GET /api/peer/ping`、`POST /api/peer/sync`，默认端口 3017 可改/可关，配对令牌可选）、`SymmetricMerge` 对称合并、设置页「局域网同步」与状态栏状态。
+- **Android**：本地规则引擎 `engine/*`、本地存储与端点 `local/*`（`SharedPreferences` `pomodoro_promise_local`）、对等账本（`peer_ledger` 键）、对称合并与实体适配 `sync/{SymmetricMerge,SyncEntities,PeerLedger,PeerSyncClient}`、设置页填电脑端地址与配对令牌后「立即同步」；网络请求在本地状态锁外执行，合并保留本机计时与 `today.notes`，401 统一提示核对配对令牌。
+- 版本：Android `versionName 1.2.0` / `versionCode 3`；Windows `Version 1.2.0`。
+
+### 9.3 验证记录（2026-12-21 本地实跑）
+
+| 项 | 结果 |
+|---|---|
+| Android JVM 单测（`cd android && ./gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks`） | BUILD SUCCESSFUL；10 个测试类 52 例，skipped=0 / failures=0 / errors=0（含 GoldenCoreTest 68 个业务用例回放、SymmetricMergeTest 25 条信封向量 + 4 条快照向量、PeerLedgerTest 7、PeerSyncTest 3 等） |
+| Android debug APK（`assembleDebug`） | 成功：`app/build/outputs/apk/debug/app-debug.apk` 12,163,271 B |
+| Android 签名 release APK（`assembleRelease`） | 成功：`app/build/outputs/apk/release/app-release.apk` 10,154,147 B（沿用既有 keystore，不换密钥对） |
+| Windows 构建与单测（`dotnet test windows/PomodoroPromise.sln -c Release`） | 52/52 通过（Domain 35 + App 17） |
+| Windows 自包含发布（`dotnet publish ... -c Release`，未开 PublishTrimmed） | 成功：`windows/src/PomodoroPromise.App/bin/Release/net10.0-windows/win-x64/publish/PomodoroPromise.exe` 75,925,605 B |
+| 对比度实测（`node tools/contrast-check.js`） | 对比度未达标 0 项；token 不一致 0 项 |
+| 跨端联调（Windows 真实 exe 监听 + Android 客户端 Java 源码在桌面 JVM 编译运行） | `LISTENING=True PING_OK=true SYNC_OK=true SNAPSHOT_SIZE=12 WRONG_TOKEN_STATUS=401 WRONG_TOKEN_REJECTED=true STATE_HAS_ACTIVITY=True PEER_HAS_ACTIVITY=True PEER_KEEPS_TOKEN=True CLIENT_EXIT=0` |
+| SPEC 追加校验 | `git diff --numstat docs/SPEC.md` = `79 0`（仅新增 §18，无删除/改写） |
+| CI | `.github/workflows/ci.yml` 调整为 3 个 job（android / windows / visual），旧 server / parity job 删除 |
+
+### 9.4 文档
+
+- 更新：`README.md`、`windows/README.md`、`docs/USER-MANUAL.md`、`docs/DEMO.md`、`fixtures/golden/README.md` 全面切换为双端本地优先 + 对称局域网同步。
+- 追加：`docs/SPEC.md` §18、`docs/LIFECYCLE/06-stage-gate-verdict-and-remediation-ledger.md` §7、本节 §9。
+- 保留：本文件 §1~§8（含历史构建与产物记录）与 `docs/LIFECYCLE/01~05` 历史快照不回改；`docs/PLAN/PLAN-1~5.md` 仅作历史计划留档。

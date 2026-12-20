@@ -212,7 +212,7 @@ public class GoldenTests
         }
     }
 
-    // ---------------- 与 windows/src/PomodoroPromise.Parity/Program.cs 一致的 dispatch ----------------
+    // ---------------- golden 夹具回放 dispatch（与阶段0 冻结的用例步骤口径一致） ----------------
 
     private static object? Arg(JsonElement args, string name)
     {

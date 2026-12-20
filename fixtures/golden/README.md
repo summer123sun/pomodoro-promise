@@ -1,26 +1,27 @@
-# 共享 golden 夹具（阶段0）
+# 共享 golden 夹具（阶段0 冻结，阶段4 起作为静态契约）
 
 本目录是「双端本地优先 + 对等局域网同步」架构下，Windows（C#/.NET）与 Android（Java）两端
-共同遵守的一致性契约。原 `windows/tools/parity` 用于比对「服务端 JS ↔ Windows C#」；
-服务端删除后，两端各自内置规则引擎，统一回放本目录的静态夹具，防止两端规则漂移。
+共同遵守的一致性契约。旧服务端（`server/`）与 parity 工具（`windows/tools/parity/`）已在阶段4移除；
+两端各自内置规则引擎，统一回放本目录的静态夹具，防止两端规则漂移。
 
 ## 文件
 
 - `core-cases.json`：业务规则/统计/计时/本地接口用例（输入）。
-  - 结构：`{ _comment, clock, states, cases }`，与 parity 用例同形；`steps` 按顺序执行，
+  - 结构：`{ _comment, clock, states, cases }`；`steps` 按顺序执行，
     最后一个 `op` 的返回值为 `value`，执行后的完整状态为 `state`。
-  - 来源：从 `windows/tools/parity/cases.json` 冻结全部不含 `sync.*` 步骤的用例，并补充了
-    未覆盖的非 sync op（共 68 例）。`stats.totalPomodoros` 在 JS parity 派发中无对应导出
-    （历史死分支），故不在夹具覆盖范围；`sync.*` 属于旧的角色式同步，由 `merge-vectors.json` 取代。
+  - 来源：阶段0 从旧 parity 用例冻结全部不含 `sync.*` 步骤的用例，并补充未覆盖的非 sync op（共 68 例）。
+    `stats.totalPomodoros` 在旧 JS parity 派发中无对应导出（历史死分支），故不在夹具覆盖范围；
+    `sync.*` 属于旧的角色式同步，由 `merge-vectors.json` 取代。
   - `clock` 固定为 `2026-12-03T02:00:00.000Z`（UTC+8 本地 10:00，自然日仍为 2026-12-03）。
 - `core-expected.json`：`core-cases.json` 逐例的期望输出数组（顺序一致），每项
   `{ id, ok, value?, error?, state }`，已做确定性归一化（见下）。
 - `merge-vectors.json`：对称字段级 LWW 合并向量，每项 `{ id, a, b, expected }`；
-  `a`/`b` 为信封或 `null`，`expected` 为对称合并结果信封。生成时已断言交换律与幂等性。
+  `a`/`b` 为信封或 `null`，`expected` 为对称合并结果信封。冻结时已断言交换律与幂等性。
 - `snapshot-vectors.json`：快照级对称合并向量，每项 `{ id, local, remote, expected }`；
-  `local`/`remote`/`expected` 为 `{ path: envelope }` 映射。生成时同样断言交换律与幂等性。
+  `local`/`remote`/`expected` 为 `{ path: envelope }` 映射。冻结时同样断言交换律与幂等性。
+- 各 JSON 文件内的 `_comment` 为阶段0 生成时写入的历史说明（含旧生成脚本名），属冻结内容，不回改。
 
-## 归一化规则（比较前对 C# / Java 实际输出执行，与旧 parity.js 一致）
+## 归一化规则（比较前对 C# / Java 实际输出执行）
 
 1. 对象键按字典序（UTF-16 码元序）排序后递归遍历。
 2. 剥离路径 `state.today.notes` 与 `state.sync`（含 `state.sync.*`）。
@@ -71,15 +72,15 @@
      其中 `newFieldTs = max(cur.fieldUpdatedAt.currentActivityId, activity.updatedAt)`（均为空则省略该字段）。
 2. 清理只依赖双方输入，交换律与幂等性同样必须成立。
 
-## 生成与维护
+## 生成与维护（阶段4 起：静态冻结）
 
-- 生成命令（仓库根）：`node tools/golden/generate.js`
-  - 读取 `core-cases.json`，通过 `windows/tools/parity/parity.js run` 调用现有 JS 服务端（固定时钟）
-    产出原始结果，再做上述归一化写入 `core-expected.json`。
-  - 参考实现 `tools/golden/symmetric-merge.js` 生成 `merge-vectors.json` 与 `snapshot-vectors.json`，
-    并断言每个向量的交换律、幂等性。
-  - 连续两次执行产物逐字节一致；`core-cases.json` 为手工维护的输入，不由脚本生成。
-- 阶段4删除 `server/` 后，`tools/golden/` 与 `windows/tools/parity/` 一并移除，仅保留本目录静态夹具；
-  C# xUnit（`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs`）与 Java JUnit（阶段1起）
-  直接回放 `core-cases.json` + `core-expected.json`；C#/Java 的对称合并单测回放 `merge-vectors.json`
-  与 `snapshot-vectors.json`（Java 侧为阶段3的 `SymmetricMergeTest`）。
+- 生成链已随阶段4 移除：`tools/golden/generate.js`、`tools/golden/symmetric-merge.js`、
+  `windows/tools/parity/` 与旧 `server/` 均不在仓库中。本目录四类夹具**只读冻结**，不再由脚本重新生成；
+  如需查阅旧生成链，可从阶段0~3 的 git 历史（提交 `9ceb9d5`、`b226f21`、`89805d3`、`eaa4a04`）取回。
+- 回放方：
+  - Windows：`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs` 回放 `core-cases.json` + `core-expected.json`；
+    `SymmetricMergeTests.cs` 回放 `merge-vectors.json` 与 `snapshot-vectors.json`。
+  - Android：`android/app/src/test/java/com/xy/promisepromise/engine/GoldenCoreTest.java` 回放 68 个业务用例；
+    `sync/SymmetricMergeTest.java` 回放 25 条合并向量 + 4 条快照向量，并单独验证 canonical 决胜与数值 deepEqual。
+- 两个平台单测通过 `android/app/build.gradle` 的测试资源目录直接引用 `fixtures/golden`（Android）与仓库相对路径（Windows），
+  **不得修改夹具内容以迁就实现**；夹具变更只允许追加新用例文件，不动既有向量。

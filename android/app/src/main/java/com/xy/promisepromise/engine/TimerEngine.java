@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 计时器领域层（按 server/domain/timer.js 移植）。 */
+/** 计时器领域层（双端共享 fixtures/golden 契约）。 */
 public final class TimerEngine {
 
     public static final List<String> KINDS = Arrays.asList("focus", "shortBreak", "longBreak", "transaction");

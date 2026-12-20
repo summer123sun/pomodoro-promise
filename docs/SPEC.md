@@ -1081,3 +1081,82 @@ D:\summer\Pomodoro Promise\
 | 不变量 | `AppController` 写入语义、领域规则、状态 JSON 结构、既有 `AutomationId` **全部不变** |
 
 > 桌面端形态升级，2026-12-11 由 Mavis 授权追加（PaperTodo v3.31 行为参考，clean-room 实现）
+
+## 18. 双端本地优先与对称局域网同步（2026-12-21 追加）
+
+> 本节按「双端本地优先 + 对称局域网同步」架构迁移方案（阶段0~4）授权追加。
+> §0~§17 原文保留不动；凡与本节冲突的旧条款（Node 服务端为唯一真源/唯一裁决、Web 端、角色式 LWW 同步与冲突提示、双实现 parity）自本节起由本节取代（对照见 §18.7）。
+
+### 18.1 架构范围
+
+- 仅保留两端客户端，各自内置完整 R1~R15 规则引擎与本地存储，**完全离线独立可用**：
+  - Windows 端：.NET 10 / WPF / C#（`windows/`），主面板 + 悬浮便签 + 托盘常驻 + 对等同步监听。
+  - Android 端：Java + XML（`android/`），本地引擎 + `SharedPreferences` 本地状态 + 对等同步发起端。
+- 阶段4 移除：旧 Node 服务端（`server/`）、Web 端（`public/`、`index.html`）、`package.json`、双实现 parity（`windows/src/PomodoroPromise.Parity/`、`windows/tools/parity/`）与夹具生成脚本（`tools/golden/`）。
+- `fixtures/golden/` 作为双端共享的静态契约保留，不再依赖 Node/服务端生成或运行。
+- 不新增运行时依赖：Android 保持零新增（自研纯 Java JSON 解析/写出与 `HttpURLConnection`）；Windows 依赖白名单仍为 AvalonEdit + Hardcodet.NotifyIcon.Wpf（§13.2 不变）。
+- 版本口径：Android `versionName 1.2.0` / `versionCode 3`；Windows `Version 1.2.0`；CI 调整为 3 个 job（android / windows / visual）。
+
+### 18.2 对等同步协议
+
+Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域网同步」改端口、设配对令牌或关闭监听），Android 端作为发起方。最小 HTTP/1.1 协议（`TcpListener` 实现，无新增依赖）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/peer/ping` | 连通性/协议探测，响应 `{ ok:true, app:"pomodoro-promise", protocol:1 }` |
+| POST | `/api/peer/sync` | 请求 `{ snapshot: { path: envelope } }`；响应 `{ ok:true, protocol:1, snapshot: { path: 合并后 envelope } }` |
+
+- 配对令牌可留空（不校验）；填写后请求需带 `Authorization: Bearer <令牌>`，缺失或不匹配返回 `401`（Android 端统一提示核对配对令牌）。
+- 错误响应为 JSON，状态码使用 `400 / 401 / 404 / 405 / 413 / 500`。
+- 同步是可选能力：对端不在线或监听关闭时，两端各自离线照常使用。
+
+### 18.3 对称字段级 LWW 与删除（无权威端）
+
+- 实体信封：`{ value: object|null, updatedAt: string|null, fieldUpdatedAt: { [field]: string } }`；`null` 信封表示实体不存在，`value` 为 `null` 表示删除墓碑。
+- 快照按路径并集逐路径合并：逐字段比较 `fieldUpdatedAt`（缺失视为最小），更晚者胜；相等（含都缺失）时比较 `canonical(value)` 的 UTF-16 字典序，较大者胜；结果不含 `conflicts` 字段。
+- 合并满足交换律与幂等性（同一对输入不分先后结果完全一致，与已有结果再合并保持不变），由 `fixtures/golden/merge-vectors.json` 与 `snapshot-vectors.json` 冻结。
+- 删除传播：实体从本机消失时账本写墓碑 `{ value:null, updatedAt, fieldUpdatedAt:{} }`；活动墓碑合并后确定性清理 `today/committed/<id>`（改为墓碑）与 `today/currentActivityId`（置 `{ currentActivityId:null }`）。
+- 两端各自保存完整数据与账本，不再存在服务端唯一裁决与「覆盖/拒绝」冲突提示。
+
+### 18.4 两端账本与时间戳语义
+
+| 项 | 约定 |
+|---|---|
+| 账本载体 | Windows：与 `state.json` 同目录的 `peer.json`（sidecar，经 `PP_PEER_FILE` 可覆盖）；Android：`SharedPreferences` 的 `peer_ledger` 键 |
+| 账本内容 | `{ version, lastSyncAt, meta: { path: envelope } }`；Windows 的 `peer.json` 另含监听端口/令牌/开关 |
+| 基线 | 首次启动或旧状态无账本时以 `updatedAt:null` 基线 seed，不伪造本地写入 |
+| 本地写入 | 仅对实际变化的实体/字段打当前时间戳；本机消失的实体写墓碑 |
+| 单调性 | 同一毫秒连续写入或时钟回拨由 `NextStamp` 逐次 +1ms 严格递增 |
+| 合并写回 | 合并结果整体替换账本，不重打时间戳；随后按本地序列化形状对齐（补默认字段沿用实体既有时间戳），后续读/轮询不重戳 |
+| 活动级联 | 本地改活动标题时级联今日待办标题；删除活动时级联清理 `today.committed` 与 `currentActivityId`（两端一致） |
+| 保留本机值 | 同步合并保留本机计时器状态与服务端无关的 `today.notes`（Android 侧同样保留本机 timer 与 today.notes） |
+
+### 18.5 界面与离线独立
+
+- Windows：「设置 → 局域网同步」提供监听开关、端口、配对令牌、本机同步地址，修改后重启监听；同步状态在设置页与状态栏显示。
+- Android：「设置」页填写电脑端地址（如 `http://192.168.1.100:3017`）与配对令牌 →「保存同步设置」→「立即同步」；状态显示局域网同步地址与上次同步时间，未配置电脑端地址时为本地模式。
+- Android 同步的网络请求在本地状态锁外执行，结果回到主线程后统一刷新界面并提示；电脑端不在线或令牌错误给出明确提示，不阻塞本地使用。
+- 两端均不再轮询/拉取旧服务端接口，不再有旧「冲突提示」；Android 后台响铃仍由前台服务本地计时驱动。
+
+### 18.6 验证口径
+
+| 项 | 口径 |
+|---|---|
+| 共享 golden 夹具 | `fixtures/golden/core-cases.json` + `core-expected.json`（68 个业务用例）、`merge-vectors.json`（25 条信封合并向量）、`snapshot-vectors.json`（4 条快照合并向量，含交换律/幂等断言） |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release`：52 例（Domain 35 + App 17），含 golden 回放、对称合并、账本与对等同步回环 |
+| Android 单测 | `cd android && ./gradlew.bat --offline :app:testDebugUnitTest`：10 个测试类 52 例（含 golden 68 用例回放、合并向量回放、账本、对等协议自建服务端回环） |
+| 对比度实测 | `node tools/contrast-check.js`：读取两端色板文件，输出 0 未达标 / 0 token 不一致 |
+| CI | `.github/workflows/ci.yml` 三个 job：android（单测 + debug APK）、windows（构建 + 单测 + 发布 exe）、visual（对比度实测） |
+| 跨端联调 | Windows 真实监听 + Android 客户端 Java 源码在桌面 JVM 交叉验证：ping、同步合并、错误令牌 `401`、对端活动写入与令牌保留 |
+
+### 18.7 取代与保留对照
+
+| 旧条款/资产 | 处置 | 现行依据 |
+|---|---|---|
+| §1.5 / §12 服务端为唯一真源与裁决 | 取代 | §18.1 / §18.3：两端对等，各自完整规则与数据 |
+| §14 角色式 LWW（服务端↔客户端）、`rev`/变更日志/冲突提示 | 取代 | §18.2~§18.4：对称字段级 LWW + 墓碑 + 两端账本 |
+| Web 端与「三端对齐」表述 | 废止 Web 端，保留两端 | §18.1：Windows + Android |
+| 双实现 parity（JS↔C#，64 用例） | 由共享 golden 回放取代 | §18.6：`fixtures/golden/` 由两端单测共同回放 |
+| §13.2 依赖白名单 | 维持不变 | 阶段0~4 零新增 |
+| §15.7 视觉 token 取值与实测口径 | 维持不变（基准载体由 Web `public/styles.css` 改为两端冻结色板：Android `values/values-night/colors.xml` 与 Windows `Theme/Colors*.xaml`） | `tools/contrast-check.js` |
+| §0~§17 原文与历史快照文档（`docs/LIFECYCLE/01~05`、`docs/PLAN/`、`docs/RELEASE-NOTES.md` §1~§8） | 保留不回改 | 本节仅追加 |

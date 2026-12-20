@@ -4,7 +4,7 @@ using PomodoroPromise.Domain;
 namespace PomodoroPromise.Domain.Tests;
 
 /// <summary>
-/// 测试夹具：与 server/__tests__/rules.test.js 的 freshState / addActivity /
+/// 测试夹具：构造 freshState / addActivity /
 /// commitOne / forceElapsed 一一对应。
 /// 使用**固定时钟**，保证测试可重复。
 /// </summary>

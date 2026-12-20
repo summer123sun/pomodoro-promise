@@ -89,7 +89,7 @@ PP.views.review = (function () {
       box.appendChild(U.h('p', { class: 'muted', text: '统计加载中…' }));
       return box;
     }
-    box.appendChild(stat('日均番茄数', lastStats.avgDailyPomodoros.toFixed(1), '近 7 日的标准长度番茄钟日均'));
+    box.appendChild(stat('日均番茄数', lastStats.avgDailyPomodoros.toFixed(1), '最近 6 个已完成自然日的标准长度番茄钟日均（不含当日）'));
     box.appendChild(stat('平均每活动番茄数', lastStats.avgPomodorosPerActivity.toFixed(1), '累计完成番茄钟数 ÷ 已完成活动数'));
     box.appendChild(stat('平均滞留天数', lastStats.avgLeadTimeDays.toFixed(1), '从写下到完成的天数'));
     return box;
@@ -111,7 +111,7 @@ PP.views.review = (function () {
     }
     var rope = lastStats.drumBufferRope;
     var grid = U.h('div', { class: 'stat-grid' }, [
-      stat('鼓（近 7 日日均）', rope.drum.toFixed(1), '每天完成的番茄钟数'),
+      stat('鼓（近 6 个已完成自然日日均）', rope.drum.toFixed(1), '每天完成的番茄钟数'),
       stat('缓冲区（清单预估）', String(rope.buffer), '未完成活动的预估总和'),
       stat('目标缓冲区', String(Math.round(rope.target)), '鼓 × ' + rope.bufferDays + ' 天')
     ]);

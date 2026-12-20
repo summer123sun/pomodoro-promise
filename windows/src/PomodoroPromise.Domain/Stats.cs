@@ -79,7 +79,7 @@ public sealed class Stats
 
     /// <summary>
     /// R13 鼓-缓冲区-绳子。
-    /// 鼓 = 近 7 日标准长度番茄钟日均；缓冲区 = 活动清单中未完成活动的预估总和；
+    /// 鼓 = 最近 6 个已完成自然日（不含当日）的标准长度番茄钟日均；缓冲区 = 活动清单中未完成活动的预估总和；
     /// 目标缓冲区 = 鼓 × bufferDays；实际 &gt; 目标 = 过剩，&lt; 目标 = 萧条。
     /// </summary>
     public RopeStats DrumBufferRope(AppState state)

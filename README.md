@@ -195,7 +195,7 @@ android/                   安卓客户端工程（Java + XML 视图，零新增
 
 ### 鼓-缓冲区-绳子
 
-- **鼓** = 近 7 日的标准长度番茄钟**日均值**（历史不足 7 天用现有天数平均，无历史时退回当日值）
+- **鼓** = 最近 **6 个已完成自然日（不含当日）**的标准长度番茄钟**日均值**（历史不足 6 天用现有天数平均，无历史时退回当日值）
 - **缓冲区** = 活动清单中**未完成活动**的预估番茄数总和
 - **目标缓冲区** = 鼓 × `bufferDays`
 - 实际 > 目标 → **过剩**告警；实际 < 目标 → **萧条**告警
@@ -278,7 +278,7 @@ flowchart LR
 ```powershell
 cd windows
 dotnet build PomodoroPromise.sln -c Release
-dotnet test PomodoroPromise.sln -c Release          # 30 个 xunit
+dotnet test PomodoroPromise.sln -c Release          # 41 个 xunit
 dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
@@ -337,7 +337,7 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | 目标 | 命令 | 现状 |
 |---|---|---|
 | 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 74 个 |
-| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 4 个测试类 |
+| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 5 个测试类 |
 | 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
@@ -347,6 +347,8 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |
 
 CI：`.github/workflows/ci.yml`（server / parity / android / windows / visual 五个 job）。**2026-12-11 已在 GitHub Actions 真实 runner 上实跑全绿**（[run 48772786008](https://github.com/summer123sun/pomodoro-promise/actions/runs/48772786008)）。
+
+> **最新全绿 run**：当前 HEAD `8b479f8` 对应 [run 48773832962](https://github.com/summer123sun/pomodoro-promise/actions/runs/48773832962)（**5 个 job 全部 success**；产物 `pomodoro-promise-debug-apk` 4,639,342 B、`pomodoro-promise-windows-release` 70,321,521 B）。上文的 run 48772786008 保留为历史证据。
 
 CI 产物可在 Actions 页直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
 

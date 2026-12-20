@@ -1,8 +1,9 @@
-# 交付说明 —— 同步机制与移动端打磨阶段（Run A）
+# 交付说明 —— 同步机制与移动端打磨阶段（Run A）与 Run B 增量（发布版 v1.1.0）
 
-> 对应计划：`docs/PLAN/PLAN-4.md`（[LOCKED]）
-> 规范：`docs/SPEC.md` §14
-> 日期：2026-12-06
+> 对应计划：`docs/PLAN/PLAN-4.md`（[LOCKED]）起；Run B 增量与 Windows 端形态升级见本文 §6 / §7
+> 规范：`docs/SPEC.md` §14（同步）、§15（UI）、§16 / §17（契约追加）
+> 日期：2026-12-06（Run A 首版记录）｜2026-12-11（Run B 增量、GitHub Release `v1.1.0` 发布、CI 全绿）
+> 本文结构：§1~§5 = Run A 阶段的签名包与同步能力；§6 = Run B 增量；§7 = Windows 端形态升级与发布；§8 = GitHub Actions CI 修复与全绿
 
 ---
 
@@ -36,18 +37,24 @@
 |---|---|
 | 路径 | `android/keystore/pp-release.jks`（**不入库**，`.gitignore` 已加 `android/keystore/`） |
 | 别名 | `pp-release` |
-| 库口令 / 密钥口令 | `pompromise2026` / `pompromise2026` |
+| 库口令 / 密钥口令 | `pompromise2026` / `pompromise2026`（**课程项目固定口令，仅教学用**） |
 | 算法 | RSA 2048，SHA384withRSA，有效期 10,000 天 |
 | 主体 | `CN=Pomodoro Promise, OU=Mobile Development Course Project, O=Pomodoro Promise, L=Beijing, ST=Beijing, C=CN` |
+
+> ⚠️ **仅教学用**：上表口令是**课程项目公开的固定口令**，任何人拿到本文档都能用它给本仓库签名。**对外发布必须改用 CI Secret**（keystore 存 base64、口令存 Actions Secrets）并**更换口令**。
+> 最小改动提示：**只改口令、不换密钥对**（`keytool -storepasswd` / `-keypasswd`）时**证书不变**，已发布的 APK 仍可**覆盖安装**，**无需重签重发**；只有 `genkeypair` 换 keystore 才会换证书（此时须先卸载旧包或提升 versionCode）。
 
 凭证同时写在 `android/local.properties`（该文件已在 `.gitignore` 内）：
 
 ```properties
+# 以下 PP_* 为课程项目固定凭证，仅教学用；对外发布须更换口令并改用 CI Secret
 PP_STORE_FILE=D:/summer/Pomodoro Promise/android/keystore/pp-release.jks
 PP_STORE_PASSWORD=pompromise2026
 PP_KEY_ALIAS=pp-release
 PP_KEY_PASSWORD=pompromise2026
 ```
+
+> 上面的 `#` 注释行是本说明**追加的「仅教学用」标注**，口令字面值未做任何改动（构建依赖它）；实际 `local.properties` 可省略该注释行。
 
 ### 自行重新生成
 

@@ -357,7 +357,7 @@ public sealed class AppService
         double flow = state.Settings.PomodoroMinutes != 0 ? DailyFlow(state) : 0;
         if (flow > 0 && total > flow)
         {
-            warnings.Add("今日承诺共 " + total + " 个番茄钟，超过你近 7 日的日均产能（" + JsMath.ToJsNumberString(flow) + " 个），建议精简一些。");
+            warnings.Add("今日承诺共 " + total + " 个番茄钟，超过你近 6 个已完成自然日的日均产能（" + JsMath.ToJsNumberString(flow) + " 个），建议精简一些。");
         }
         foreach (CommittedEntry e in committed)
         {
@@ -438,7 +438,7 @@ public sealed class AppService
         return new EntryResult { Ok = true, Entry = entry };
     }
 
-    /// <summary>日流量（近 7 日日均产能，保留 1 位小数）。</summary>
+    /// <summary>日流量（最近 6 个已完成自然日（不含当日）的日均产能，保留 1 位小数）。</summary>
     public double DailyFlow(AppState state)
     {
         return JsMath.Round(_stats.AvgDailyPomodoros(state, 7) * 10) / 10;

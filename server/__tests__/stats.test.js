@@ -24,7 +24,7 @@ function daysAgo(n) {
   return rules.localDate(new Date(Date.now() - n * 86400000));
 }
 
-test('R13 鼓 = 近 7 日标准长度番茄钟日均值（历史不足则用现有天数平均）', function () {
+test('R13 鼓 = 最近 6 个已完成自然日（不含当日）的标准长度番茄钟日均值（历史不足则用现有天数平均）', function () {
   const state = stateWith([
     { date: daysAgo(1), pomodoros: 6, estimateError: 0, reestimates: 0, reviewed: true },
     { date: daysAgo(2), pomodoros: 4, estimateError: 0, reestimates: 0, reviewed: true },

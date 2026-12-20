@@ -12,7 +12,7 @@ function commit(state, body) {
   const total = committed.reduce(function (sum, e) { return sum + rules.reservedSlots(e); }, 0);
   const flow = Number(state.settings.pomodoroMinutes) ? dailyFlow(state) : 0;
   if (flow > 0 && total > flow) {
-    warnings.push('今日承诺共 ' + total + ' 个番茄钟，超过你近 7 日的日均产能（' + flow + ' 个），建议精简一些。');
+    warnings.push('今日承诺共 ' + total + ' 个番茄钟，超过你近 6 个已完成自然日的日均产能（' + flow + ' 个），建议精简一些。');
   }
   for (const e of committed) {
     if (rules.reservedSlots(e) > 7) warnings.push('「' + e.title + '」预估超过 7 个番茄钟，建议拆分。');

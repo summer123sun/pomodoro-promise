@@ -106,7 +106,7 @@ public partial class ReviewView : UserControl
     private void RenderStats(StatsResult stats)
     {
         StatsPanel.Children.Clear();
-        StatsPanel.Children.Add(StatRow("日均番茄数", stats.AvgDailyPomodoros.ToString("0.0"), "近 7 日的标准长度番茄钟日均"));
+        StatsPanel.Children.Add(StatRow("日均番茄数", stats.AvgDailyPomodoros.ToString("0.0"), "最近 6 个已完成自然日的标准长度番茄钟日均（不含当日）"));
         StatsPanel.Children.Add(StatRow("平均每活动番茄数", stats.AvgPomodorosPerActivity.ToString("0.0"), "累计完成番茄钟数 ÷ 已完成活动数"));
         StatsPanel.Children.Add(StatRow("平均滞留天数", stats.AvgLeadTimeDays.ToString("0.0"), "从写下到完成的天数"));
     }
@@ -115,7 +115,7 @@ public partial class ReviewView : UserControl
     {
         RopePanel.Children.Clear();
         RopeStats rope = stats.DrumBufferRope;
-        RopePanel.Children.Add(StatRow("鼓（近 7 日日均）", rope.Drum.ToString("0.0"), "每天完成的番茄钟数"));
+        RopePanel.Children.Add(StatRow("鼓（近 6 个已完成自然日日均）", rope.Drum.ToString("0.0"), "每天完成的番茄钟数"));
         RopePanel.Children.Add(StatRow("缓冲区（清单预估）", rope.Buffer.ToString(), "未完成活动的预估总和"));
         RopePanel.Children.Add(StatRow("目标缓冲区", Math.Round(rope.Target).ToString(), "鼓 × " + rope.BufferDays + " 天"));
 

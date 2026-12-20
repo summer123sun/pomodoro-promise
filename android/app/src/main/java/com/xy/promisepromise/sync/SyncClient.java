@@ -54,7 +54,12 @@ public final class SyncClient {
     private final ApiClient api;
 
     public SyncClient(String server, String token) {
-        this.api = new ApiClient(server, token);
+        this(new ApiClient(server, token));
+    }
+
+    /** 供 JVM 单测注入替身 ApiClient（不改变协议与生产调用路径）。 */
+    SyncClient(ApiClient api) {
+        this.api = api;
     }
 
     /** 增量拉取（since = 最后同步到的 rev）；truncated 时自动退回全量。 */

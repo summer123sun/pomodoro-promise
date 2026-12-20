@@ -66,7 +66,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | C-03 | 修复离线标题级联 | **已关闭** | 见 §2.1 G-02 |
 | C-04 | 冲突提示 15 秒驻留（Windows + 安卓） | **已关闭** | 见 §2.1 BUG-02 |
 | C-05 | 补 CI / README 架构图 / DEMO / App 层测试工程 | **已关闭** | `.github/workflows/ci.yml`（5 job）、README（mermaid）、`docs/DEMO.md`、`windows/tests/PomodoroPromise.App.Tests`（5 例） |
-| C-06 | 补安卓端 truncated 全量降级用例 | **未关闭（P1）** | 服务端与 Windows 侧已有等价分支；安卓端需补 1 条 JVM 单测 |
+| C-06 | 补安卓端 truncated 全量降级用例 | **已关闭（2026-12-20）** | 安卓新增 `SyncClientTest`（3 例，见 §5 L-1） |
 | C-07 | 登记 `CONFLICT_LIMIT = 200` / `LOG_LIMIT = 500` 并加可执行断言 | **部分关闭** | 已在 SPEC §16.4 登记；`LOG_LIMIT` 有单测断言，**`CONFLICT_LIMIT` 尚无断言**（P1） |
 | C-08 | 两端时钟偏差提示 | **未关闭（P1）** | SPEC §16 未承诺；建议下一批 |
 | C-09 | 启动时打印局域网可访问地址 | **未关闭（P1）** | 服务端已支持 `PP_HOST=0.0.0.0`，但**启动横幅未打印局域网 IP** |
@@ -77,7 +77,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 
 | # | 类型 | 内容 | 本轮处置 |
 |---|---|---|---|
-| G-04 | P1 规范 | 安卓端 truncated 降级分支无单测 | **未关闭**，需补 1 条 JVM 单测（服务端与 Windows 侧已有等价分支） |
+| G-04 | P1 规范 | 安卓端 truncated 降级分支无单测 | **已关闭（2026-12-20）**：安卓 `SyncClientTest` 3 例（见 §5 L-1） |
 | G-05 | P1 规范 | 量化常量无可执行断言 | **部分关闭**：SPEC §16.4 已登记 `LOG_LIMIT` / `CONFLICT_LIMIT` / 默认值 / 硬上限；`LOG_LIMIT` 有单测断言，`CONFLICT_LIMIT` **仍缺断言** |
 | G-06 | P1 规范 | 预估硬上限 99 未登记 | **已关闭**：SPEC §16.6 登记 |
 | G-07 | P1 规范 | 元数据存放位置与 §14.2 不符 | **已关闭**：SPEC §16.3 登记（含「为什么不内联」的技术理由） |
@@ -105,7 +105,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 | 1 | **服务端单元测试** | `node --test "server/__tests__/*.test.js"` | **74 / 74 通过**（原 67 + R2 守卫 5 + 离线标题级联 2） | 通过 |
 | 2 | **双实现 parity（JS ↔ C# 逐字节）** | `powershell -File windows/tools/parity/parity.ps1` | **64 / 64 一致，FAILED 0**（原 62 + R2 守卫 2 条） | 通过 |
 | 3 | **Windows xunit** | `dotnet test windows/PomodoroPromise.sln -c Release` | **41 / 41 通过**（Domain 25 + App 16） | 通过 |
-| 4 | **安卓 JVM 单测** | `gradlew --offline :app:testDebugUnitTest` | **34 / 34 通过**（原 26 + NoticeHolder 8） | 通过 |
+| 4 | **安卓 JVM 单测** | `gradlew --offline :app:testDebugUnitTest` | **37 / 37 通过**（2026-12-20 补 SyncClient 3 例；原 34 = 原 26 + NoticeHolder 8） | 通过 |
 | 5 | **对比度实测** | `node tools/contrast-check.js` | 18 项全通过；**未达标 0 项、token 不一致 0 项** | 通过 |
 | 6 | **安卓 release 签名包** | `gradlew --offline assembleRelease` + `apksigner verify --print-certs` | 构建成功；签名校验通过；证书 SHA-256 `e8f551ca…5826`；**10,115,711 B**；APK SHA-256 `05F2C075…59195`；versionName 1.1.0 / versionCode 2 / minSdk 30 / targetSdk 37 | 通过 |
 | 7 | **Windows 自包含单文件 exe** | `dotnet publish … --self-contained true -p:PublishSingleFile=true` | **75,926,963 B**；SHA-256 `F44BAAB4…79A7`；双击即用，无需 .NET 运行时 | 通过 |
@@ -197,7 +197,7 @@ SRS 文档 §7.3 把 5 个裁决权交给规范所有者。**本轮按其「建�
 
 | # | 遗留项 | 级别 | 建议责任人 | 建议动作 | **状态（2026-12-19）** |
 |---|---|---|---|---|---|
-| L-1 | 安卓端 truncated 全量降级无单测 | P1 | 安卓端负责人 | 补 1 条 JVM 单测（镜像服务端 `sync.test.js` 的 truncated 用例） | **已排下一批**（U3；**L-1 / L-2 优先**） |
+| L-1 | 安卓端 truncated 全量降级无单测 | P1 | 安卓端负责人 | 补 1 条 JVM 单测（镜像服务端 `sync.test.js` 的 truncated 用例） | **已完成（2026-12-20）**：新增 `android/app/src/test/java/com/xy/promisepromise/sync/SyncClientTest.java`，3 个 @Test（`pullFallsBackToFullStateWhenTruncated` / `pullUsesIncrementalChangesWhenNotTruncated` / `pullKeepsFullStateNullWhenTruncatedResponseHasNoState`）；安卓 JVM 单测 37/37 通过 |
 | L-2 | `CONFLICT_LIMIT = 200` 无单测断言 | P1 | 服务端负责人 | 参照 `settings-key.test.js` 的常量守卫模式补 1 条断言 | **已排下一批**（U3；**L-1 / L-2 优先**） |
 | L-3 | 同步状态条无时钟偏差提示 | P1 | 两端负责人 | 偏差 > 60 秒时在同步状态条提示校时 | **已排下一批**（U3） |
 | L-4 | 服务端启动横幅不打印局域网地址 | P1 | 服务端负责人 | 启动时打印 `http://<局域网 IP>:3017/` | **已排下一批**（U3） |

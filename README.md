@@ -337,7 +337,7 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | 目标 | 命令 | 现状 |
 |---|---|---|
 | 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 74 个 |
-| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 5 个测试类 |
+| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 6 个测试类 |
 | 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |

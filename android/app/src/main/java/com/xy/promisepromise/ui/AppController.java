@@ -15,7 +15,9 @@ import com.xy.promisepromise.model.J;
 import com.xy.promisepromise.model.RecordRow;
 import com.xy.promisepromise.model.Stats;
 import com.xy.promisepromise.model.TimerState;
+import com.xy.promisepromise.net.ApiException;
 import com.xy.promisepromise.service.PomodoroService;
+import com.xy.promisepromise.sync.PeerSyncClient;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -65,6 +67,7 @@ public class AppController {
     private RecordRow todayRecord;
     private Stats stats;
     private boolean polling;
+    private boolean syncing;
     private boolean foreground;
     private String lastRungAt = "";
 
@@ -406,14 +409,21 @@ public class AppController {
         }
     }
 
-    // ---------------- 同步（阶段1：本机模式占位；阶段3接入对等局域网同步） ----------------
+    // ---------------- 对等局域网同步（手机发起，连接电脑端监听端口） ----------------
 
-    /** 同步状态文案（今日页顶栏） */
+    /** 同步状态文案（今日页顶栏与设置页） */
     public String syncStatus() {
         StringBuilder sb = new StringBuilder();
-        sb.append("本地模式 ｜ 数据保存在本机");
+        String server = prefs.server();
         String at = engine.store().lastSyncAt();
-        if (!at.isEmpty()) sb.append(" ｜ 上次同步 ").append(at);
+        if (server == null || server.isEmpty()) {
+            sb.append("本地模式 ｜ 数据保存在本机");
+            if (!at.isEmpty()) sb.append(" ｜ 上次同步 ").append(at);
+            return sb.toString();
+        }
+        sb.append("局域网同步 ｜ 电脑端 ").append(server);
+        if (at.isEmpty()) sb.append(" ｜ 尚未同步");
+        else sb.append(" ｜ 上次同步 ").append(at);
         return sb.toString();
     }
 
@@ -421,9 +431,49 @@ public class AppController {
         return false;
     }
 
-    /** 阶段1：刷新本机状态；阶段3起改为向对等设备发起局域网同步 */
+    /** 向电脑端发起对等局域网同步：取本机快照 → 锁外网络交换 → 锁内合并写回。 */
     public void pullChanges() {
-        refresh();
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (syncing) return;
+                String server = prefs.server();
+                if (server == null || server.isEmpty()) {
+                    postError("请先填写电脑端地址");
+                    return;
+                }
+                syncing = true;
+                try {
+                    Map<String, Object> local = engine.snapshotForSync();
+                    PeerSyncClient client = new PeerSyncClient(server, prefs.token());
+                    Map<String, Object> merged = client.sync(local);
+                    engine.applyPeerSnapshot(merged);
+                    Map<String, Object> res = engine.request("GET", "/api/state", null);
+                    applyState(res);
+                    handleRinging(res);
+                    postSynced();
+                } catch (RuleException e) {
+                    postError(e.getMessage());
+                } catch (ApiException e) {
+                    postError(e.getMessage());
+                } catch (RuntimeException e) {
+                    postError("同步失败：" + (e.getMessage() == null ? e.toString() : e.getMessage()));
+                } finally {
+                    syncing = false;
+                }
+            }
+        });
+    }
+
+    private void postSynced() {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                updatePolling();
+                notifyChanged();
+                notifyNotice("已与电脑端同步");
+            }
+        });
     }
 
     /** 响铃的统一入口（前台轮询与前台服务共用）：用 settled.at 去重，保证 ack 只发生一次。 */

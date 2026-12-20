@@ -32,6 +32,12 @@ public final class Prefs {
         sp.edit().putString(KEY_SERVER, normalizeUrl(url)).apply();
     }
 
+    /** 是否已经保存过电脑端地址（未保存时仅显示默认占位地址，不视为已配对）。 */
+    public boolean hasSavedServer() {
+        String v = sp.getString(KEY_SERVER, "");
+        return v != null && !v.trim().isEmpty();
+    }
+
     public String token() {
         String t = sp.getString(KEY_TOKEN, "");
         return (t == null) ? "" : t.trim();

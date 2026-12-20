@@ -23,8 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 设置视图：局域网同步地址与访问令牌存在本机（SharedPreferences），
- * 计时时长与音效开关走本地引擎 PUT /api/settings。
+ * 设置视图：电脑端地址与配对令牌存在本机（SharedPreferences），
+ * 点「立即同步」向电脑端发起对等局域网同步；计时时长与音效开关走本地引擎 PUT /api/settings。
  */
 public class SettingsFragment extends Fragment implements AppController.Listener {
 
@@ -92,7 +92,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
             @Override
             public void onClick(View view) {
                 controller().pullChanges();
-                toast("已刷新本机数据");
+                toast("正在同步…");
             }
         });
         btnAbout.setOnClickListener(new View.OnClickListener() {
@@ -180,16 +180,15 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         swSound.setChecked(settings.soundEnabled);
     }
 
-    /** 图形化空状态：还没配置服务器（SPEC §15.4） */
+    /** 图形化空状态：还没配置电脑端（SPEC §15.4） */
     private void renderSyncEmpty() {
         if (syncEmptyContainer == null) return;
         syncEmptyContainer.removeAllViews();
-        boolean configured = controller.prefs().server() != null && controller.prefs().server().length() > 0;
-        if (configured) return;
+        if (controller.prefs().hasSavedServer()) return;
         EmptyStateView empty = new EmptyStateView(requireContext());
         empty.bind(R.drawable.empty_settings,
-                "还没有配置服务器。填上电脑在局域网里的地址，手机就能和电脑双向同步。",
-                "填写服务器地址",
+                "还没有配置电脑端。填上电脑在局域网里的地址（例如 http://192.168.1.100:3017），点「立即同步」就能和电脑双向合并。",
+                "填写电脑端地址",
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
@@ -203,7 +202,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         String server = etServer.getText().toString().trim();
         String token = etToken.getText().toString().trim();
         if (server.isEmpty()) {
-            toast("请填写服务器地址");
+            toast("请填写电脑端地址");
             return;
         }
         if (server.contains("localhost") || server.contains("127.0.0.1")) {

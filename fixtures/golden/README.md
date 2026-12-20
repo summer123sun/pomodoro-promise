@@ -81,4 +81,5 @@
   - 连续两次执行产物逐字节一致；`core-cases.json` 为手工维护的输入，不由脚本生成。
 - 阶段4删除 `server/` 后，`tools/golden/` 与 `windows/tools/parity/` 一并移除，仅保留本目录静态夹具；
   C# xUnit（`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs`）与 Java JUnit（阶段1起）
-  直接回放 `core-cases.json` + `core-expected.json`，C#/Java 的对称合并单测回放 `merge-vectors.json`。
+  直接回放 `core-cases.json` + `core-expected.json`；C#/Java 的对称合并单测回放 `merge-vectors.json`
+  与 `snapshot-vectors.json`（Java 侧为阶段3的 `SymmetricMergeTest`）。

@@ -3,27 +3,43 @@ package com.xy.promisepromise.local;
 import android.content.Context;
 
 import com.xy.promisepromise.engine.Clock;
-import com.xy.promisepromise.engine.RuleException;
+import com.xy.promisepromise.engine.Rules;
 import com.xy.promisepromise.engine.SystemClock;
 import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.json.JsonWriter;
+import com.xy.promisepromise.sync.PeerLedger;
+import com.xy.promisepromise.sync.SymmetricMerge;
+import com.xy.promisepromise.sync.SyncEntities;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * 本地引擎门面：加载/保存本机状态、惰性日切、惰性结算，并把请求路由到 LocalEndpoints。
  * 全部操作在 LocalStore.LOCK 内串行执行，写失败不落盘（事务语义与服务端 withState 一致）。
+ * 每次真实本地状态变化后同步更新对等同步账本（字段级时间戳 + 墓碑），
+ * 同步网络请求在锁外进行，由 snapshotForSync / applyPeerSnapshot 进出锁。
  */
 public final class LocalEngine {
 
+    private static final String KEY_LEDGER = "peer_ledger";
+
+    private final Clock clock;
     private final LocalStore store;
     private final LocalEndpoints endpoints;
+    private PeerLedger ledger;
+    private boolean ledgerLoaded;
+    private boolean persistedLedgerPresent;
 
     public LocalEngine(Context context) {
         this(new SystemClock(), new LocalStore(context));
     }
 
     public LocalEngine(Clock clock, LocalStore store) {
+        this.clock = clock;
         this.store = store;
         this.endpoints = new LocalEndpoints(clock);
     }
@@ -36,25 +52,145 @@ public final class LocalEngine {
         return store;
     }
 
+    private PeerLedger ensureLedger() {
+        if (!ledgerLoaded) {
+            String raw = store.loadMeta(KEY_LEDGER);
+            PeerLedger parsed = PeerLedger.parseOrNull(raw);
+            ledger = parsed != null ? parsed : new PeerLedger();
+            persistedLedgerPresent = parsed != null;
+            ledgerLoaded = true;
+        }
+        return ledger;
+    }
+
+    private void saveLedger(PeerLedger ledger) {
+        store.saveMeta(KEY_LEDGER, JsonWriter.write(ledger.toJson()));
+        persistedLedgerPresent = true;
+    }
+
     public Map<String, Object> request(String method, String path, Object body) {
         synchronized (LocalStore.LOCK) {
+            PeerLedger ledger = ensureLedger();
+            String now = Rules.isoFromMs(clock.nowMs());
+            boolean ledgerChanged = false;
+
             Map<String, Object> base = store.loadState();
-            boolean created = false;
             if (base == null) {
                 base = endpoints.rules().createInitialState();
-                created = true;
+                endpoints.rules().ensureCurrentDay(base);
+                endpoints.timer().settleIfDue(base);
+                store.saveState(base);
+                // 新初始状态按基线种子：不存在的时间戳不伪造本地写入
+                ledgerChanged |= ledger.recordState(base, now, true);
+            } else {
+                if (!persistedLedgerPresent) {
+                    // 阶段1旧状态没有账本：先按基线种子，再执行惰性日切/结算打戳
+                    ledgerChanged |= ledger.recordState(base, now, true);
+                }
+                boolean dirty = endpoints.rules().ensureCurrentDay(base);
+                if (endpoints.timer().settleIfDue(base)) dirty = true;
+                if (dirty) {
+                    store.saveState(base);
+                    ledgerChanged |= ledger.recordState(base, now, false);
+                }
             }
-            boolean dirty = endpoints.rules().ensureCurrentDay(base);
-            if (endpoints.timer().settleIfDue(base)) dirty = true;
-            if (created || dirty) store.saveState(base);
+            if (ledgerChanged) saveLedger(ledger);
             String baseJson = JsonWriter.write(base);
 
             Map<String, Object> work = Values.deepCopyMap(base);
             Map<String, Object> res = endpoints.handle(method, path, body, work);
             endpoints.rules().refreshTodayRecord(work);
             // 只在状态确实变化时落盘：计时轮询每秒一次，无变化不写存储
-            if (!JsonWriter.write(work).equals(baseJson)) store.saveState(work);
+            if (!JsonWriter.write(work).equals(baseJson)) {
+                store.saveState(work);
+                if (ledger.recordState(work, now, false)) saveLedger(ledger);
+            }
             return res;
         }
+    }
+
+    /** 本机账本快照副本（发给对端参与合并的信封映射）。 */
+    public Map<String, Object> snapshotForSync() {
+        synchronized (LocalStore.LOCK) {
+            request("GET", "/api/state", null);
+            return ensureLedger().snapshot();
+        }
+    }
+
+    /**
+     * 应用对端合并后的完整快照：逐路径写回本地状态（保留 timer 与 today.notes），
+     * 账本整体替换为合并结果（不打新时间戳），原子落盘。
+     */
+    public Map<String, Object> applyPeerSnapshot(Map<String, Object> mergedRaw) {
+        synchronized (LocalStore.LOCK) {
+            PeerLedger ledger = ensureLedger();
+            String now = Rules.isoFromMs(clock.nowMs());
+            Map<String, Object> base = store.loadState();
+            if (base == null) {
+                base = endpoints.rules().createInitialState();
+                endpoints.rules().ensureCurrentDay(base);
+                store.saveState(base);
+                ledger.recordState(base, now, true);
+            } else if (!persistedLedgerPresent) {
+                ledger.recordState(base, now, true);
+            }
+
+            Map<String, Object> merged = SymmetricMerge.normalizeSnapshot(mergedRaw);
+            List<String> paths = new ArrayList<String>(merged.keySet());
+            Collections.sort(paths);
+            for (String path : paths) {
+                Map<String, Object> env = Values.asMap(merged.get(path));
+                if (env == null) continue;
+                Map<String, Object> valueObj = Values.asMap(env.get("value"));
+                Map<String, Object> value = valueObj == null ? null : Values.deepCopyMap(valueObj);
+                SyncEntities.applyEntity(base, path, value);
+            }
+
+            Map<String, Object> reconciled = reconcileLedger(base, merged);
+            ledger.replaceMerged(reconciled);
+            boolean dayChanged = endpoints.rules().ensureCurrentDay(base);
+            ledger.setLastSyncAt(now);
+            if (dayChanged) ledger.recordState(base, now, false);
+            store.saveState(base);
+            saveLedger(ledger);
+            store.setLastSyncAt(now);
+            return ledger.snapshot();
+        }
+    }
+
+    /**
+     * 把合并快照对齐到本地状态抽取后的实体形状：模型默认字段补进信封值时沿用实体既有时间戳，
+     * 不把补默认字段当作本地新写入，避免下一次本地写操作给合并结果补打时间戳。
+     */
+    private static Map<String, Object> reconcileLedger(Map<String, Object> stateNode, Map<String, Object> merged) {
+        Map<String, Map<String, Object>> live = SyncEntities.extractEntities(stateNode);
+        Map<String, Object> output = new LinkedHashMap<String, Object>();
+        List<String> paths = new ArrayList<String>(merged.keySet());
+        Collections.sort(paths);
+        for (String path : paths) {
+            Map<String, Object> env = Values.asMap(merged.get(path));
+            if (env == null) continue;
+            String updatedAt = Values.strOrNull(env, "updatedAt");
+            Map<String, Object> mergedValue = Values.asMap(env.get("value"));
+            Map<String, Object> liveValue = live.get(path);
+
+            if (env.get("value") == null || liveValue == null) {
+                Map<String, Object> normalized = SymmetricMerge.normalizeEnvelope(env);
+                output.put(path, normalized != null ? normalized : SymmetricMerge.emptyEnvelope());
+                continue;
+            }
+
+            Map<String, Object> oldFt = SymmetricMerge.sortedFieldTs(env.get("fieldUpdatedAt"));
+            Map<String, Object> newFt = new LinkedHashMap<String, Object>();
+            for (String field : SymmetricMerge.sortedKeys(liveValue)) {
+                String ts = Values.strOrNull(oldFt, field);
+                if (ts == null && mergedValue != null && !mergedValue.containsKey(field) && updatedAt != null) {
+                    ts = updatedAt;
+                }
+                if (ts != null) newFt.put(field, ts);
+            }
+            output.put(path, SymmetricMerge.makeEnvelope(liveValue, updatedAt, SymmetricMerge.sortedFieldTs(newFt)));
+        }
+        return output;
     }
 }

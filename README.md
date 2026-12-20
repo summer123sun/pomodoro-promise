@@ -40,21 +40,11 @@ npm test      # node --test "server/__tests__/*.test.js"，运行全部单元测
 
 ## 局域网 + 手机访问（安卓客户端）
 
-安卓客户端复用同一套 `/api/*`。后端要监听局域网，并且**必须设置访问令牌**——
-否则同网段任何人都能读写你的番茄数据。
+安卓端内置完整规则引擎与本地存储，**单机离线即可完整使用**；需要与 Windows 端互通时走对称局域网同步。
 
-### 1. 启动服务端（电脑上）
+### 1. 电脑端（Windows）
 
-```powershell
-$env:PP_HOST='0.0.0.0'
-$env:PP_TOKEN='换成你自己的令牌'
-node server/index.js
-```
-
-| 变量 | 作用 |
-|---|---|
-| `PP_HOST=0.0.0.0` | 监听所有网卡，局域网内可访问 |
-| `PP_TOKEN` | 访问令牌。**不设置则为空**，此时后端不鉴权（本地单机用） |
+启动 Windows 客户端，保持「设置 → 局域网同步」开启监听（默认端口 `3017`，可改端口或设置配对令牌），设置页会显示本机同步地址。
 
 ### 2. 安卓端填什么
 
@@ -62,17 +52,12 @@ node server/index.js
 
 | 字段 | 填什么 |
 |---|---|
-| 服务器地址 | 电脑的局域网 IP，例如 `http://192.168.1.100:3017`。**不能用 localhost**（手机的 localhost 指的是手机自己） |
-| 访问令牌 | 与服务端的 `PP_TOKEN` **完全一致**，两端必须用同一个令牌 |
+| 电脑端地址 | 电脑在局域网里的地址，例如 `http://192.168.1.100:3017`（与电脑端设置页显示一致）。**不能用 localhost**（手机的 localhost 指的是手机自己） |
+| 配对令牌 | 与电脑端「设置 → 局域网同步」里的配对令牌一致；电脑端未设置时可留空 |
 
-保存后点「保存连接设置并刷新」。
+点「保存同步设置」，再点「立即同步」即可双向合并。合并按对称字段级 LWW 裁决，删除通过墓碑同步到对端；两端各自保存完整数据，任一端离线都不影响本机使用。
 
-### 3. Web 端也要填同一个令牌
-
-Web 端「设置」页新增了「访问令牌」输入框，同样填 `PP_TOKEN` 的值（只存在本机浏览器的
-`localStorage['pp_token']`，不会上传）。令牌为空时两端行为与之前完全一致。
-
-> 令牌比较用常量时间实现，避免逐字符早退带来的时序泄漏。
+> 旧 Node 服务端（`server/` + Web 端）在阶段4移除；当前阶段仅保留用于 golden 夹具生成与历史验证。
 
 ---
 
@@ -87,13 +72,14 @@ Web 端「设置」页新增了「访问令牌」输入框，同样填 `PP_TOKEN
 | compileSdk / minSdk / targetSdk | 37 / 30 / 37 |
 | 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
 | HTTP / JSON | `java.net.HttpURLConnection` / 自研纯 Java JSON 解析器（零依赖，生产与单测共用） |
+| 数据与同步 | 本地规则引擎 + `SharedPreferences` 本地状态 + 对等同步账本（字段级时间戳/墓碑），离线独立可用 |
 
 ### 构建
 
 ```powershell
 cd android
 .\gradlew.bat assembleDebug      # 产出 app\build\outputs\apk\debug\app-debug.apk
-.\gradlew.bat test                # JVM 单元测试（JSON 解析 / slots 顺序 / 符号映射）
+.\gradlew.bat test                # JVM 单元测试（JSON / slots / 本地引擎 + golden 夹具 / 对称合并 / 账本 / 对等同步）
 ```
 
 APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）；
@@ -287,7 +273,8 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 ## 同步机制（双端本地优先 + 对称局域网同步）
 
 > 阶段2 起 Windows 端已切换为对等局域网同步：本机监听 + 字段级时间戳/墓碑 + 对称合并；
-> 旧 Node 服务端同步端点与安卓旧同步客户端在阶段3/4 迁移并移除。
+> 阶段3 起安卓端也已切换为对等同步客户端（设置页填电脑端地址与配对令牌，点「立即同步」发起合并，
+> 本机账本存 `SharedPreferences` 的 `peer_ledger` 键）；旧 Node 服务端与 Web 端在阶段4移除。
 
 对等同步协议（最小 HTTP/1.1，`TcpListener` 实现，无新增依赖）：
 
@@ -303,6 +290,10 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
   保证删除能传播到对端；删除活动还会确定性清理 `today/committed/<id>` 与 `today/currentActivityId`。
 - **本地独立**：未连接/未监听时两端照常离线使用；Windows 默认监听 3017 端口，可在「设置 → 局域网同步」
   修改端口、配对令牌（可选，Bearer 校验）或关闭监听。
+- **安卓端账本**：与 Windows 同口径的实现（`SymmetricMerge` / `SyncEntities` / `PeerLedger`）；本地写入经
+  `LocalEngine` 自动打戳与写墓碑，同步合并后整体替换账本且不重戳，并保留本机计时器状态与 `today.notes`。
+- **手机发起**：安卓 `PeerSyncClient` 调 `POST /api/peer/sync`，合并网络请求在本地状态锁外执行；
+  401 等配对错误直接提示，收发的快照信封与 Windows 端一致。
 - **时钟提示**：LWW 以本机时钟为准，两端系统时间应保持大致准确；同一毫秒连续写入由本地时间戳单调递增兜底。
 
 ---
@@ -340,7 +331,7 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | 目标 | 命令 | 现状 |
 |---|---|---|
 | 服务端单测 | `cd server && node --test "__tests__/*.test.js"` | 74 个 |
-| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 8 个测试类（42 例，含 68 个 golden 业务用例回放） |
+| 安卓 JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest` | 10 个测试类（52 例，含 68 个 golden 业务用例回放、25 条对称信封合并向量、4 条快照合并向量、账本与对等协议回环） |
 | 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |

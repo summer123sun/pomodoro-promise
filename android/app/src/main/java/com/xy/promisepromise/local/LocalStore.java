@@ -57,6 +57,16 @@ public final class LocalStore {
         persistence.save(JsonWriter.write(state));
     }
 
+    /** 读取扩展元数据键（对等账本等，与业务状态分开存放）。 */
+    public String loadMeta(String key) {
+        String v = persistence.loadMeta(key);
+        return v == null ? "" : v;
+    }
+
+    public void saveMeta(String key, String value) {
+        persistence.saveMeta(key, value == null ? "" : value);
+    }
+
     public String lastSyncAt() {
         String v = persistence.loadMeta(KEY_LAST_SYNC);
         return v == null ? "" : v;

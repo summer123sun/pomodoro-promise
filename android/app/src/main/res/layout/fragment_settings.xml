@@ -22,7 +22,7 @@
             style="@style/PP.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="单机离线即可完整使用，所有数据保存在本机。需要和电脑端互通时，填写电脑在局域网里的地址（例如 http://192.168.1.100:3017）；不能用 localhost：手机的 localhost 指的是手机自己。" />
+            android:text="单机离线即可完整使用，所有数据保存在本机。需要和电脑端互通时，填写电脑端「设置 → 局域网同步」里显示的地址（例如 http://192.168.1.100:3017）；不能用 localhost：手机的 localhost 指的是手机自己。" />
 
         <EditText
             android:id="@+id/et_server"
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_input"
-            android:hint="服务器地址"
+            android:hint="电脑端地址"
             android:inputType="textUri"
             android:padding="10dp" />
 
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_input"
-            android:hint="访问令牌（可选）"
+            android:hint="配对令牌（可选）"
             android:inputType="textPassword"
             android:padding="10dp" />
 

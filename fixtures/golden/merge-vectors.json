@@ -1,0 +1,690 @@
+{
+  "_comment": "对称字段级 LWW 合并向量（由 tools/golden/generate.js 生成）。规则见 fixtures/golden/README.md。",
+  "vectors": [
+    {
+      "id": "both-null",
+      "a": null,
+      "b": null,
+      "expected": {
+        "value": null,
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "only-a-value",
+      "a": {
+        "value": {
+          "title": "写季度报告",
+          "estimate": 2
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": null,
+      "expected": {
+        "value": {
+          "title": "写季度报告",
+          "estimate": 2
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "only-b-value",
+      "a": null,
+      "b": {
+        "value": {
+          "title": "读书"
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": {
+          "title": "读书"
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "only-a-tombstone",
+      "a": {
+        "value": null,
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "b": null,
+      "expected": {
+        "value": null,
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "identical",
+      "a": {
+        "value": {
+          "title": "客厅整洁",
+          "estimate": 3
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "客厅整洁",
+          "estimate": 3
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "estimate": 3,
+          "title": "客厅整洁"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "a-title-newer-b-estimate-newer",
+      "a": {
+        "value": {
+          "title": "新标题",
+          "estimate": 5
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T03:00:00.000Z",
+          "estimate": "2026-12-03T01:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "旧标题",
+          "estimate": 2
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T01:00:00.000Z",
+          "estimate": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "estimate": 2,
+          "title": "新标题"
+        },
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T03:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "b-field-newer-wins",
+      "a": {
+        "value": {
+          "title": "旧",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T01:00:00.000Z",
+          "estimate": "2026-12-03T01:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "新",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z",
+          "estimate": "2026-12-03T01:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "estimate": 1,
+          "title": "新"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T01:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "equal-ts-same-value",
+      "a": {
+        "value": {
+          "title": "相同",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z",
+          "estimate": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "相同",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z",
+          "estimate": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "estimate": 1,
+          "title": "相同"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "equal-ts-different-value-tiebreak",
+      "a": {
+        "value": {
+          "title": "Alpha"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "Beta"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "title": "Beta"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "equal-ts-tiebreak-nested-array",
+      "a": {
+        "value": {
+          "slots": [
+            {
+              "kind": "box",
+              "filled": false
+            }
+          ]
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "slots": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "slots": [
+            {
+              "kind": "box",
+              "filled": true
+            }
+          ]
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "slots": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "slots": [
+            {
+              "kind": "box",
+              "filled": true
+            }
+          ]
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "slots": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "one-sided-fields-both-directions",
+      "a": {
+        "value": {
+          "title": "甲",
+          "estimate": 2
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "乙",
+          "done": true
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "done": "2026-12-03T01:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "done": true,
+          "estimate": 2,
+          "title": "甲"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "done": "2026-12-03T01:00:00.000Z",
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "missing-field-ts-vs-present-ts",
+      "a": {
+        "value": {
+          "title": "无字段时间戳"
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": {
+          "title": "有字段时间戳"
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "title": "有字段时间戳"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "both-field-ts-missing-unicode-tiebreak",
+      "a": {
+        "value": {
+          "title": "乙"
+        },
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": {
+          "title": "甲"
+        },
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": {
+          "title": "甲"
+        },
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "delete-equal-ts-first-deleted",
+      "a": {
+        "value": null,
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": {
+          "title": "复活?"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "delete-equal-ts-second-deleted",
+      "a": {
+        "value": {
+          "title": "复活?"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": null,
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "delete-newer-first-deleted",
+      "a": {
+        "value": null,
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": {
+          "title": "旧值"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "delete-newer-second-deleted",
+      "a": {
+        "value": {
+          "title": "旧值"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": null,
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "delete-older-resurrect-value-first",
+      "a": {
+        "value": {
+          "title": "保留",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": null,
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": {
+          "title": "保留",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "delete-older-resurrect-value-second",
+      "a": {
+        "value": null,
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": {
+          "title": "保留",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "title": "保留",
+          "estimate": 1
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "both-deleted-different-ts",
+      "a": {
+        "value": null,
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": null,
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "both-deleted-null-ts",
+      "a": {
+        "value": null,
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": null,
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      }
+    },
+    {
+      "id": "entity-updated-at-fallback-one-sided-field",
+      "a": {
+        "value": {
+          "title": "甲",
+          "estimate": 3
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "甲"
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T01:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "estimate": 3,
+          "title": "甲"
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "equal-ts-boolean-tiebreak",
+      "a": {
+        "value": {
+          "soundEnabled": true
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "soundEnabled": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "soundEnabled": false
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "soundEnabled": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "soundEnabled": true
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "soundEnabled": "2026-12-03T02:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "multi-field-mixed",
+      "a": {
+        "value": {
+          "title": "标题A",
+          "estimate": 2,
+          "deadline": "2026-12-05",
+          "done": false
+        },
+        "updatedAt": "2026-12-03T02:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T03:00:00.000Z",
+          "estimate": "2026-12-03T01:00:00.000Z",
+          "deadline": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "b": {
+        "value": {
+          "title": "标题B",
+          "estimate": 4,
+          "deadline": "2026-12-06",
+          "done": true
+        },
+        "updatedAt": "2026-12-03T01:00:00.000Z",
+        "fieldUpdatedAt": {
+          "title": "2026-12-03T01:00:00.000Z",
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "deadline": "2026-12-03T02:00:00.000Z"
+        }
+      },
+      "expected": {
+        "value": {
+          "deadline": "2026-12-06",
+          "done": true,
+          "estimate": 4,
+          "title": "标题A"
+        },
+        "updatedAt": "2026-12-03T03:00:00.000Z",
+        "fieldUpdatedAt": {
+          "deadline": "2026-12-03T02:00:00.000Z",
+          "estimate": "2026-12-03T02:00:00.000Z",
+          "title": "2026-12-03T03:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "tombstone-vs-missing-ts-value",
+      "a": {
+        "value": null,
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      },
+      "b": {
+        "value": {
+          "title": "无时间戳"
+        },
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      },
+      "expected": {
+        "value": null,
+        "updatedAt": null,
+        "fieldUpdatedAt": {}
+      }
+    }
+  ]
+}

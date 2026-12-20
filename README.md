@@ -278,7 +278,7 @@ flowchart LR
 ```powershell
 cd windows
 dotnet build PomodoroPromise.sln -c Release
-dotnet test PomodoroPromise.sln -c Release          # 41 个 xunit
+dotnet test PomodoroPromise.sln -c Release          # 42 个 xunit
 dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
@@ -341,7 +341,7 @@ dotnet publish src/PomodoroPromise.App -c Release -r win-x64 --self-contained tr
 | 安卓 debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | 安卓签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
-| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 41 个（Domain 25 + App 16） |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 42 个（Domain 26 + App 16） |
 | 双实现 parity | `powershell -ExecutionPolicy Bypass -File windows/tools/parity/parity.ps1` | 64 个用例 |
 | WCAG 对比度实测 | `node tools/contrast-check.js` | 18 行对照表 + 三端 token 对齐检查 |
 | 安卓 UI 自动化 | `powershell -ExecutionPolicy Bypass -File android/tools/verify/ui-test.ps1` | 报告见 `android/tools/verify/reports/` |

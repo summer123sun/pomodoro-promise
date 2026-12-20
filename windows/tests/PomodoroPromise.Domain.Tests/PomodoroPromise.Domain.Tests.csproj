@@ -19,4 +19,8 @@
     <ProjectReference Include="..\..\src\PomodoroPromise.Domain\PomodoroPromise.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\..\fixtures\golden\*.json" Link="golden\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

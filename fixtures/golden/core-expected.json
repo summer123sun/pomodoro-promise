@@ -1,0 +1,7012 @@
+[
+  {
+    "id": "r1-void",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 1
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": null,
+      "endsAt": null,
+      "kind": "focus",
+      "minutes": 25,
+      "remainingSeconds": 0,
+      "ringing": false,
+      "settled": null,
+      "startedAt": null,
+      "status": "idle",
+      "voidedCount": 1
+    }
+  },
+  {
+    "id": "r1-void-after-pause",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 1
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": null,
+      "endsAt": null,
+      "kind": "focus",
+      "minutes": 25,
+      "remainingSeconds": 0,
+      "ringing": false,
+      "settled": null,
+      "startedAt": null,
+      "status": "idle",
+      "voidedCount": 1
+    }
+  },
+  {
+    "id": "r1-running-timer-state",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "endsAt": "2026-12-03T02:25:00.000Z",
+      "kind": "focus",
+      "minutes": 25,
+      "remainingSeconds": 1500,
+      "ringing": false,
+      "settled": null,
+      "startedAt": "2026-12-03T02:00:00.000Z",
+      "status": "running",
+      "voidedCount": 0
+    }
+  },
+  {
+    "id": "r5-validate-zero",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 0
+  },
+  {
+    "id": "r5-validate-three",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 3
+  },
+  {
+    "id": "r5-validate-string",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 3
+  },
+  {
+    "error": "预估番茄数必须是整数个番茄钟，不能用小数",
+    "id": "r5-validate-fraction-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "error": "预估番茄数不能小于 0",
+    "id": "r5-validate-negative-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "error": "预估番茄数过大，请拆分活动（上限 99）",
+    "id": "r5-validate-too-large-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "error": "预估番茄数必须是数字",
+    "id": "r5-validate-nonnumber-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "r6-reestimate-first-tier",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": true,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 1,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 2
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 2
+        },
+        "pomodorosCompleted": 2,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "added": 2,
+      "entry": {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 1,
+        "slots": [
+          {
+            "filled": true,
+            "kind": "box"
+          },
+          {
+            "filled": true,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 2
+      },
+      "kind": "circle"
+    }
+  },
+  {
+    "id": "r6-reestimate-needs-split",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": true,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": true,
+            "pendingReestimate": null,
+            "reestimateLevel": 2,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "triangle"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 6
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 6
+        },
+        "pomodorosCompleted": 6,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": true
+  },
+  {
+    "id": "r6-reestimate-count-not-one",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 1,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "added": 3,
+      "entry": {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 1,
+        "slots": [
+          {
+            "filled": true,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 1
+      },
+      "kind": "circle"
+    }
+  },
+  {
+    "id": "r7-internal-mark",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [
+              {
+                "at": "2026-12-03T02:00:00.000Z",
+                "id": "<ID#2>",
+                "title": "想喝水"
+              }
+            ],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": [
+          {
+            "at": "2026-12-03T02:00:00.000Z",
+            "done": false,
+            "from": "internal",
+            "id": "<ID#3>",
+            "title": "想喝水"
+          }
+        ]
+      },
+      "version": 1
+    },
+    "value": {
+      "at": "2026-12-03T02:00:00.000Z",
+      "id": "<ID#2>",
+      "title": "想喝水"
+    }
+  },
+  {
+    "id": "r8-external-mark",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 0,
+          "id": "<ID#2>",
+          "title": "电话比娜",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [
+              {
+                "at": "2026-12-03T02:00:00.000Z",
+                "id": "<ID#3>",
+                "title": "电话比娜"
+              }
+            ],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "at": "2026-12-03T02:00:00.000Z",
+      "id": "<ID#3>",
+      "title": "电话比娜"
+    }
+  },
+  {
+    "id": "r9-mark-does-not-stop-timer",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [
+              {
+                "at": "2026-12-03T02:00:00.000Z",
+                "id": "<ID#2>",
+                "title": "打断但不中断"
+              }
+            ],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": [
+          {
+            "at": "2026-12-03T02:00:00.000Z",
+            "done": false,
+            "from": "internal",
+            "id": "<ID#3>",
+            "title": "打断但不中断"
+          }
+        ]
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "endsAt": "2026-12-03T02:25:00.000Z",
+      "kind": "focus",
+      "minutes": 25,
+      "remainingSeconds": 1500,
+      "ringing": false,
+      "settled": null,
+      "startedAt": "2026-12-03T02:00:00.000Z",
+      "status": "running",
+      "voidedCount": 0
+    }
+  },
+  {
+    "id": "r10-commit-activities",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写季度报告",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 0,
+        "slots": [
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 0
+      },
+      {
+        "activityId": "<ID#2>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 0,
+        "slots": [
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          }
+        ],
+        "title": "写季度报告",
+        "used": 0
+      }
+    ]
+  },
+  {
+    "id": "r10-commit-merge-keeps-progress",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写季度报告",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      {
+        "activityId": "<ID#2>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 0,
+        "slots": [
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          }
+        ],
+        "title": "写季度报告",
+        "used": 0
+      },
+      {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 0,
+        "slots": [
+          {
+            "filled": true,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 1
+      }
+    ]
+  },
+  {
+    "id": "r10-commit-overflow-warning",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 30,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 20,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 50,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 6,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-01",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-11-30",
+          "estimateError": 0,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写季度报告",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#3>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "打电话订票",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "warnings": [
+        "今日承诺共 100 个番茄钟，超过你近 6 个已完成自然日的日均产能（5 个），建议精简一些。",
+        "「客厅整洁」预估超过 7 个番茄钟，建议拆分。",
+        "「写季度报告」预估超过 7 个番茄钟，建议拆分。",
+        "「打电话订票」预估超过 7 个番茄钟，建议拆分。"
+      ]
+    }
+  },
+  {
+    "id": "r11-review-four-stages",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-03",
+          "estimateError": 0,
+          "pomodoros": 1,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "review": {
+        "date": "2026-12-03",
+        "estimateError": 0,
+        "notes": [
+          "预估误差为 0：估计与实际刚好吻合。",
+          "没有重估：预估一次到位。",
+          "缓冲区萧条（3 < 目标 10）：清单太空，可以再补充一些活动。"
+        ],
+        "pomodoros": 1,
+        "reestimates": 0,
+        "reviewed": true,
+        "stages": {
+          "processed": true,
+          "recorded": true,
+          "tracked": true,
+          "visualized": true
+        },
+        "stats": {
+          "avgDailyPomodoros": 1,
+          "avgLeadTimeDays": 0,
+          "avgPomodorosPerActivity": 0,
+          "drumBufferRope": {
+            "buffer": 3,
+            "bufferDays": 10,
+            "drum": 1,
+            "hasHistory": true,
+            "status": "scarce",
+            "target": 10,
+            "todayPomodoros": 1
+          }
+        }
+      }
+    }
+  },
+  {
+    "error": "未知的回顾阶段：bogus",
+    "id": "r11-review-invalid-stage",
+    "ok": false,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "r12-estimate-error-sign",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "活动A",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 4,
+          "id": "<ID#2>",
+          "title": "活动B",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 2,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              }
+            ],
+            "title": "活动A",
+            "used": 5
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "活动B",
+            "used": 1
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 6
+        },
+        "pomodorosCompleted": 6,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 1
+  },
+  {
+    "id": "r12-reestimate-count",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "活动A",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 4,
+          "id": "<ID#2>",
+          "title": "活动B",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 2,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              }
+            ],
+            "title": "活动A",
+            "used": 5
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "活动B",
+            "used": 1
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 6
+        },
+        "pomodorosCompleted": 6,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 1
+  },
+  {
+    "id": "r13-drum-average",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 30,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 20,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 50,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 6,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-01",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-11-30",
+          "estimateError": 0,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 5
+  },
+  {
+    "id": "r13-no-history-falls-back",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 0
+  },
+  {
+    "id": "r13-rope-target",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 30,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 20,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 50,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 6,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-01",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-11-30",
+          "estimateError": 0,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "buffer": 100,
+      "bufferDays": 10,
+      "drum": 5,
+      "hasHistory": true,
+      "status": "surplus",
+      "target": 50,
+      "todayPomodoros": 0
+    }
+  },
+  {
+    "id": "r13-rope-scarce",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 9,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": false,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "buffer": 1,
+      "bufferDays": 10,
+      "drum": 9,
+      "hasHistory": true,
+      "status": "scarce",
+      "target": 90,
+      "todayPomodoros": 0
+    }
+  },
+  {
+    "id": "r13-build-stats",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 30,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 20,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 50,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 6,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-01",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-11-30",
+          "estimateError": 0,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "avgDailyPomodoros": 5,
+      "avgLeadTimeDays": 0,
+      "avgPomodorosPerActivity": 0,
+      "drumBufferRope": {
+        "buffer": 100,
+        "bufferDays": 10,
+        "drum": 5,
+        "hasHistory": true,
+        "status": "surplus",
+        "target": 50,
+        "todayPomodoros": 0
+      }
+    }
+  },
+  {
+    "id": "r14-pick-single-current",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写季度报告",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#2>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#2>",
+      "completed": false,
+      "externalMarks": [],
+      "internalMarks": [],
+      "needsSplit": false,
+      "pendingReestimate": null,
+      "reestimateLevel": 0,
+      "slots": [
+        {
+          "filled": false,
+          "kind": "box"
+        },
+        {
+          "filled": false,
+          "kind": "box"
+        }
+      ],
+      "title": "写季度报告",
+      "used": 0
+    }
+  },
+  {
+    "error": "番茄钟进行中，不能切换当前活动（等响铃后再切换）",
+    "id": "r2-no-pick-while-timer-running",
+    "ok": false,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写季度报告",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "r2-pick-allowed-after-timer-settles",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-03",
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": true,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写季度报告",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#2>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#2>",
+      "completed": false,
+      "externalMarks": [],
+      "internalMarks": [],
+      "needsSplit": false,
+      "pendingReestimate": null,
+      "reestimateLevel": 0,
+      "slots": [
+        {
+          "filled": false,
+          "kind": "box"
+        },
+        {
+          "filled": false,
+          "kind": "box"
+        }
+      ],
+      "title": "写季度报告",
+      "used": 0
+    }
+  },
+  {
+    "id": "r4-buckets-not-merged",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "transaction",
+        "minutes": 40,
+        "remainingSeconds": 0,
+        "ringing": true,
+        "settled": {
+          "activityId": null,
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "transaction",
+          "minutes": 40
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1,
+          "40": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": true
+  },
+  {
+    "id": "g4-day-rollover",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "昨日活动",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 2,
+          "reestimates": 0,
+          "reviewed": false,
+          "stages": {
+            "processed": false,
+            "recorded": false,
+            "tracked": false,
+            "visualized": false
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": true
+  },
+  {
+    "id": "lazy-settle",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "惰性结算",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": true,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "惰性结算",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": true
+  },
+  {
+    "id": "api-activities-create",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#4>",
+          "title": "写周报",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activity": {
+        "committedOn": null,
+        "createdAt": "2026-12-03T02:00:00.000Z",
+        "deadline": null,
+        "done": false,
+        "doneAt": null,
+        "estimate": 2,
+        "id": "<ID#4>",
+        "title": "写周报",
+        "unplanned": false
+      },
+      "ok": true,
+      "warnings": []
+    }
+  },
+  {
+    "id": "api-activities-create-warning-over-7",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 8,
+          "id": "<ID#4>",
+          "title": "太大的活动",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activity": {
+        "committedOn": null,
+        "createdAt": "2026-12-03T02:00:00.000Z",
+        "deadline": null,
+        "done": false,
+        "doneAt": null,
+        "estimate": 8,
+        "id": "<ID#4>",
+        "title": "太大的活动",
+        "unplanned": false
+      },
+      "ok": true,
+      "warnings": [
+        "预估 8 个番茄钟已超过 7 个，建议拆分成多个活动（太复杂则预估不准）。"
+      ]
+    }
+  },
+  {
+    "error": "活动标题不能为空",
+    "id": "api-activities-create-empty-title-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "api-activities-update-estimate-rebuilds-slots",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activity": {
+        "committedOn": null,
+        "createdAt": "2026-12-03T02:00:00.000Z",
+        "deadline": null,
+        "done": false,
+        "doneAt": null,
+        "estimate": 2,
+        "id": "<ID#1>",
+        "title": "客厅整洁",
+        "unplanned": false
+      },
+      "ok": true,
+      "warnings": []
+    }
+  },
+  {
+    "error": "预估不能小于已完成的番茄钟数（1）",
+    "id": "api-activities-update-below-filled-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 0,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "api-activities-remove",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "removed": "<ID#3>"
+    }
+  },
+  {
+    "id": "api-today-slot-reestimate",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 1,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              },
+              {
+                "filled": false,
+                "kind": "circle"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "entry": {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 1,
+        "slots": [
+          {
+            "filled": true,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          },
+          {
+            "filled": false,
+            "kind": "circle"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 1
+      },
+      "kind": "circle",
+      "ok": true,
+      "reestimated": 2
+    }
+  },
+  {
+    "id": "api-today-finish-and-undo",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "entry": {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 0,
+        "slots": [
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 0
+      },
+      "ok": true
+    }
+  },
+  {
+    "id": "api-timer-full-flow",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 1
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 1
+      }
+    }
+  },
+  {
+    "id": "api-records-list",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "records": [],
+      "today": {
+        "date": "2026-12-03",
+        "estimateError": 0,
+        "live": true,
+        "pomodoros": 1,
+        "reestimates": 0,
+        "reviewed": false,
+        "stages": {
+          "processed": false,
+          "recorded": false,
+          "tracked": false,
+          "visualized": false
+        }
+      }
+    }
+  },
+  {
+    "id": "api-settings-update",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 30,
+        "shortBreakMinutes": 5,
+        "soundEnabled": false,
+        "userName": "小明"
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 30,
+        "shortBreakMinutes": 5,
+        "soundEnabled": false,
+        "userName": "小明"
+      }
+    }
+  },
+  {
+    "error": "番茄钟长度必须是 1~180 的整数",
+    "id": "api-settings-update-out-of-range-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "error": "导入的数据格式不正确",
+    "id": "api-settings-import-invalid-rejected",
+    "ok": false,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "api-settings-import-overwrites",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "导入的活动",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 20,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": "导入"
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 20,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "imported": true,
+      "ok": true
+    }
+  },
+  {
+    "id": "core-rules-build-slots",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      {
+        "filled": false,
+        "kind": "box"
+      },
+      {
+        "filled": false,
+        "kind": "box"
+      },
+      {
+        "filled": false,
+        "kind": "box"
+      }
+    ]
+  },
+  {
+    "id": "core-rules-drawx",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "drawn": true,
+      "entry": {
+        "activityId": "<ID#1>",
+        "completed": false,
+        "externalMarks": [],
+        "internalMarks": [],
+        "needsSplit": false,
+        "pendingReestimate": null,
+        "reestimateLevel": 0,
+        "slots": [
+          {
+            "filled": true,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          },
+          {
+            "filled": false,
+            "kind": "box"
+          }
+        ],
+        "title": "客厅整洁",
+        "used": 1
+      }
+    }
+  },
+  {
+    "id": "core-rules-finish-activity",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "completed": true,
+      "externalMarks": [],
+      "internalMarks": [],
+      "needsSplit": false,
+      "pendingReestimate": null,
+      "reestimateLevel": 0,
+      "slots": [
+        {
+          "filled": false,
+          "kind": "box"
+        },
+        {
+          "filled": false,
+          "kind": "box"
+        },
+        {
+          "filled": false,
+          "kind": "box"
+        }
+      ],
+      "title": "客厅整洁",
+      "used": 0
+    }
+  },
+  {
+    "id": "core-rules-undo-finish",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "活动A",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 4,
+          "id": "<ID#2>",
+          "title": "活动B",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 2,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              }
+            ],
+            "title": "活动A",
+            "used": 5
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "活动B",
+            "used": 1
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 6
+        },
+        "pomodorosCompleted": 6,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "completed": false,
+      "externalMarks": [],
+      "internalMarks": [],
+      "needsSplit": false,
+      "pendingReestimate": null,
+      "reestimateLevel": 2,
+      "slots": [
+        {
+          "filled": true,
+          "kind": "box"
+        },
+        {
+          "filled": true,
+          "kind": "box"
+        },
+        {
+          "filled": true,
+          "kind": "box"
+        },
+        {
+          "filled": true,
+          "kind": "circle"
+        },
+        {
+          "filled": true,
+          "kind": "circle"
+        }
+      ],
+      "title": "活动A",
+      "used": 5
+    }
+  },
+  {
+    "id": "core-rules-finalize-day",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-03",
+          "estimateError": 0,
+          "pomodoros": 1,
+          "reestimates": 0,
+          "reviewed": false,
+          "stages": {
+            "processed": false,
+            "recorded": false,
+            "tracked": false,
+            "visualized": false
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "date": "2026-12-03",
+      "estimateError": 0,
+      "pomodoros": 1,
+      "reestimates": 0,
+      "reviewed": false,
+      "stages": {
+        "processed": false,
+        "recorded": false,
+        "tracked": false,
+        "visualized": false
+      }
+    }
+  },
+  {
+    "id": "core-rules-refresh-today-record",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-03",
+          "estimateError": 0,
+          "pomodoros": 1,
+          "reestimates": 0,
+          "reviewed": false,
+          "stages": {
+            "processed": false,
+            "recorded": false,
+            "tracked": false,
+            "visualized": false
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "date": "2026-12-03",
+      "estimateError": 0,
+      "pomodoros": 1,
+      "reestimates": 0,
+      "reviewed": false,
+      "stages": {
+        "processed": false,
+        "recorded": false,
+        "tracked": false,
+        "visualized": false
+      }
+    }
+  },
+  {
+    "id": "core-rules-mark-list",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 0,
+          "id": "<ID#2>",
+          "title": "记一个想法",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [
+              {
+                "at": "2026-12-03T02:00:00.000Z",
+                "id": "<ID#3>",
+                "title": "记一个想法"
+              }
+            ],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "at": "2026-12-03T02:00:00.000Z",
+      "id": "<ID#3>",
+      "title": "记一个想法"
+    }
+  },
+  {
+    "id": "core-stats-avg-per-activity",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "活动A",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 4,
+          "id": "<ID#2>",
+          "title": "活动B",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 2,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              }
+            ],
+            "title": "活动A",
+            "used": 5
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "活动B",
+            "used": 1
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 6
+        },
+        "pomodorosCompleted": 6,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 3
+  },
+  {
+    "id": "core-stats-avg-lead-time",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "活动A",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": true,
+          "doneAt": "2026-12-03T02:00:00.000Z",
+          "estimate": 4,
+          "id": "<ID#2>",
+          "title": "活动B",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 2,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              },
+              {
+                "filled": true,
+                "kind": "circle"
+              }
+            ],
+            "title": "活动A",
+            "used": 5
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "活动B",
+            "used": 1
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 6
+        },
+        "pomodorosCompleted": 6,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 0
+  },
+  {
+    "id": "core-api-activities-list",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activities": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "ok": true
+    }
+  },
+  {
+    "id": "core-api-today-pick",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true
+    }
+  },
+  {
+    "id": "core-api-today-mark",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [
+              {
+                "at": "2026-12-03T02:00:00.000Z",
+                "id": "<ID#4>",
+                "title": "临时电话"
+              }
+            ],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": [
+          {
+            "at": "2026-12-03T02:00:00.000Z",
+            "done": false,
+            "from": "external",
+            "id": "<ID#5>",
+            "title": "临时电话"
+          }
+        ]
+      },
+      "version": 1
+    },
+    "value": {
+      "mark": {
+        "at": "2026-12-03T02:00:00.000Z",
+        "id": "<ID#4>",
+        "title": "临时电话"
+      },
+      "ok": true
+    }
+  },
+  {
+    "id": "core-api-timer-ack",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      }
+    }
+  },
+  {
+    "id": "core-api-timer-state",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      }
+    }
+  },
+  {
+    "id": "core-api-stats-only",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 30,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 20,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 50,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": false
+        }
+      ],
+      "records": [
+        {
+          "date": "2026-12-02",
+          "estimateError": 0,
+          "pomodoros": 6,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-01",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-11-30",
+          "estimateError": 0,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "stats": {
+        "avgDailyPomodoros": 5,
+        "avgLeadTimeDays": 0,
+        "avgPomodorosPerActivity": 0,
+        "drumBufferRope": {
+          "buffer": 100,
+          "bufferDays": 10,
+          "drum": 5,
+          "hasHistory": true,
+          "status": "surplus",
+          "target": 50,
+          "todayPomodoros": 0
+        }
+      }
+    }
+  },
+  {
+    "id": "core-api-settings-get",
+    "ok": true,
+    "state": {
+      "activityList": [],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "ok": true,
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      }
+    }
+  },
+  {
+    "id": "core-timer-remaining",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 1500
+  },
+  {
+    "id": "core-timer-ack",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "endsAt": null,
+      "kind": "focus",
+      "minutes": 25,
+      "remainingSeconds": 0,
+      "ringing": false,
+      "settled": {
+        "activityId": "<ID#1>",
+        "at": "2026-12-03T02:00:00.000Z",
+        "kind": "focus",
+        "minutes": 25
+      },
+      "startedAt": null,
+      "status": "idle",
+      "voidedCount": 0
+    }
+  },
+  {
+    "id": "core-timer-resume",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#2>",
+          "title": "写季度报告",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#3>",
+          "title": "打电话订票",
+          "unplanned": true
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": "2026-12-03T02:25:00.000Z",
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 1500,
+        "ringing": false,
+        "settled": null,
+        "startedAt": "2026-12-03T02:00:00.000Z",
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "endsAt": "2026-12-03T02:25:00.000Z",
+      "kind": "focus",
+      "minutes": 25,
+      "remainingSeconds": 1500,
+      "ringing": false,
+      "settled": null,
+      "startedAt": "2026-12-03T02:00:00.000Z",
+      "status": "running",
+      "voidedCount": 0
+    }
+  },
+  {
+    "id": "core-timer-settle",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-03T02:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#1>",
+          "title": "客厅整洁",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": "<ID#1>",
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": true,
+        "settled": {
+          "activityId": "<ID#1>",
+          "at": "2026-12-03T02:00:00.000Z",
+          "kind": "focus",
+          "minutes": 25
+        },
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "客厅整洁",
+            "used": 1
+          }
+        ],
+        "currentActivityId": "<ID#1>",
+        "date": "2026-12-03",
+        "pomodorosByMinutes": {
+          "25": 1
+        },
+        "pomodorosCompleted": 1,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "activityId": "<ID#1>",
+      "at": "2026-12-03T02:00:00.000Z",
+      "kind": "focus",
+      "minutes": 25
+    }
+  }
+]

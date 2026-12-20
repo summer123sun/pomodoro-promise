@@ -1,0 +1,70 @@
+# 共享 golden 夹具（阶段0）
+
+本目录是「双端本地优先 + 对等局域网同步」架构下，Windows（C#/.NET）与 Android（Java）两端
+共同遵守的一致性契约。原 `windows/tools/parity` 用于比对「服务端 JS ↔ Windows C#」；
+服务端删除后，两端各自内置规则引擎，统一回放本目录的静态夹具，防止两端规则漂移。
+
+## 文件
+
+- `core-cases.json`：业务规则/统计/计时/本地接口用例（输入）。
+  - 结构：`{ _comment, clock, states, cases }`，与 parity 用例同形；`steps` 按顺序执行，
+    最后一个 `op` 的返回值为 `value`，执行后的完整状态为 `state`。
+  - 来源：从 `windows/tools/parity/cases.json` 冻结全部不含 `sync.*` 步骤的用例，并补充了
+    未覆盖的非 sync op（共 68 例）。`stats.totalPomodoros` 在 JS parity 派发中无对应导出
+    （历史死分支），故不在夹具覆盖范围；`sync.*` 属于旧的角色式同步，由 `merge-vectors.json` 取代。
+  - `clock` 固定为 `2026-12-03T02:00:00.000Z`（UTC+8 本地 10:00，自然日仍为 2026-12-03）。
+- `core-expected.json`：`core-cases.json` 逐例的期望输出数组（顺序一致），每项
+  `{ id, ok, value?, error?, state }`，已做确定性归一化（见下）。
+- `merge-vectors.json`：对称字段级 LWW 合并向量，每项 `{ id, a, b, expected }`；
+  `a`/`b` 为信封或 `null`，`expected` 为对称合并结果信封。生成时已断言交换律与幂等性。
+
+## 归一化规则（比较前对 C# / Java 实际输出执行，与旧 parity.js 一致）
+
+1. 对象键按字典序（UTF-16 码元序）排序后递归遍历。
+2. 剥离路径 `state.today.notes` 与 `state.sync`（含 `state.sync.*`）。
+3. 匹配 `^[amu]_[0-9a-z]+$` 的字符串（随机 uid）按首次出现顺序替换为 `<ID#1>`、`<ID#2>`…；
+   每个 case 独立计数。
+4. 规范化 JSON 比较时，整数型数字统一输出为十进制整数（`25` / `25.0` 等价），
+   其余数字按最短往返形式；字符串/布尔/null 按标准 JSON 转义。
+5. `ok:false` 的用例同时比较 `error` 文案与最终 `state`。
+
+## 对称字段级 LWW 合并契约（C# / Java 各自实现必须一致）
+
+信封：`{ value: object|null, updatedAt: string|null, fieldUpdatedAt: { [field]: string } }`。
+`null` 信封表示实体不存在；`value === null` 表示删除墓碑。字符串时间戳为定长 ISO，
+字典序即时间序（比较按 UTF-16 码元序）；缺失视为比任何字符串都小。
+
+1. 归一化：`fieldUpdatedAt` 只保留字符串值、键按字典序；`updatedAt` 非字符串视为 `null`。
+2. 一方为 `null`：返回另一方的归一化信封（不补字段时间戳）；双方都 `null` 返回
+   `{ value: null, updatedAt: null, fieldUpdatedAt: {} }`。
+3. 双方都是墓碑：`{ value: null, updatedAt: max(a.updatedAt, b.updatedAt), fieldUpdatedAt: {} }`。
+4. 一方墓碑 D、一方有值 V：比较实体级 `updatedAt`：
+   - 若 `V.updatedAt` 是字符串且（`D.updatedAt` 非字符串或 `V.updatedAt > D.updatedAt`）→ 值复活：
+     对 `V.value` 每个键（按键字典序）填 `ft[k] = V.fieldUpdatedAt[k]`（若是字符串），
+     否则 `V.updatedAt`（若是字符串），否则省略该键；
+     返回 `{ value: V.value, updatedAt: max(V.updatedAt, maxOfFieldTs(ft)), fieldUpdatedAt: ft }`。
+   - 否则（时间戳相等、双方都缺失、或 D 更晚）→ 墓碑胜：`{ value: null, updatedAt: D.updatedAt, fieldUpdatedAt: {} }`。
+5. 双方都有对象值：键取并集按键字典序，逐字段：
+   - 字段只在一方：取该方值；字段时间戳 = 该方 `fieldUpdatedAt[f]`（若是字符串），
+     否则该方 `updatedAt`（若是字符串），否则不记时间戳。
+   - 双方都有：比较字段时间戳（`fieldUpdatedAt[f]`，缺失视为最小）；更晚者胜；
+     相等（含都缺失）时比较 `canonical(值)` 的 UTF-16 字典序，较大者胜；值完全相等任取。
+     胜方字段时间戳若是字符串则记入 `outTs[f]`。
+   - 输出 `value` = 合并后对象；`fieldUpdatedAt = sorted(outTs)`；
+     `updatedAt = max(maxOfFieldTs(outTs), a.updatedAt, b.updatedAt)`。
+6. `canonical(value)`：`null`→`null`；数字用 JSON 最短表示；布尔/字符串用 JSON 字面量；
+   数组 `[v1,v2,...]` 保持顺序；对象键按字典序 `{"k":v,...}`。
+7. 结果不包含 conflicts 字段；同一对信封无论谁先谁后结果必须完全一致（交换律），
+   且与已有合并结果再合并保持不变（幂等）。
+
+## 生成与维护
+
+- 生成命令（仓库根）：`node tools/golden/generate.js`
+  - 读取 `core-cases.json`，通过 `windows/tools/parity/parity.js run` 调用现有 JS 服务端（固定时钟）
+    产出原始结果，再做上述归一化写入 `core-expected.json`。
+  - 参考实现 `tools/golden/symmetric-merge.js` 生成 `merge-vectors.json`，并断言每个向量的
+    交换律、对幂等性。
+  - 连续两次执行产物逐字节一致；`core-cases.json` 为手工维护的输入，不由脚本生成。
+- 阶段4删除 `server/` 后，`tools/golden/` 与 `windows/tools/parity/` 一并移除，仅保留本目录静态夹具；
+  C# xUnit（`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs`）与 Java JUnit（阶段1起）
+  直接回放 `core-cases.json` + `core-expected.json`，C#/Java 的对称合并单测回放 `merge-vectors.json`。

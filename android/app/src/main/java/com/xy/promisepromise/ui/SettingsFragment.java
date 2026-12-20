@@ -23,8 +23,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 设置视图：服务器地址与访问令牌存在本机（SharedPreferences），
- * 计时时长与音效开关走服务端 PUT /api/settings。
+ * 设置视图：局域网同步地址与访问令牌存在本机（SharedPreferences），
+ * 计时时长与音效开关走本地引擎 PUT /api/settings。
  */
 public class SettingsFragment extends Fragment implements AppController.Listener {
 
@@ -92,7 +92,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
             @Override
             public void onClick(View view) {
                 controller().pullChanges();
-                toast("已请求同步");
+                toast("已刷新本机数据");
             }
         });
         btnAbout.setOnClickListener(new View.OnClickListener() {
@@ -212,7 +212,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         }
         controller.prefs().setServer(server);
         controller.prefs().setToken(token);
-        toast("连接设置已保存");
+        toast("同步设置已保存");
         controller.refresh();
     }
 

@@ -1,0 +1,624 @@
+package com.xy.promisepromise.engine;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.TimeZone;
+
+/** 领域规则层（SPEC §7 R1~R15），按 server/domain/rules.js 逐条移植。 */
+public final class Rules {
+
+    public static final String KIND_BOX = "box";
+    public static final String KIND_CIRCLE = "circle";
+    public static final String KIND_TRIANGLE = "triangle";
+
+    private final Clock clock;
+    private final Random random = new Random();
+
+    public Rules(Clock clock) {
+        this.clock = clock;
+    }
+
+    public long nowMs() {
+        return clock.nowMs();
+    }
+
+    public String nowIso() {
+        return isoFromMs(clock.nowMs());
+    }
+
+    public static String isoFromMs(long ms) {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.format(new Date(ms));
+    }
+
+    public static long parseIso(String iso) {
+        if (iso == null || iso.isEmpty()) return 0L;
+        String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"};
+        for (String p : patterns) {
+            try {
+                SimpleDateFormat f = new SimpleDateFormat(p, Locale.US);
+                f.setTimeZone(TimeZone.getTimeZone("UTC"));
+                Date d = f.parse(iso);
+                if (d != null) return d.getTime();
+            } catch (ParseException ignored) {
+                // 试下一个格式
+            }
+        }
+        return 0L;
+    }
+
+    /** 本地自然日 YYYY-MM-DD（与 JS new Date() 本地时区口径一致）。 */
+    public String localDate() {
+        return localDate(clock.nowMs());
+    }
+
+    public static String localDate(long ms) {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        return f.format(new Date(ms));
+    }
+
+    public String uid(String prefix) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(prefix).append('_').append(Long.toString(clock.nowMs(), 36));
+        String chars = "0123456789abcdefghijklmnopqrstuvwxyz";
+        for (int i = 0; i < 5; i++) {
+            sb.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return sb.toString();
+    }
+
+    public static Map<String, Object> defaultSettings() {
+        Map<String, Object> s = new LinkedHashMap<String, Object>();
+        s.put("userName", "");
+        s.put("pomodoroMinutes", Values.L(25));
+        s.put("shortBreakMinutes", Values.L(5));
+        s.put("longBreakMinutes", Values.L(20));
+        s.put("longBreakEvery", Values.L(4));
+        s.put("bufferDays", Values.L(10));
+        s.put("soundEnabled", Boolean.TRUE);
+        return s;
+    }
+
+    public Map<String, Object> newToday(String date) {
+        Map<String, Object> t = new LinkedHashMap<String, Object>();
+        t.put("date", date);
+        t.put("committed", new ArrayList<Object>());
+        t.put("unplannedUrgent", new ArrayList<Object>());
+        t.put("currentActivityId", null);
+        t.put("pomodorosCompleted", Values.L(0));
+        t.put("pomodorosByMinutes", new LinkedHashMap<String, Object>());
+        return t;
+    }
+
+    public Map<String, Object> newTimer() {
+        Map<String, Object> t = new LinkedHashMap<String, Object>();
+        t.put("status", "idle");
+        t.put("kind", "focus");
+        t.put("minutes", Values.L(25));
+        t.put("activityId", null);
+        t.put("startedAt", null);
+        t.put("endsAt", null);
+        t.put("remainingSeconds", Values.L(0));
+        t.put("voidedCount", Values.L(0));
+        t.put("settled", null);
+        t.put("ringing", Boolean.FALSE);
+        return t;
+    }
+
+    public Map<String, Object> createInitialState() {
+        Map<String, Object> state = new LinkedHashMap<String, Object>();
+        state.put("version", Values.L(1));
+        state.put("settings", defaultSettings());
+        state.put("activityList", new ArrayList<Object>());
+        state.put("today", newToday(localDate()));
+        state.put("records", new ArrayList<Object>());
+        state.put("timer", newTimer());
+        return state;
+    }
+
+    /** R5：预估只能是整数个番茄钟；<1 记 0；>7 由 UI 强提示拆分。 */
+    public Object validateEstimate(Object raw) {
+        double value;
+        if (raw instanceof Number) {
+            value = ((Number) raw).doubleValue();
+        } else {
+            String s = (raw == null) ? "" : Values.jsString(raw).trim();
+            value = Values.numFromString(s);
+        }
+        if (!isFinite(value)) throw new RuleException("预估番茄数必须是数字");
+        if (value != Math.floor(value)) throw new RuleException("预估番茄数必须是整数个番茄钟，不能用小数");
+        if (value < 0) throw new RuleException("预估番茄数不能小于 0");
+        if (value > 99) throw new RuleException("预估番茄数过大，请拆分活动（上限 99）");
+        return Values.L((long) value);
+    }
+
+    private static boolean isFinite(double d) {
+        return !Double.isNaN(d) && !Double.isInfinite(d);
+    }
+
+    public List<Object> buildSlots(long estimate) {
+        List<Object> slots = new ArrayList<Object>();
+        for (long i = 0; i < estimate; i++) {
+            Map<String, Object> slot = new LinkedHashMap<String, Object>();
+            slot.put("kind", KIND_BOX);
+            slot.put("filled", Boolean.FALSE);
+            slots.add(slot);
+        }
+        return slots;
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> findCommitted(Map<String, Object> state, String activityId) {
+        if (activityId == null) return null;
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        if (today == null) return null;
+        List<Object> committed = Values.asList(today.get("committed"));
+        if (committed == null) return null;
+        for (Object o : committed) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e != null && activityId.equals(e.get("activityId"))) return e;
+        }
+        return null;
+    }
+
+    private static Map<String, Object> findActivity(Map<String, Object> state, String id) {
+        List<Object> list = Values.asList(state.get("activityList"));
+        if (list == null || id == null) return null;
+        for (Object o : list) {
+            Map<String, Object> a = Values.asMap(o);
+            if (a != null && id.equals(a.get("id"))) return a;
+        }
+        return null;
+    }
+
+    /** R10 承诺制：从活动清单挑选今日待办（合并语义，保留已有进度）。 */
+    public List<Object> commitActivities(Map<String, Object> state, List<String> activityIds) {
+        if (activityIds == null || activityIds.isEmpty()) throw new RuleException("请先选择要承诺的活动");
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        List<Object> existingCommitted = Values.asList(today.get("committed"));
+        if (existingCommitted == null) existingCommitted = new ArrayList<Object>();
+        List<Object> next = new ArrayList<Object>();
+        for (String id : activityIds) {
+            Map<String, Object> activity = findActivity(state, id);
+            if (activity == null) throw new RuleException("活动不存在：" + id);
+            if (Values.truthy(activity.get("done"))) continue;
+            Map<String, Object> existing = null;
+            for (Object o : existingCommitted) {
+                Map<String, Object> e = Values.asMap(o);
+                if (e != null && id.equals(e.get("activityId"))) {
+                    existing = e;
+                    break;
+                }
+            }
+            if (existing != null) {
+                next.add(existing);
+                continue;
+            }
+            long estimate = Values.lng(activity, "estimate", 0);
+            Map<String, Object> entry = new LinkedHashMap<String, Object>();
+            entry.put("activityId", activity.get("id"));
+            entry.put("title", activity.get("title"));
+            entry.put("slots", buildSlots(estimate));
+            entry.put("completed", Boolean.FALSE);
+            entry.put("used", Values.L(0));
+            entry.put("internalMarks", new ArrayList<Object>());
+            entry.put("externalMarks", new ArrayList<Object>());
+            entry.put("reestimateLevel", Values.L(0));
+            entry.put("pendingReestimate", null);
+            entry.put("needsSplit", Boolean.FALSE);
+            next.add(entry);
+            activity.put("committedOn", today.get("date"));
+        }
+        for (Object o : existingCommitted) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e == null) continue;
+            boolean found = false;
+            for (Object n : next) {
+                Map<String, Object> ne = Values.asMap(n);
+                if (ne != null && String.valueOf(e.get("activityId")).equals(String.valueOf(ne.get("activityId")))) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) next.add(e);
+        }
+        today.put("committed", next);
+        return next;
+    }
+
+    /** R14/R2：选中即唯一当前活动；计时进行中（含暂停）不可切换。 */
+    public Map<String, Object> pickActivity(Map<String, Object> state, String activityId) {
+        Map<String, Object> entry = findCommitted(state, activityId);
+        if (entry == null) throw new RuleException("该活动不在今日待办中");
+        if (Values.truthy(entry.get("completed"))) throw new RuleException("该活动已完成");
+        Map<String, Object> t = Values.asMap(state.get("timer"));
+        String status = (t == null) ? "" : Values.str(t, "status", "idle");
+        if ("running".equals(status) || "paused".equals(status)) {
+            throw new RuleException("番茄钟进行中，不能切换当前活动（等响铃后再切换）");
+        }
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        today.put("currentActivityId", activityId);
+        return entry;
+    }
+
+    /** R7/R8/R9：中断记撇号/减号；不打断计时。 */
+    public Map<String, Object> markInterruption(Map<String, Object> state, Map<String, Object> payload) {
+        Map<String, Object> p = (payload == null) ? new LinkedHashMap<String, Object>() : payload;
+        String type = "external".equals(p.get("type")) ? "external" : "internal";
+        String title = Values.orEmptyString(p.get("title"));
+        if (title.isEmpty()) throw new RuleException("中断事项标题不能为空");
+        String place = "list".equals(p.get("place")) ? "list" : "today";
+        String at = nowIso();
+        Map<String, Object> mark = new LinkedHashMap<String, Object>();
+        mark.put("id", uid("m"));
+        mark.put("at", at);
+        mark.put("title", title);
+
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        Object cur = today.get("currentActivityId");
+        Map<String, Object> entry = (cur instanceof String) ? findCommitted(state, (String) cur) : null;
+        if (entry != null) {
+            String key = "internal".equals(type) ? "internalMarks" : "externalMarks";
+            List<Object> marks = Values.asList(entry.get(key));
+            if (marks == null) {
+                marks = new ArrayList<Object>();
+                entry.put(key, marks);
+            }
+            marks.add(mark);
+        }
+        if ("today".equals(place)) {
+            List<Object> urgent = Values.asList(today.get("unplannedUrgent"));
+            if (urgent == null) {
+                urgent = new ArrayList<Object>();
+                today.put("unplannedUrgent", urgent);
+            }
+            Map<String, Object> u = new LinkedHashMap<String, Object>();
+            u.put("id", uid("u"));
+            u.put("title", title);
+            u.put("from", type);
+            u.put("at", mark.get("at"));
+            u.put("done", Boolean.FALSE);
+            urgent.add(u);
+        } else {
+            List<Object> list = Values.asList(state.get("activityList"));
+            if (list == null) {
+                list = new ArrayList<Object>();
+                state.put("activityList", list);
+            }
+            Map<String, Object> a = new LinkedHashMap<String, Object>();
+            a.put("id", uid("a"));
+            a.put("title", title);
+            a.put("estimate", Values.L(0));
+            Object deadline = p.get("deadline");
+            a.put("deadline", Values.truthy(deadline) ? deadline : null);
+            a.put("unplanned", Boolean.TRUE);
+            a.put("done", Boolean.FALSE);
+            a.put("doneAt", null);
+            a.put("createdAt", mark.get("at"));
+            a.put("committedOn", null);
+            list.add(a);
+        }
+        return mark;
+    }
+
+    /** 活动完成：划掉今日待办条目，并在活动清单标记 done 归档。 */
+    public Map<String, Object> finishActivity(Map<String, Object> state, String activityId) {
+        Map<String, Object> entry = findCommitted(state, activityId);
+        Map<String, Object> activity = findActivity(state, activityId);
+        if (entry == null && activity == null) throw new RuleException("活动不存在");
+        if (entry != null) {
+            entry.put("completed", Boolean.TRUE);
+            entry.put("pendingReestimate", null);
+        }
+        if (activity != null) {
+            activity.put("done", Boolean.TRUE);
+            activity.put("doneAt", nowIso());
+            activity.put("committedOn", null);
+        }
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        if (activityId != null && activityId.equals(today.get("currentActivityId"))) {
+            today.put("currentActivityId", null);
+        }
+        return entry;
+    }
+
+    public Map<String, Object> undoFinish(Map<String, Object> state, String activityId) {
+        Map<String, Object> entry = findCommitted(state, activityId);
+        Map<String, Object> activity = findActivity(state, activityId);
+        if (entry == null && activity == null) throw new RuleException("活动不存在");
+        if (entry != null) entry.put("completed", Boolean.FALSE);
+        if (activity != null) {
+            activity.put("done", Boolean.FALSE);
+            activity.put("doneAt", null);
+        }
+        return entry;
+    }
+
+    /* ---------------- slots / 重估序列（R6） ---------------- */
+
+    private static boolean emptySlotsLeft(Map<String, Object> entry) {
+        List<Object> slots = Values.asList(entry.get("slots"));
+        for (Object o : slots) {
+            Map<String, Object> s = Values.asMap(o);
+            if (s != null && !Values.truthy(s.get("filled"))) return true;
+        }
+        return false;
+    }
+
+    public static long consumedSlots(Map<String, Object> entry) {
+        long n = 0;
+        List<Object> slots = Values.asList(entry.get("slots"));
+        if (slots != null) {
+            for (Object o : slots) {
+                Map<String, Object> s = Values.asMap(o);
+                if (s != null && Values.truthy(s.get("filled"))) n++;
+            }
+        }
+        return n;
+    }
+
+    public static long reservedSlots(Map<String, Object> entry) {
+        long n = 0;
+        List<Object> slots = Values.asList(entry.get("slots"));
+        if (slots != null) {
+            for (Object o : slots) {
+                Map<String, Object> s = Values.asMap(o);
+                if (s != null && KIND_BOX.equals(s.get("kind"))) n++;
+            }
+        }
+        return n;
+    }
+
+    private static String nextTier(long level) {
+        if (level == 0) return KIND_CIRCLE;
+        if (level == 1) return KIND_TRIANGLE;
+        return null;
+    }
+
+    private static void markNeedsReestimate(Map<String, Object> entry) {
+        if (Values.truthy(entry.get("completed"))) return;
+        long level = Values.lng(entry, "reestimateLevel", 0);
+        if (level >= 2) {
+            entry.put("needsSplit", Boolean.TRUE);
+            return;
+        }
+        String target = nextTier(level);
+        if (target == null) {
+            entry.put("needsSplit", Boolean.TRUE);
+            return;
+        }
+        Map<String, Object> pending = new LinkedHashMap<String, Object>();
+        pending.put("next", target);
+        pending.put("count", Values.L(1));
+        entry.put("pendingReestimate", pending);
+        entry.put("reestimateLevel", Values.L(KIND_CIRCLE.equals(target) ? 1 : 2));
+    }
+
+    public Map<String, Object> drawX(Map<String, Object> state, String activityId) {
+        Map<String, Object> entry = findCommitted(state, activityId);
+        if (entry == null) throw new RuleException("该活动不在今日待办中");
+        if (Values.truthy(entry.get("completed"))) throw new RuleException("该活动已完成");
+        List<Object> slots = Values.asList(entry.get("slots"));
+        int idx = -1;
+        for (int i = 0; i < slots.size(); i++) {
+            Map<String, Object> s = Values.asMap(slots.get(i));
+            if (s != null && !Values.truthy(s.get("filled"))) {
+                idx = i;
+                break;
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        if (idx == -1) {
+            entry.put("pendingFill", Boolean.TRUE);
+            markNeedsReestimate(entry);
+            out.put("drawn", Boolean.FALSE);
+            out.put("entry", entry);
+            return out;
+        }
+        Map<String, Object> old = Values.asMap(slots.get(idx));
+        Map<String, Object> filled = new LinkedHashMap<String, Object>();
+        filled.put("kind", old.get("kind"));
+        filled.put("filled", Boolean.TRUE);
+        slots.set(idx, filled);
+        entry.put("used", Values.L(consumedSlots(entry)));
+        if (!emptySlotsLeft(entry)) markNeedsReestimate(entry);
+        out.put("drawn", Boolean.TRUE);
+        out.put("entry", entry);
+        return out;
+    }
+
+    public Map<String, Object> applyReestimate(Map<String, Object> state, String activityId, Object count) {
+        Map<String, Object> entry = findCommitted(state, activityId);
+        if (entry == null) throw new RuleException("该活动不在今日待办中");
+        double n = Values.num(count);
+        if (Double.isNaN(n) || Double.isInfinite(n) || n != Math.floor(n) || n < 1) {
+            throw new RuleException("二次预估的数目必须是 >= 1 的整数");
+        }
+        Map<String, Object> pending = Values.asMap(entry.get("pendingReestimate"));
+        String target;
+        if (pending != null) {
+            String next = Values.strOrNull(pending, "next");
+            target = next;
+        } else {
+            target = nextTier(Values.lng(entry, "reestimateLevel", 0));
+        }
+        if (target == null) throw new RuleException("三次预估已用尽，请把活动拆开");
+        long cap = Math.min((long) n, 99L);
+        List<Object> slots = Values.asList(entry.get("slots"));
+        for (long i = 0; i < cap; i++) {
+            Map<String, Object> slot = new LinkedHashMap<String, Object>();
+            slot.put("kind", target);
+            slot.put("filled", Boolean.FALSE);
+            slots.add(slot);
+        }
+        if (KIND_CIRCLE.equals(target)) {
+            entry.put("reestimateLevel", Values.L(Math.max(Values.lng(entry, "reestimateLevel", 0), 1L)));
+        } else {
+            entry.put("reestimateLevel", Values.L(2));
+        }
+        entry.put("pendingReestimate", null);
+        entry.put("needsSplit", Boolean.FALSE);
+        if (Values.truthy(entry.get("pendingFill"))) {
+            entry.put("pendingFill", Boolean.FALSE);
+            int idx = -1;
+            for (int i = 0; i < slots.size(); i++) {
+                Map<String, Object> s = Values.asMap(slots.get(i));
+                if (s != null && !Values.truthy(s.get("filled"))) {
+                    idx = i;
+                    break;
+                }
+            }
+            if (idx != -1) {
+                Map<String, Object> old = Values.asMap(slots.get(idx));
+                Map<String, Object> filled = new LinkedHashMap<String, Object>();
+                filled.put("kind", old.get("kind"));
+                filled.put("filled", Boolean.TRUE);
+                slots.set(idx, filled);
+            }
+            entry.put("used", Values.L(consumedSlots(entry)));
+        }
+        Map<String, Object> out = new LinkedHashMap<String, Object>();
+        out.put("entry", entry);
+        out.put("added", Values.L(cap));
+        out.put("kind", target);
+        return out;
+    }
+
+    /* ---------------- 记录与预估误差（R12） ---------------- */
+
+    public static long computeEstimateError(List<Object> committed) {
+        long sum = 0;
+        if (committed != null) {
+            for (Object o : committed) {
+                Map<String, Object> entry = Values.asMap(o);
+                if (entry == null || !Values.truthy(entry.get("completed"))) continue;
+                sum += reservedSlots(entry) - consumedSlots(entry);
+            }
+        }
+        return sum;
+    }
+
+    public static long countReestimates(List<Object> committed) {
+        long n = 0;
+        if (committed != null) {
+            for (Object o : committed) {
+                Map<String, Object> entry = Values.asMap(o);
+                if (entry == null) continue;
+                List<Object> slots = Values.asList(entry.get("slots"));
+                if (slots == null) continue;
+                for (Object so : slots) {
+                    Map<String, Object> s = Values.asMap(so);
+                    if (s != null && !KIND_BOX.equals(s.get("kind"))) {
+                        n++;
+                        break;
+                    }
+                }
+            }
+        }
+        return n;
+    }
+
+    public Map<String, Object> recordFor(Map<String, Object> state, String date) {
+        List<Object> records = Values.asList(state == null ? null : state.get("records"));
+        if (records == null) return null;
+        for (Object o : records) {
+            Map<String, Object> r = Values.asMap(o);
+            if (r != null && date != null && date.equals(r.get("date"))) return r;
+        }
+        return null;
+    }
+
+    public Map<String, Object> newRecord(String date) {
+        Map<String, Object> stages = new LinkedHashMap<String, Object>();
+        stages.put("tracked", Boolean.FALSE);
+        stages.put("recorded", Boolean.FALSE);
+        stages.put("processed", Boolean.FALSE);
+        stages.put("visualized", Boolean.FALSE);
+        Map<String, Object> r = new LinkedHashMap<String, Object>();
+        r.put("date", date);
+        r.put("pomodoros", Values.L(0));
+        r.put("estimateError", Values.L(0));
+        r.put("reestimates", Values.L(0));
+        r.put("reviewed", Boolean.FALSE);
+        r.put("stages", stages);
+        return r;
+    }
+
+    public Map<String, Object> upsertRecord(Map<String, Object> state, Map<String, Object> record) {
+        List<Object> list = Values.asList(state.get("records"));
+        if (list == null) {
+            list = new ArrayList<Object>();
+            state.put("records", list);
+        }
+        int idx = -1;
+        for (int i = 0; i < list.size(); i++) {
+            Map<String, Object> r = Values.asMap(list.get(i));
+            if (r != null && record.get("date").equals(r.get("date"))) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx >= 0) {
+            Map<String, Object> merged = new LinkedHashMap<String, Object>(Values.asMap(list.get(idx)));
+            merged.putAll(record);
+            list.set(idx, merged);
+            return merged;
+        }
+        list.add(record);
+        return record;
+    }
+
+    public Map<String, Object> finalizeDay(Map<String, Object> state) {
+        Map<String, Object> day = Values.asMap(state.get("today"));
+        Map<String, Object> existing = recordFor(state, Values.str(day, "date", ""));
+        Map<String, Object> record = (existing != null) ? existing : newRecord(Values.str(day, "date", ""));
+        record.put("pomodoros", Values.L(Values.lng(day, "pomodorosCompleted", 0)));
+        record.put("estimateError", Values.L(computeEstimateError(Values.asList(day.get("committed")))));
+        record.put("reestimates", Values.L(countReestimates(Values.asList(day.get("committed")))));
+        upsertRecord(state, record);
+        return record;
+    }
+
+    public boolean ensureCurrentDay(Map<String, Object> state) {
+        String today = localDate();
+        Map<String, Object> todayMap = Values.asMap(state.get("today"));
+        if (todayMap == null) {
+            state.put("today", newToday(today));
+            return true;
+        }
+        if (today.equals(todayMap.get("date"))) return false;
+        finalizeDay(state);
+        String prevDate = Values.str(todayMap, "date", "");
+        state.put("today", newToday(today));
+        Map<String, Object> timer = Values.asMap(state.get("timer"));
+        if (timer != null) timer.put("voidedCount", Values.L(0));
+        List<Object> activities = Values.asList(state.get("activityList"));
+        if (activities != null) {
+            for (Object o : activities) {
+                Map<String, Object> a = Values.asMap(o);
+                if (a != null && prevDate.equals(a.get("committedOn"))) a.put("committedOn", null);
+            }
+        }
+        return true;
+    }
+
+    public Map<String, Object> refreshTodayRecord(Map<String, Object> state) {
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        if (today == null) return null;
+        String date = Values.str(today, "date", "");
+        Map<String, Object> existing = recordFor(state, date);
+        if (existing == null) return null;
+        existing.put("pomodoros", Values.L(Values.lng(today, "pomodorosCompleted", 0)));
+        existing.put("estimateError", Values.L(computeEstimateError(Values.asList(today.get("committed")))));
+        existing.put("reestimates", Values.L(countReestimates(Values.asList(today.get("committed")))));
+        return existing;
+    }
+}

@@ -10,11 +10,10 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
 
+import com.xy.promisepromise.engine.RuleException;
+import com.xy.promisepromise.local.LocalEngine;
 import com.xy.promisepromise.model.J;
-import com.xy.promisepromise.net.ApiClient;
-import com.xy.promisepromise.net.ApiException;
 import com.xy.promisepromise.ui.AppController;
-import com.xy.promisepromise.ui.Prefs;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -25,15 +24,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 前台服务：番茄钟计时提醒（SPEC §14.12）。
+ * 前台服务：番茄钟计时提醒（本地版）。
  *
  * 要点：
- *   - 常驻通知显示**剩余时间**，按秒更新；点通知回到应用。
- *   - 时间基准是**服务端返回的 endsAt**，本服务**不自己另起一套计时**（避免时钟漂移）。
- *   - 到点发通知 + 播系统默认提示音；ack 与休息衔接统一交给 AppController 的去重闸门，
- *     保证 **ack 只发生一次**。
- *   - 前台服务类型 = specialUse（本服务不做数据同步 / 媒体播放 / 定位，
- *     不属于任何法定类型），子类型在 AndroidManifest 里声明。
+ *   - 常驻通知显示剩余时间，按秒更新；点通知回到应用。
+ *   - 时间基准是**本机状态里的 endsAt**，本服务不另起一套计时。
+ *   - 到点发通知 + 播系统默认提示音；ack 与休息衔接统一交给 AppController 的去重闸门。
+ *   - 前台服务类型 = specialUse（不做数据同步 / 媒体播放 / 定位）。
  */
 public class PomodoroService extends Service {
 
@@ -45,6 +42,7 @@ public class PomodoroService extends Service {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private ExecutorService executor;
+    private LocalEngine engine;
     private volatile boolean running;
     private volatile String lastRungAt = "";
     private volatile long endsAtMs = 0L;
@@ -95,6 +93,7 @@ public class PomodoroService extends Service {
         super.onCreate();
         active = true;
         executor = Executors.newSingleThreadExecutor();
+        engine = new LocalEngine(getApplicationContext());
         Notifications.ensureChannels(this);
         running = true;
         main.post(tick);
@@ -144,16 +143,14 @@ public class PomodoroService extends Service {
         }
     }
 
-    /** 轮询服务端计时状态（服务端是唯一时间基准） */
+    /** 读取本机计时状态（本机状态是唯一时间基准，惰性结算在 LocalEngine 内完成） */
     private void pollOnce() {
         if (executor == null || executor.isShutdown()) return;
         executor.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    Prefs prefs = new Prefs(getApplicationContext());
-                    ApiClient api = new ApiClient(prefs.server(), prefs.token());
-                    Map<String, Object> res = api.get("/api/timer/state");
+                    Map<String, Object> res = engine.request("GET", "/api/timer/state", null);
                     Object rawTimer = res.get("timer");
                     if (!(rawTimer instanceof Map)) return;
                     J timer = J.of(castMap(rawTimer));
@@ -179,8 +176,8 @@ public class PomodoroService extends Service {
                     if (ringing) {
                         handleRing(settled.str("at", ""), kind);
                     }
-                } catch (ApiException e) {
-                    // 网络不通：保持通知，等待下次轮询（不自行计时）
+                } catch (RuleException e) {
+                    Log.w(TAG, "读取本地计时状态失败", e);
                 } catch (Exception e) {
                     Log.w(TAG, "轮询计时状态失败", e);
                 }
@@ -197,21 +194,19 @@ public class PomodoroService extends Service {
         if (controller != null) {
             controller.notifyRung(settledAt, kind);
         } else {
-            // 没有控制器（例如应用被系统杀掉）：自己 ack + 播提示音
-            ackOnServer();
+            // 没有控制器（例如应用被系统杀掉）：自己本地 ack + 播提示音
+            ackLocally();
             Notifications.playBell(this, true);
         }
     }
 
-    private void ackOnServer() {
+    private void ackLocally() {
         if (executor == null || executor.isShutdown()) return;
         executor.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    Prefs prefs = new Prefs(getApplicationContext());
-                    ApiClient api = new ApiClient(prefs.server(), prefs.token());
-                    api.post("/api/timer/ack", null);
+                    engine.request("POST", "/api/timer/ack", null);
                 } catch (Exception e) {
                     Log.w(TAG, "ack 失败", e);
                 }

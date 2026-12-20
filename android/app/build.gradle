@@ -52,6 +52,12 @@ android {
         buildConfig true
     }
 
+    sourceSets {
+        test {
+            resources.srcDirs += ['../../fixtures']
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11

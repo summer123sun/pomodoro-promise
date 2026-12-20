@@ -16,13 +16,13 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="服务器" />
+            android:text="局域网同步（可选）" />
 
         <TextView
             style="@style/PP.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="填电脑在局域网里的地址（例如 http://192.168.1.100:3017）。不能用 localhost：手机的 localhost 指的是手机自己。访问令牌与服务端的 PP_TOKEN 一致，只存在本机，不会上传。" />
+            android:text="单机离线即可完整使用，所有数据保存在本机。需要和电脑端互通时，填写电脑在局域网里的地址（例如 http://192.168.1.100:3017）；不能用 localhost：手机的 localhost 指的是手机自己。" />
 
         <EditText
             android:id="@+id/et_server"
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:background="@drawable/bg_input"
-            android:hint="访问令牌（服务端未设置 PP_TOKEN 时留空）"
+            android:hint="访问令牌（可选）"
             android:inputType="textPassword"
             android:padding="10dp" />
 
@@ -50,7 +50,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="保存连接设置并刷新" />
+            android:text="保存同步设置" />
 
 
         <TextView
@@ -63,7 +63,7 @@
             style="@style/PP.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="手机与电脑通过这台服务器同步。电脑端的改动会自动出现在手机上，手机端的改动也会推回服务器。冲突按「字段级后写覆盖」裁决（以服务端时间戳为准）。" />
+            android:text="数据保存在本机，离线也能完整使用；配置好电脑端地址后，点「立即同步」可在局域网内与电脑端双向同步。冲突按对称字段级后写覆盖裁决。" />
 
         <TextView
             android:id="@+id/tv_sync_status"

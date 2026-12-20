@@ -14,8 +14,7 @@ PP.views.list = (function () {
     U.clear(root);
     var items = (state.activityList || []).filter(function (a) { return !a.done; });
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '活动清单' }),
+    root.appendChild(U.card('活动清单', [
       U.h('p', { class: 'muted', text: '想到什么写什么，不必排序、不必写做法，只写「完成后的状态」。右侧用铅笔写预估番茄钟数。' }),
       form(state, items)
     ]));
@@ -55,7 +54,7 @@ PP.views.list = (function () {
           editingId = null;
           PP.store.set(res.state);
           if (res.warnings && res.warnings.length) alert(res.warnings.join('\n'));
-        }).catch(function (err) { alert(err.message || String(err)); });
+        }).catch(U.alertErr);
       }
     }, [
       U.h('div', { class: 'field field-grow' }, [U.h('label', { text: '活动' }), titleInput]),
@@ -109,7 +108,7 @@ PP.views.list = (function () {
         class: 'btn btn-danger btn-sm', text: '删除',
         onclick: function () {
           if (!confirm('删除活动「' + a.title + '」？')) return;
-          PP.api.deleteActivity(a.id).then(function (r) { PP.store.set(r.state); }).catch(function (err) { alert(err.message); });
+          PP.store.mutate(PP.api.deleteActivity(a.id)).catch(function (err) { alert(err.message); });
         }
       });
       tbody.appendChild(U.h('tr', {}, [
@@ -136,7 +135,7 @@ PP.views.list = (function () {
             selected = {};
             PP.store.set(res.state);
             if (res.warnings && res.warnings.length) alert(res.warnings.join('\n'));
-          }).catch(function (err) { alert(err.message || String(err)); });
+          }).catch(U.alertErr);
         }
       })
     ]));

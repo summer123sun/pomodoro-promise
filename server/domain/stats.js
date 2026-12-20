@@ -17,16 +17,16 @@ function avgDailyPomodoros(state, days) {
   const window = days || 7;
   const today = rules.localDate();
   const cutoff = shiftDate(today, -(window - 1));
-  const values = [];
+  let sum = 0;
+  let count = 0;
   for (const rec of state.records || []) {
     if (!rec.date || rec.date >= today) continue;
     if (rec.date < cutoff) continue;
-    values.push(Number(rec.pomodoros) || 0);
+    sum += Number(rec.pomodoros) || 0;
+    count += 1;
   }
-  if (!values.length) return state.today.pomodorosCompleted || 0;
-  let sum = 0;
-  for (const v of values) sum += v;
-  return sum / values.length;
+  if (!count) return state.today.pomodorosCompleted || 0;
+  return sum / count;
 }
 
 /**
@@ -34,9 +34,8 @@ function avgDailyPomodoros(state, days) {
  * 鼓 = 最近 6 个已完成自然日（不含当日）的标准长度番茄钟日均；缓冲区 = 活动清单中未完成活动的预估总和；
  * 目标缓冲区 = 鼓 × bufferDays；实际 > 目标 = 过剩，< 目标 = 萧条。
  */
-function drumBufferRope(state) {
+function buildRope(state, drum) {
   const settings = state.settings || {};
-  const drum = avgDailyPomodoros(state, 7);
   let buffer = 0;
   for (const a of state.activityList || []) {
     if (!a.done) buffer += Number(a.estimate) || 0;
@@ -55,6 +54,10 @@ function drumBufferRope(state) {
     todayPomodoros: state.today.pomodorosCompleted || 0,
     hasHistory: (state.records || []).length > 0
   };
+}
+
+function drumBufferRope(state) {
+  return buildRope(state, avgDailyPomodoros(state, 7));
 }
 
 function totalPomodoros(state) {
@@ -86,9 +89,10 @@ function avgLeadTimeDays(state) {
 }
 
 function buildStats(state) {
-  const rope = drumBufferRope(state);
+  const avg = avgDailyPomodoros(state, 7);
+  const rope = buildRope(state, avg);
   return {
-    avgDailyPomodoros: avgDailyPomodoros(state, 7),
+    avgDailyPomodoros: avg,
     avgPomodorosPerActivity: avgPomodorosPerActivity(state),
     avgLeadTimeDays: avgLeadTimeDays(state),
     drumBufferRope: rope

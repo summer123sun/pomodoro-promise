@@ -33,7 +33,7 @@ function maxTs(a, b) {
 /** 一组字段时间戳里的最大值 */
 function maxOfFieldTs(fieldTs) {
   const map = fieldTs || {};
-  const keys = Object.keys(map).sort();
+  const keys = Object.keys(map);
   let best = null;
   for (let i = 0; i < keys.length; i++) {
     const v = map[keys[i]];
@@ -136,12 +136,7 @@ function mergeEntity(a, b) {
   // 双方都有值：逐字段裁决
   const aObj = aValue && typeof aValue === 'object' ? aValue : {};
   const bObj = bValue && typeof bValue === 'object' ? bValue : {};
-  const keySet = {};
-  const aKeys = Object.keys(aObj);
-  const bKeys = Object.keys(bObj);
-  for (let i = 0; i < aKeys.length; i++) keySet[aKeys[i]] = true;
-  for (let i = 0; i < bKeys.length; i++) keySet[bKeys[i]] = true;
-  const keys = Object.keys(keySet).sort();
+  const keys = entities.sortedUnionKeys(aObj, bObj);
 
   const merged = {};
   const mergedTs = {};

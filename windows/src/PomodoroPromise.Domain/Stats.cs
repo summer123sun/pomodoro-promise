@@ -61,20 +61,19 @@ public sealed class Stats
         string today = _rules.LocalDate();
         string cutoff = ShiftDate(today, -(window - 1));
 
-        var values = new List<int>();
+        double sum = 0;
+        int count = 0;
         foreach (RecordRow rec in state.Records)
         {
             if (string.IsNullOrEmpty(rec.Date)) continue;
             if (string.CompareOrdinal(rec.Date, today) >= 0) continue;
             if (string.CompareOrdinal(rec.Date, cutoff) < 0) continue;
-            values.Add(rec.Pomodoros);
+            sum += rec.Pomodoros;
+            count += 1;
         }
 
-        if (values.Count == 0) return state.Today.PomodorosCompleted;
-
-        double sum = 0;
-        foreach (int v in values) sum += v;
-        return sum / values.Count;
+        if (count == 0) return state.Today.PomodorosCompleted;
+        return sum / count;
     }
 
     /// <summary>
@@ -84,9 +83,12 @@ public sealed class Stats
     /// </summary>
     public RopeStats DrumBufferRope(AppState state)
     {
-        Settings settings = state.Settings ?? new Settings();
-        double drum = AvgDailyPomodoros(state, 7);
+        return BuildRope(state, AvgDailyPomodoros(state, 7));
+    }
 
+    private RopeStats BuildRope(AppState state, double drum)
+    {
+        Settings settings = state.Settings ?? new Settings();
         int buffer = 0;
         foreach (ActivityItem a in state.ActivityList)
         {
@@ -154,10 +156,11 @@ public sealed class Stats
     /// <summary>统计总览。</summary>
     public StatsResult BuildStats(AppState state)
     {
-        RopeStats rope = DrumBufferRope(state);
+        double avg = AvgDailyPomodoros(state, 7);
+        RopeStats rope = BuildRope(state, avg);
         return new StatsResult
         {
-            AvgDailyPomodoros = AvgDailyPomodoros(state, 7),
+            AvgDailyPomodoros = avg,
             AvgPomodorosPerActivity = AvgPomodorosPerActivity(state),
             AvgLeadTimeDays = AvgLeadTimeDays(state),
             DrumBufferRope = rope

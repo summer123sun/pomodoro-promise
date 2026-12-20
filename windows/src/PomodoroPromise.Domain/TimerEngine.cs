@@ -202,9 +202,12 @@ public sealed class TimerEngine
         t.EndsAt = null;
         t.RemainingSeconds = 0;
 
-        if (t.Kind == "focus")
+        if (t.Kind == "focus" || t.Kind == "transaction")
         {
             today.PomodorosByMinutes[bucket] = today.PomodorosByMinutes.TryGetValue(bucket, out int c) ? c + 1 : 1;
+        }
+        if (t.Kind == "focus")
+        {
             int std = state.Settings.PomodoroMinutes == 0 ? 25 : state.Settings.PomodoroMinutes;
             if (minutes == std) today.PomodorosCompleted += 1;
             if (!string.IsNullOrEmpty(t.ActivityId))
@@ -215,10 +218,6 @@ public sealed class TimerEngine
                     _rules.DrawX(state, t.ActivityId!);
                 }
             }
-        }
-        else if (t.Kind == "transaction")
-        {
-            today.PomodorosByMinutes[bucket] = today.PomodorosByMinutes.TryGetValue(bucket, out int c2) ? c2 + 1 : 1;
         }
 
         return t.Settled;

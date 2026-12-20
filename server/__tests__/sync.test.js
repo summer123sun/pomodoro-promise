@@ -17,6 +17,7 @@ const log = require('../sync/log');
 const entities = require('../sync/entities');
 const merge = require('../sync/merge');
 const stamp = require('../sync/stamp');
+const syncApi = require('../api/sync');
 
 let base = '';
 let httpServer = null;
@@ -358,4 +359,42 @@ test('LWW 纯函数：更晚者胜 / 相等取服务端 / 缺失取服务端', f
   const missing = merge.mergeEntity(a, { value: { title: 'B', estimate: 2 }, updatedAt: null, fieldUpdatedAt: {} });
   assert.strictEqual(missing.value.title, 'A');
   assert.strictEqual(missing.conflicts.length, 2);
+});
+
+test('深比较：键序无关，嵌套结构 / 数组 / 数字边界与 canonical 口径一致', function () {
+  assert.strictEqual(entities.deepEqual({ a: 1, b: { c: [1, 2] } }, { b: { c: [1, 2] }, a: 1 }), true);
+  assert.strictEqual(entities.deepEqual({ a: 1 }, { a: 2 }), false);
+  assert.strictEqual(entities.deepEqual([1, { x: 'a' }], [1, { x: 'b' }]), false);
+  assert.strictEqual(entities.deepEqual({ a: null }, { a: undefined }), true);
+  assert.strictEqual(entities.deepEqual({ a: 1 }, { a: 1, b: undefined }), false);
+  assert.strictEqual(entities.deepEqual(NaN, NaN), true);
+  assert.strictEqual(entities.deepEqual(0, -0), true);
+  assert.deepStrictEqual(entities.sortedUnionKeys({ b: 1, a: 2 }, { c: 3, a: 4 }), ['a', 'b', 'c']);
+});
+
+test('变更日志增量拉取：二分定位起点，分页 / hasMore / truncated 语义不变', function () {
+  const entries = [];
+  for (let rev = 1; rev <= 10; rev++) {
+    entries.push({ path: 'settings/userName', value: { userName: 'u' + rev }, updatedAt: OLD_TS, fieldUpdatedAt: {}, rev: rev });
+  }
+  const state = { sync: { rev: 10, updatedAt: null, meta: {}, log: entries, logMinRev: 0, conflicts: [] } };
+  const page1 = syncApi.getChanges(state, { since: 3, limit: 4 });
+  assert.deepStrictEqual(page1.changes.map(function (c) { return c.rev; }), [4, 5, 6, 7]);
+  assert.strictEqual(page1.hasMore, true);
+  assert.strictEqual(page1.truncated, false);
+  const page2 = syncApi.getChanges(state, { since: 7, limit: 4 });
+  assert.deepStrictEqual(page2.changes.map(function (c) { return c.rev; }), [8, 9, 10]);
+  assert.strictEqual(page2.hasMore, false);
+  const empty = syncApi.getChanges(state, { since: 10, limit: 4 });
+  assert.deepStrictEqual(empty.changes, []);
+  assert.strictEqual(empty.hasMore, false);
+  const trunc = syncApi.getChanges({ sync: { rev: 10, log: entries, logMinRev: 9 } }, { since: 2, limit: 2 });
+  assert.strictEqual(trunc.truncated, true);
+  assert.strictEqual(trunc.hasMore, true);
+  assert.deepStrictEqual(trunc.changes.map(function (c) { return c.rev; }), [3, 4]);
+  // 同一 rev 的多条变更（同一次追加）必须全部命中
+  const dupEntries = [{ rev: 1 }, { rev: 2 }, { rev: 2 }, { rev: 3 }];
+  const dupState = { sync: { rev: 3, log: dupEntries, logMinRev: 0 } };
+  assert.deepStrictEqual(syncApi.getChanges(dupState, { since: 1 }).changes.map(function (c) { return c.rev; }), [2, 2, 3]);
+  assert.deepStrictEqual(syncApi.getChanges(dupState, { since: 2 }).changes.map(function (c) { return c.rev; }), [3]);
 });

@@ -8,13 +8,14 @@ const common = require('./_common');
 function list(state) {
   const sorted = (state.records || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   const today = rules.localDate();
+  const todayRecord = rules.recordFor(state, today);
   const todayRow = {
     date: today,
     pomodoros: state.today.pomodorosCompleted || 0,
     estimateError: rules.computeEstimateError(state.today.committed),
     reestimates: rules.countReestimates(state.today.committed),
-    reviewed: !!(rules.recordFor(state, today) && rules.recordFor(state, today).reviewed),
-    stages: (rules.recordFor(state, today) && rules.recordFor(state, today).stages) || { tracked: false, recorded: false, processed: false, visualized: false },
+    reviewed: !!(todayRecord && todayRecord.reviewed),
+    stages: (todayRecord && todayRecord.stages) || { tracked: false, recorded: false, processed: false, visualized: false },
     live: true
   };
   return common.ok(state, { records: sorted, today: todayRow });

@@ -39,12 +39,15 @@ function getChanges(state, query) {
   const logMinRev = typeof sync.logMinRev === 'number' ? sync.logMinRev : 0;
   const truncated = since < logMinRev;
 
-  const selected = [];
-  for (let i = 0; i < entries.length; i++) {
-    if (entries[i].rev > since) selected.push(entries[i]);
+  // sync.log 按 rev 非递减追加：二分定位第一条 rev > since 的条目，避免全量扫描
+  let lo = 0;
+  let hi = entries.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (entries[mid].rev > since) hi = mid; else lo = mid + 1;
   }
-  const page = selected.slice(0, limit);
-  const hasMore = truncated || selected.length > page.length;
+  const page = entries.slice(lo, lo + limit);
+  const hasMore = truncated || (entries.length - lo) > page.length;
 
   return {
     ok: true,
@@ -80,8 +83,7 @@ function validateEntity(p, value, state) {
   }
   if (p.kind === 'settings') {
     if (!Object.prototype.hasOwnProperty.call(value, p.key)) return '实体值缺少字段 ' + p.key;
-    const cur = state.settings ? state.settings[p.key] : undefined;
-    try { settingsApi.validateValue(p.key, value[p.key], cur); } catch (err) { return err.message; }
+    try { settingsApi.validateValue(p.key, value[p.key]); } catch (err) { return err.message; }
     return null;
   }
   if (p.kind === 'todayField') {

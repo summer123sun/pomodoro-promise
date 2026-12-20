@@ -56,8 +56,7 @@ PP.timer = (function () {
 
   /** 轮询服务端计时状态；到点后服务端会惰性结算并返回完整状态 */
   function poll() {
-    return PP.api.timerState().then(function (res) {
-      if (res.state) PP.store.set(res.state);
+    return PP.store.mutate(PP.api.timerState()).then(function (res) {
       var t = res.timer || {};
       if (t.ringing && t.settled && t.settled.at !== lastRungAt) {
         lastRungAt = t.settled.at;
@@ -79,8 +78,7 @@ PP.timer = (function () {
       var nextKind = done > 0 && done % every === 0 ? 'longBreak' : 'shortBreak';
       var mins = nextKind === 'longBreak' ? (s.longBreakMinutes || 20) : (s.shortBreakMinutes || 5);
       setTimeout(function () {
-        PP.api.startTimer({ kind: nextKind, minutes: mins })
-          .then(function (r) { if (r.state) PP.store.set(r.state); })
+        PP.store.mutate(PP.api.startTimer({ kind: nextKind, minutes: mins }))
           .catch(function () {});
       }, 1200);
     }

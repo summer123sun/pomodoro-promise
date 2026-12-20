@@ -22,12 +22,7 @@ function diffEnvelopes(beforeEnts, afterEnts, now) {
   const before = beforeEnts || {};
   const after = afterEnts || {};
 
-  const pathSet = {};
-  const beforePaths = Object.keys(before);
-  const afterPaths = Object.keys(after);
-  for (let i = 0; i < beforePaths.length; i++) pathSet[beforePaths[i]] = true;
-  for (let i = 0; i < afterPaths.length; i++) pathSet[afterPaths[i]] = true;
-  const paths = Object.keys(pathSet).sort();
+  const paths = entities.sortedUnionKeys(before, after);
 
   const changes = [];
   const meta = {};
@@ -54,12 +49,7 @@ function diffEnvelopes(beforeEnts, afterEnts, now) {
 
     const aObj = a.value && typeof a.value === 'object' ? a.value : {};
     const bObj = b.value && typeof b.value === 'object' ? b.value : {};
-    const keySet = {};
-    const aKeys = Object.keys(aObj);
-    const bKeys = Object.keys(bObj);
-    for (let k = 0; k < aKeys.length; k++) keySet[aKeys[k]] = true;
-    for (let k = 0; k < bKeys.length; k++) keySet[bKeys[k]] = true;
-    const fields = Object.keys(keySet).sort();
+    const fields = entities.sortedUnionKeys(aObj, bObj);
 
     const changed = [];
     for (let k = 0; k < fields.length; k++) {

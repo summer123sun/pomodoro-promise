@@ -199,11 +199,15 @@ function emptySlotsLeft(entry) {
 }
 
 function consumedSlots(entry) {
-  return entry.slots.filter(function (s) { return s.filled; }).length;
+  let n = 0;
+  for (const s of entry.slots) if (s.filled) n += 1;
+  return n;
 }
 
 function reservedSlots(entry) {
-  return entry.slots.filter(function (s) { return s.kind === KIND.BOX; }).length;
+  let n = 0;
+  for (const s of entry.slots) if (s.kind === KIND.BOX) n += 1;
+  return n;
 }
 
 /** tier 扩展：0 -> 补圆圈（二次预估），1 -> 补三角形（三次预估），2 -> 提示拆分活动 */

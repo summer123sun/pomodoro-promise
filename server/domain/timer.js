@@ -105,16 +105,16 @@ function settle(state) {
   t.startedAt = null;
   t.endsAt = null;
   t.remainingSeconds = 0;
-  if (t.kind === 'focus') {
+  if (t.kind === 'focus' || t.kind === 'transaction') {
     buckets[bucket] = (buckets[bucket] || 0) + 1;
+  }
+  if (t.kind === 'focus') {
     const std = Number(state.settings.pomodoroMinutes) || 25;
     if (minutes === std) today.pomodorosCompleted = (today.pomodorosCompleted || 0) + 1;
     if (t.activityId) {
       const entry = rules.findCommitted(state, t.activityId);
       if (entry && !entry.completed) rules.drawX(state, t.activityId);
     }
-  } else if (t.kind === 'transaction') {
-    buckets[bucket] = (buckets[bucket] || 0) + 1;
   }
   return t.settled;
 }

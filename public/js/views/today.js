@@ -12,18 +12,12 @@ PP.views.today = (function () {
     U.clear(root);
     var today = state.today;
 
-    root.appendChild(section('今日 · ' + U.weekdayCn(today.date), [
+    root.appendChild(U.card('今日 · ' + U.weekdayCn(today.date), [
       timerBlock(state),
       currentBlock(state),
       todoBlock(state),
       urgentBlock(state)
     ]));
-  }
-
-  function section(title, children) {
-    return U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: title })
-    ].concat(children));
   }
 
   function timerBlock(state) {
@@ -36,13 +30,12 @@ PP.views.today = (function () {
     if (!running && !paused) {
       actions.appendChild(btn('开始番茄钟', 'primary', function () { startTimer(state); }));
       actions.appendChild(btn('事务钟 40 分钟', 'ghost', function () {
-        PP.api.startTimer({ kind: 'transaction', minutes: 40 })
-          .then(function (r) { PP.store.set(r.state); })
+        PP.store.mutate(PP.api.startTimer({ kind: 'transaction', minutes: 40 }))
           .catch(showErr);
       }));
     } else if (running) {
       actions.appendChild(btn('暂停', 'ghost', function () {
-        PP.api.pauseTimer().then(function (r) { PP.store.set(r.state); }).catch(showErr);
+        PP.store.mutate(PP.api.pauseTimer()).catch(showErr);
       }));
       actions.appendChild(btn('放弃（作废）', 'danger', function () {
         if (!confirm('放弃当前番茄钟？该钟将作废，不计入任何统计。')) return;
@@ -54,7 +47,7 @@ PP.views.today = (function () {
       }));
     } else {
       actions.appendChild(btn('继续', 'primary', function () {
-        PP.api.resumeTimer().then(function (r) { PP.store.set(r.state); }).catch(showErr);
+        PP.store.mutate(PP.api.resumeTimer()).catch(showErr);
       }));
     }
 
@@ -103,24 +96,24 @@ PP.views.today = (function () {
 
     var controls = U.h('div', { class: 'row row-actions' });
     controls.appendChild(btn('完成活动', 'primary', function () {
-      PP.api.finish(entry.activityId).then(function (r) { PP.store.set(r.state); }).catch(showErr);
+      PP.store.mutate(PP.api.finish(entry.activityId)).catch(showErr);
     }));
     controls.appendChild(btn('撤销完成', 'ghost', function () {
-      PP.api.undoFinish(entry.activityId).then(function (r) { PP.store.set(r.state); }).catch(showErr);
+      PP.store.mutate(PP.api.undoFinish(entry.activityId)).catch(showErr);
     }));
 
     var markRow = U.h('div', { class: 'row row-actions' }, [
       btn('内部中断（\'）', 'ghost', function () {
         var title2 = prompt('内部中断：想到什么事？记下来，然后继续。');
         if (!title2) return;
-        PP.api.mark({ type: 'internal', title: title2, place: 'today' })
-          .then(function (r) { PP.store.set(r.state); }).catch(showErr);
+        PP.store.mutate(PP.api.mark({ type: 'internal', title: title2, place: 'today' }))
+          .catch(showErr);
       }),
       btn('外部中断（-）', 'ghost', function () {
         var title2 = prompt('外部中断：谁来打断你？记下来，然后继续。');
         if (!title2) return;
-        PP.api.mark({ type: 'external', title: title2, place: 'today' })
-          .then(function (r) { PP.store.set(r.state); }).catch(showErr);
+        PP.store.mutate(PP.api.mark({ type: 'external', title: title2, place: 'today' }))
+          .catch(showErr);
       })
     ]);
 
@@ -153,8 +146,7 @@ PP.views.today = (function () {
         btn('追加', 'primary', function () {
           var n = parseInt(input.value, 10);
           if (!isFinite(n) || n < 1) { alert('请输入 >= 1 的整数'); return; }
-          PP.api.slot(entry.activityId, n)
-            .then(function (r) { PP.store.set(r.state); }).catch(showErr);
+          PP.store.mutate(PP.api.slot(entry.activityId, n)).catch(showErr);
         }),
         U.h('span', { class: 'muted', text: '数量 = 二次预估的数目（原书第 5 章）' })
       ])
@@ -181,7 +173,7 @@ PP.views.today = (function () {
           disabled: timerBusy,
           onclick: function () {
             if (timerBusy) { showErr({ message: '番茄钟进行中，不能切换当前活动（等响铃后再切换）' }); return; }
-            PP.api.pick(entry.activityId).then(function (r) { PP.store.set(r.state); }).catch(showErr);
+            PP.store.mutate(PP.api.pick(entry.activityId)).catch(showErr);
           }
         }),
         U.h('div', { class: 'todo-main' }, [
@@ -221,8 +213,7 @@ PP.views.today = (function () {
   function startTimer(state) {
     var activityId = state.today.currentActivityId;
     if (!activityId) { alert('请先选一个当前活动'); return; }
-    PP.api.startTimer({ kind: 'focus', minutes: state.settings.pomodoroMinutes, activityId: activityId })
-      .then(function (r) { PP.store.set(r.state); })
+    PP.store.mutate(PP.api.startTimer({ kind: 'focus', minutes: state.settings.pomodoroMinutes, activityId: activityId }))
       .catch(showErr);
   }
 
@@ -232,7 +223,7 @@ PP.views.today = (function () {
 
   function chip(text) { return U.h('span', { class: 'chip', text: text }); }
 
-  function showErr(err) { alert(err.message || String(err)); }
+  function showErr(err) { U.alertErr(err); }
 
   return { render: render, showErr: showErr, btn: btn, chip: chip };
 })();

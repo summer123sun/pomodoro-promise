@@ -1,6 +1,7 @@
 'use strict';
 
 const rules = require('../domain/rules');
+const stats = require('../domain/stats');
 const common = require('./_common');
 
 /** R10 承诺制：从活动清单挑选今日待办；超过日流量给出软提示（不阻断） */
@@ -9,13 +10,15 @@ function commit(state, body) {
   if (!Array.isArray(ids) || !ids.length) throw new rules.RuleError('请至少选择一个活动');
   const committed = rules.commitActivities(state, ids);
   const warnings = [];
-  const total = committed.reduce(function (sum, e) { return sum + rules.reservedSlots(e); }, 0);
+  const reserved = committed.map(function (e) { return rules.reservedSlots(e); });
+  let total = 0;
+  for (const n of reserved) total += n;
   const flow = Number(state.settings.pomodoroMinutes) ? dailyFlow(state) : 0;
   if (flow > 0 && total > flow) {
     warnings.push('今日承诺共 ' + total + ' 个番茄钟，超过你近 6 个已完成自然日的日均产能（' + flow + ' 个），建议精简一些。');
   }
-  for (const e of committed) {
-    if (rules.reservedSlots(e) > 7) warnings.push('「' + e.title + '」预估超过 7 个番茄钟，建议拆分。');
+  for (let i = 0; i < committed.length; i++) {
+    if (reserved[i] > 7) warnings.push('「' + committed[i].title + '」预估超过 7 个番茄钟，建议拆分。');
   }
   return common.ok(state, { warnings: warnings });
 }
@@ -67,7 +70,6 @@ function undoFinish(state, body) {
 }
 
 function dailyFlow(state) {
-  const stats = require('../domain/stats');
   return Math.round(stats.avgDailyPomodoros(state, 7) * 10) / 10;
 }
 

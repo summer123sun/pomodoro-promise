@@ -70,8 +70,19 @@ PP.util = (function () {
     };
   }
 
+  /** 卡片段落：section.card > h2.card-title + children */
+  function card(title, children) {
+    return h('section', { class: 'card' }, [
+      h('h2', { class: 'card-title', text: title })
+    ].concat(children));
+  }
+
+  /** 统一的错误提示文案 */
+  function alertErr(err) { alert(err.message || String(err)); }
+
   return {
     el: el, h: h, clear: clear, pad2: pad2, fmtClock: fmtClock, fmtDate: fmtDate,
-    todayStr: todayStr, weekdayCn: weekdayCn, escapeHtml: escapeHtml, debounce: debounce
+    todayStr: todayStr, weekdayCn: weekdayCn, escapeHtml: escapeHtml, debounce: debounce,
+    card: card, alertErr: alertErr
   };
 })();

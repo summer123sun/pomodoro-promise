@@ -43,6 +43,14 @@ function sortedFieldTs(raw) {
   return out;
 }
 
+/** 两个对象键的并集，按字典序排序（合并 / 差分的共享助手） */
+function sortedUnionKeys(a, b) {
+  const set = {};
+  for (const k of Object.keys(a || {})) set[k] = true;
+  for (const k of Object.keys(b || {})) set[k] = true;
+  return Object.keys(set).sort();
+}
+
 /** 读某个 path 的元数据 */
 function metaOf(state, path) {
   const sync = state && state.sync && typeof state.sync === 'object' ? state.sync : null;
@@ -56,12 +64,17 @@ function metaOf(state, path) {
   };
 }
 
+/** 用 path 对应的元数据给实体值套上信封 */
+function entityEnvelope(state, path, value) {
+  const m = metaOf(state, path);
+  return { value: value, updatedAt: m.updatedAt, fieldUpdatedAt: m.fieldUpdatedAt };
+}
+
 /** 单键包装实体（settings/<key>、today/<field>） */
 function wrapEntity(state, path, key, value) {
   const wrapped = {};
   wrapped[key] = value;
-  const m = metaOf(state, path);
-  return { value: wrapped, updatedAt: m.updatedAt, fieldUpdatedAt: m.fieldUpdatedAt };
+  return entityEnvelope(state, path, wrapped);
 }
 
 /** 抽取全部 LWW 实体 */
@@ -79,8 +92,7 @@ function extractEntities(state) {
     const item = list[i];
     if (!item || typeof item.id !== 'string') continue;
     const path = 'activityList/' + item.id;
-    const m = metaOf(state, path);
-    out[path] = { value: businessValue(item), updatedAt: m.updatedAt, fieldUpdatedAt: m.fieldUpdatedAt };
+    out[path] = entityEnvelope(state, path, businessValue(item));
   }
 
   const today = state && state.today && typeof state.today === 'object' ? state.today : {};
@@ -89,8 +101,7 @@ function extractEntities(state) {
     const entry = committed[i];
     if (!entry || typeof entry.activityId !== 'string') continue;
     const path = 'today/committed/' + entry.activityId;
-    const m = metaOf(state, path);
-    out[path] = { value: businessValue(entry), updatedAt: m.updatedAt, fieldUpdatedAt: m.fieldUpdatedAt };
+    out[path] = entityEnvelope(state, path, businessValue(entry));
   }
 
   const urgent = Array.isArray(today.unplannedUrgent) ? today.unplannedUrgent : [];
@@ -98,8 +109,7 @@ function extractEntities(state) {
     const item = urgent[i];
     if (!item || typeof item.id !== 'string') continue;
     const path = 'today/unplannedUrgent/' + item.id;
-    const m = metaOf(state, path);
-    out[path] = { value: businessValue(item), updatedAt: m.updatedAt, fieldUpdatedAt: m.fieldUpdatedAt };
+    out[path] = entityEnvelope(state, path, businessValue(item));
   }
 
   const records = state && Array.isArray(state.records) ? state.records : [];
@@ -107,8 +117,7 @@ function extractEntities(state) {
     const row = records[i];
     if (!row || typeof row.date !== 'string') continue;
     const path = 'records/' + row.date;
-    const m = metaOf(state, path);
-    out[path] = { value: businessValue(row), updatedAt: m.updatedAt, fieldUpdatedAt: m.fieldUpdatedAt };
+    out[path] = entityEnvelope(state, path, businessValue(row));
   }
 
   for (let i = 0; i < TODAY_FIELDS.length; i++) {
@@ -254,9 +263,26 @@ function canonical(value) {
   return 'null';
 }
 
-/** 深度相等（键序无关） */
+/** 深度相等（键序无关）。对 JSON 值直接递归比较，避免 canonical() 构造整棵字符串 */
 function deepEqual(a, b) {
-  return canonical(a) === canonical(b);
+  if (a === b) return true;
+  const ta = typeof a;
+  if (a === null || b === null || ta !== typeof b) return canonical(a) === canonical(b);
+  if (ta === 'number') return (!Number.isFinite(a) || !Number.isFinite(b)) ? canonical(a) === canonical(b) : a === b;
+  if (ta !== 'object') return (ta === 'string' || ta === 'boolean') ? false : canonical(a) === canonical(b);
+  const aArr = Array.isArray(a);
+  if (aArr !== Array.isArray(b)) return false;
+  if (aArr) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+    return true;
+  }
+  const aKeys = Object.keys(a);
+  if (aKeys.length !== Object.keys(b).length) return false;
+  for (const k of aKeys) {
+    if (!Object.prototype.hasOwnProperty.call(b, k) || !deepEqual(a[k], b[k])) return false;
+  }
+  return true;
 }
 
 module.exports = {
@@ -264,6 +290,7 @@ module.exports = {
   TODAY_FIELDS: TODAY_FIELDS,
   businessValue: businessValue,
   sortedFieldTs: sortedFieldTs,
+  sortedUnionKeys: sortedUnionKeys,
   metaOf: metaOf,
   extractEntities: extractEntities,
   applyEntity: applyEntity,

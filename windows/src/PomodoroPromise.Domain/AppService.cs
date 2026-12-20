@@ -353,17 +353,24 @@ public sealed class AppService
         List<CommittedEntry> committed = _rules.CommitActivities(state, ids);
 
         var warnings = new List<string>();
-        int total = committed.Sum(e => Rules.ReservedSlots(e));
+        int total = 0;
+        var reserved = new List<int>(committed.Count);
+        foreach (CommittedEntry e in committed)
+        {
+            int n = Rules.ReservedSlots(e);
+            reserved.Add(n);
+            total += n;
+        }
         double flow = state.Settings.PomodoroMinutes != 0 ? DailyFlow(state) : 0;
         if (flow > 0 && total > flow)
         {
             warnings.Add("今日承诺共 " + total + " 个番茄钟，超过你近 6 个已完成自然日的日均产能（" + JsMath.ToJsNumberString(flow) + " 个），建议精简一些。");
         }
-        foreach (CommittedEntry e in committed)
+        for (int i = 0; i < committed.Count; i++)
         {
-            if (Rules.ReservedSlots(e) > 7)
+            if (reserved[i] > 7)
             {
-                warnings.Add("「" + e.Title + "」预估超过 7 个番茄钟，建议拆分。");
+                warnings.Add("「" + committed[i].Title + "」预估超过 7 个番茄钟，建议拆分。");
             }
         }
 
@@ -627,17 +634,17 @@ public sealed class AppService
             string name = JsValue.Str(userNameEl);
             s.UserName = name.Length > 40 ? name[..40] : name;
         }
-        if (JsValue.Provided(pomoEl)) s.PomodoroMinutes = IntInRange(pomoEl, 1, 180, s.PomodoroMinutes, "番茄钟长度");
-        if (JsValue.Provided(sbEl)) s.ShortBreakMinutes = IntInRange(sbEl, 1, 60, s.ShortBreakMinutes, "短休息长度");
-        if (JsValue.Provided(lbEl)) s.LongBreakMinutes = IntInRange(lbEl, 1, 120, s.LongBreakMinutes, "长休息长度");
-        if (JsValue.Provided(everyEl)) s.LongBreakEvery = IntInRange(everyEl, 1, 12, s.LongBreakEvery, "长休息间隔");
-        if (JsValue.Provided(daysEl)) s.BufferDays = IntInRange(daysEl, 1, 90, s.BufferDays, "缓冲区天数");
+        if (JsValue.Provided(pomoEl)) s.PomodoroMinutes = IntInRange(pomoEl, 1, 180, "番茄钟长度");
+        if (JsValue.Provided(sbEl)) s.ShortBreakMinutes = IntInRange(sbEl, 1, 60, "短休息长度");
+        if (JsValue.Provided(lbEl)) s.LongBreakMinutes = IntInRange(lbEl, 1, 120, "长休息长度");
+        if (JsValue.Provided(everyEl)) s.LongBreakEvery = IntInRange(everyEl, 1, 12, "长休息间隔");
+        if (JsValue.Provided(daysEl)) s.BufferDays = IntInRange(daysEl, 1, 90, "缓冲区天数");
         if (JsValue.Provided(soundEl)) s.SoundEnabled = JsValue.Truthy(soundEl);
 
         return new SettingsResult { Ok = true, Settings = s };
     }
 
-    private static int IntInRange(JsonElement raw, int min, int max, int fallback, string label)
+    private static int IntInRange(JsonElement raw, int min, int max, string label)
     {
         double n = JsValue.Number(raw);
         if (double.IsNaN(n) || double.IsInfinity(n) || n != Math.Floor(n) || n < min || n > max)

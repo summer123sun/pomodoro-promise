@@ -14,24 +14,16 @@ PP.views.review = (function () {
   function render(root, state) {
     U.clear(root);
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '记录表' }),
+    root.appendChild(U.card('记录表', [
       U.h('p', { class: 'muted', text: '起步阶段只跟踪「每天完成的番茄钟数」就够了；后期加两列：预估误差与重估次数。' }),
       recordsTable(state)
     ]));
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '统计' }),
-      statsBlock(state)
-    ]));
+    root.appendChild(U.card('统计', [statsBlock(state)]));
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '鼓 · 缓冲区 · 绳子' }),
-      ropeBlock(state)
-    ]));
+    root.appendChild(U.card('鼓 · 缓冲区 · 绳子', [ropeBlock(state)]));
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '每日回顾' }),
+    root.appendChild(U.card('每日回顾', [
       U.h('p', { class: 'muted', text: '四步走完并留痕：跟踪 → 记录 → 处理 → 可视化。' }),
       reviewBlock(state)
     ]));
@@ -48,9 +40,10 @@ PP.views.review = (function () {
     if (lastRecords) {
       lastRecords.forEach(function (r) { rows.push({ date: r.date, pomodoros: r.pomodoros, error: r.estimateError, re: r.reestimates, live: false }); });
     }
+    var metrics = todayMetrics(state);
     rows.push({
       date: state.today.date, pomodoros: state.today.pomodorosCompleted || 0,
-      error: errOf(state), re: reOf(state), live: true
+      error: metrics.error, re: metrics.re, live: true
     });
     rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
     rows.forEach(function (r) {
@@ -68,19 +61,24 @@ PP.views.review = (function () {
     ]);
   }
 
-  function errOf(state) {
-    return (state.today.committed || []).reduce(function (sum, e) {
-      if (!e.completed) return sum;
-      var reserved = (e.slots || []).filter(function (s) { return s.kind === 'box'; }).length;
-      var used = (e.slots || []).filter(function (s) { return s.filled; }).length;
-      return sum + (reserved - used);
-    }, 0);
-  }
-
-  function reOf(state) {
-    return (state.today.committed || []).filter(function (e) {
-      return (e.slots || []).some(function (s) { return s.kind !== 'box'; });
-    }).length;
+  /** 今日预估误差与重估次数：单遍扫描 committed + slots */
+  function todayMetrics(state) {
+    var error = 0;
+    var reestimates = 0;
+    (state.today.committed || []).forEach(function (e) {
+      var slots = e.slots || [];
+      var reserved = 0;
+      var used = 0;
+      var reestimated = false;
+      slots.forEach(function (s) {
+        if (s.kind === 'box') reserved += 1;
+        else reestimated = true;
+        if (s.filled) used += 1;
+      });
+      if (e.completed) error += reserved - used;
+      if (reestimated) reestimates += 1;
+    });
+    return { error: error, re: reestimates };
   }
 
   function statsBlock(state) {
@@ -152,7 +150,7 @@ PP.views.review = (function () {
           PP.api.review(state.today.date, st.key).then(function (res) {
             lastReview = res.review;
             PP.store.set(res.state);
-          }).catch(function (err) { alert(err.message || String(err)); });
+          }).catch(U.alertErr);
         }
       });
       wrap.appendChild(U.h('div', { class: 'stage-row' + (done ? ' stage-done' : '') }, [

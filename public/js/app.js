@@ -60,8 +60,7 @@ PP.app = (function () {
   function boot() {
     PP.store.subscribe(renderAll);
 
-    PP.api.state().then(function (res) {
-      PP.store.set(res.state);
+    PP.store.mutate(PP.api.state()).then(function () {
       PP.timer.startPolling();
       if (PP.views.review.load) PP.views.review.load();
     }).catch(function (err) {
@@ -94,14 +93,14 @@ PP.app = (function () {
     if (!state) return;
     var t = state.timer;
     if (t.status === 'running') {
-      PP.api.pauseTimer().then(function (r) { PP.store.set(r.state); }).catch(function () {});
+      PP.store.mutate(PP.api.pauseTimer()).catch(function () {});
     } else if (t.status === 'paused') {
-      PP.api.resumeTimer().then(function (r) { PP.store.set(r.state); }).catch(function () {});
+      PP.store.mutate(PP.api.resumeTimer()).catch(function () {});
     } else {
       var activityId = state.today.currentActivityId;
       if (!activityId) { alert('请先选一个当前活动'); return; }
-      PP.api.startTimer({ kind: 'focus', minutes: state.settings.pomodoroMinutes, activityId: activityId })
-        .then(function (r) { PP.store.set(r.state); }).catch(function (err) { alert(err.message || String(err)); });
+      PP.store.mutate(PP.api.startTimer({ kind: 'focus', minutes: state.settings.pomodoroMinutes, activityId: activityId }))
+        .catch(U.alertErr);
     }
   }
 

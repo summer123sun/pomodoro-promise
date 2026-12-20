@@ -47,8 +47,7 @@ public static class SyncMerger
         }
         if (node is JsonObject obj)
         {
-            var keys = obj.Select(kv => kv.Key).ToList();
-            keys.Sort(StringComparer.Ordinal);
+            var keys = SortedKeys(obj);
             var parts = new List<string>();
             foreach (var key in keys)
             {
@@ -93,17 +92,116 @@ public static class SyncMerger
         return d.ToString("R", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>深度相等（键序无关）。</summary>
-    public static bool DeepEqual(JsonNode? a, JsonNode? b) => Canonical(a) == Canonical(b);
+    /// <summary>深度相等（键序无关）。直接递归比较结构，避免 Canonical() 构造整棵 JSON 字符串。</summary>
+    public static bool DeepEqual(JsonNode? a, JsonNode? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null) return a is null && b is null;
+        if (a is JsonObject aObj && b is JsonObject bObj)
+        {
+            if (aObj.Count != bObj.Count) return false;
+            foreach (var kv in aObj)
+            {
+                if (!bObj.TryGetPropertyValue(kv.Key, out var bValue)) return false;
+                if (!DeepEqual(kv.Value, bValue)) return false;
+            }
+            return true;
+        }
+        if (a is JsonArray aArr && b is JsonArray bArr)
+        {
+            if (aArr.Count != bArr.Count) return false;
+            for (int i = 0; i < aArr.Count; i++)
+            {
+                if (!DeepEqual(aArr[i], bArr[i])) return false;
+            }
+            return true;
+        }
+        if (a is JsonValue av && b is JsonValue bv)
+        {
+            if (av.TryGetValue<string>(out var aStr) && bv.TryGetValue<string>(out var bStr)) return aStr == bStr;
+            if (av.TryGetValue<bool>(out var aBool) && bv.TryGetValue<bool>(out var bBool)) return aBool == bBool;
+            if (av.TryGetValue<double>(out var aNum) && bv.TryGetValue<double>(out var bNum))
+            {
+                if (double.IsNaN(aNum) || double.IsInfinity(aNum) || double.IsNaN(bNum) || double.IsInfinity(bNum))
+                {
+                    return Canonical(a) == Canonical(b);
+                }
+                return aNum == bNum;
+            }
+        }
+        return Canonical(a) == Canonical(b);
+    }
 
     // ---------------- 工具 ----------------
+
+    private static List<string> SortedKeys(JsonObject obj)
+    {
+        var keys = obj.Select(kv => kv.Key).ToList();
+        keys.Sort(StringComparer.Ordinal);
+        return keys;
+    }
+
+    private static List<string> SortedUnionKeys(JsonObject a, JsonObject b)
+    {
+        var keys = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var kv in a) keys.Add(kv.Key);
+        foreach (var kv in b) keys.Add(kv.Key);
+        return keys.ToList();
+    }
+
+    private static bool TryString(JsonNode? node, out string value)
+    {
+        if (node is JsonValue jv && jv.TryGetValue<string>(out var s))
+        {
+            value = s;
+            return true;
+        }
+        value = "";
+        return false;
+    }
+
+    private static JsonObject EnsureObject(JsonObject parent, string key)
+    {
+        if (parent[key] is JsonObject obj) return obj;
+        obj = new JsonObject();
+        parent[key] = obj;
+        return obj;
+    }
+
+    private static JsonArray EnsureArray(JsonObject parent, string key)
+    {
+        if (parent[key] is JsonArray arr) return arr;
+        arr = new JsonArray();
+        parent[key] = arr;
+        return arr;
+    }
+
+    private static int FindIndexBy(JsonArray list, string field, string key)
+    {
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] is JsonObject item && TryString(item[field], out var text) && text == key) return i;
+        }
+        return -1;
+    }
+
+    private static JsonObject CloneWithKey(JsonObject? source, string keyField, string key)
+    {
+        var output = new JsonObject();
+        if (source is not null)
+        {
+            foreach (var kv in source) output[kv.Key] = kv.Value?.DeepClone();
+        }
+        output[keyField] = key;
+        return output;
+    }
 
     /// <summary>取对象的业务字段（剥掉三个元字段）。</summary>
     public static JsonObject BusinessValue(JsonObject? entity)
     {
         var output = new JsonObject();
         if (entity is null) return output;
-        foreach (var kv in entity.ToList())
+        foreach (var kv in entity)
         {
             if (Array.IndexOf(MetaKeys, kv.Key) >= 0) continue;
             output[kv.Key] = kv.Value?.DeepClone();
@@ -116,8 +214,7 @@ public static class SyncMerger
     {
         var output = new JsonObject();
         if (raw is not JsonObject obj) return output;
-        var keys = obj.Select(kv => kv.Key).ToList();
-        keys.Sort(StringComparer.Ordinal);
+        var keys = SortedKeys(obj);
         foreach (var key in keys)
         {
             var value = obj[key];
@@ -160,6 +257,12 @@ public static class SyncMerger
         var fieldTs = SortedFieldTs(obj["fieldUpdatedAt"]);
         return (value, updatedAt, fieldTs);
     }
+    private static void AddEnvelope(JsonObject output, JsonObject state, string path, JsonObject value)
+    {
+        var (updatedAt, fieldTs, _) = MetaOf(state, path);
+        output[path] = EnvelopeToJson(value, updatedAt, fieldTs);
+    }
+
     // ---------------- 实体抽取（SPEC §14.3） ----------------
 
     /// <summary>
@@ -174,14 +277,10 @@ public static class SyncMerger
 
         if (obj["settings"] is JsonObject settings)
         {
-            var settingKeys = settings.Select(kv => kv.Key).ToList();
-            settingKeys.Sort(StringComparer.Ordinal);
-            foreach (var key in settingKeys)
+            foreach (var key in SortedKeys(settings))
             {
-                var path = "settings/" + key;
-                var (updatedAt, fieldTs, _) = MetaOf(obj, path);
                 var wrapped = new JsonObject { [key] = settings[key]?.DeepClone() };
-                output[path] = EnvelopeToJson(wrapped, updatedAt, fieldTs);
+                AddEnvelope(output, obj, "settings/" + key, wrapped);
             }
         }
 
@@ -190,10 +289,8 @@ public static class SyncMerger
             foreach (var item in list)
             {
                 if (item is not JsonObject entity) continue;
-                if (entity["id"] is not JsonValue idValue || !idValue.TryGetValue<string>(out var id)) continue;
-                var path = "activityList/" + id;
-                var (updatedAt, fieldTs, _) = MetaOf(obj, path);
-                output[path] = EnvelopeToJson(BusinessValue(entity), updatedAt, fieldTs);
+                if (!TryString(entity["id"], out var id)) continue;
+                AddEnvelope(output, obj, "activityList/" + id, BusinessValue(entity));
             }
         }
 
@@ -204,10 +301,8 @@ public static class SyncMerger
                 foreach (var item in committed)
                 {
                     if (item is not JsonObject entity) continue;
-                    if (entity["activityId"] is not JsonValue idValue || !idValue.TryGetValue<string>(out var id)) continue;
-                    var path = "today/committed/" + id;
-                    var (updatedAt, fieldTs, _) = MetaOf(obj, path);
-                    output[path] = EnvelopeToJson(BusinessValue(entity), updatedAt, fieldTs);
+                    if (!TryString(entity["activityId"], out var id)) continue;
+                    AddEnvelope(output, obj, "today/committed/" + id, BusinessValue(entity));
                 }
             }
 
@@ -216,10 +311,8 @@ public static class SyncMerger
                 foreach (var item in urgent)
                 {
                     if (item is not JsonObject entity) continue;
-                    if (entity["id"] is not JsonValue idValue || !idValue.TryGetValue<string>(out var id)) continue;
-                    var path = "today/unplannedUrgent/" + id;
-                    var (updatedAt, fieldTs, _) = MetaOf(obj, path);
-                    output[path] = EnvelopeToJson(BusinessValue(entity), updatedAt, fieldTs);
+                    if (!TryString(entity["id"], out var id)) continue;
+                    AddEnvelope(output, obj, "today/unplannedUrgent/" + id, BusinessValue(entity));
                 }
             }
         }
@@ -229,10 +322,8 @@ public static class SyncMerger
             foreach (var item in records)
             {
                 if (item is not JsonObject entity) continue;
-                if (entity["date"] is not JsonValue dateValue || !dateValue.TryGetValue<string>(out var date)) continue;
-                var path = "records/" + date;
-                var (updatedAt, fieldTs, _) = MetaOf(obj, path);
-                output[path] = EnvelopeToJson(BusinessValue(entity), updatedAt, fieldTs);
+                if (!TryString(entity["date"], out var date)) continue;
+                AddEnvelope(output, obj, "records/" + date, BusinessValue(entity));
             }
         }
 
@@ -241,10 +332,8 @@ public static class SyncMerger
             foreach (var field in TodayFields)
             {
                 if (!todayFields.ContainsKey(field)) continue;
-                var path = "today/" + field;
-                var (updatedAt, fieldTs, _) = MetaOf(obj, path);
                 var wrapped = new JsonObject { [field] = todayFields[field]?.DeepClone() };
-                output[path] = EnvelopeToJson(wrapped, updatedAt, fieldTs);
+                AddEnvelope(output, obj, "today/" + field, wrapped);
             }
         }
 
@@ -304,8 +393,7 @@ public static class SyncMerger
     {
         var output = new JsonObject();
         if (value is null) return output;
-        var keys = value.Select(kv => kv.Key).ToList();
-        keys.Sort(StringComparer.Ordinal);
+        var keys = SortedKeys(value);
         foreach (var key in keys)
         {
             string? ts = fieldTs[key] is JsonValue fv && fv.TryGetValue<string>(out var fs) ? fs : null;
@@ -389,11 +477,8 @@ public static class SyncMerger
 
         var merged = new JsonObject();
         var mergedTs = new JsonObject();
-        var fieldSet = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var kv in aValue!) fieldSet.Add(kv.Key);
-        foreach (var kv in bValue!) fieldSet.Add(kv.Key);
 
-        foreach (var field in fieldSet)
+        foreach (var field in SortedUnionKeys(aValue!, bValue!))
         {
             bool inA = aValue!.ContainsKey(field);
             bool inB = bValue!.ContainsKey(field);
@@ -454,11 +539,7 @@ public static class SyncMerger
         var changes = new List<Change>();
         var meta = new JsonObject();
 
-        var pathSet = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var kv in beforeEnts) pathSet.Add(kv.Key);
-        foreach (var kv in afterEnts) pathSet.Add(kv.Key);
-
-        foreach (var path in pathSet)
+        foreach (var path in SortedUnionKeys(beforeEnts, afterEnts))
         {
             JsonObject? a = beforeEnts[path] as JsonObject;
             JsonObject? b = afterEnts[path] as JsonObject;
@@ -475,8 +556,7 @@ public static class SyncMerger
             if (a is null)
             {
                 var addedTs = new JsonObject();
-                var addedKeys = bValue?.Select(kv => kv.Key).ToList() ?? new List<string>();
-                addedKeys.Sort(StringComparer.Ordinal);
+                var addedKeys = bValue is null ? new List<string>() : SortedKeys(bValue);
                 foreach (var key in addedKeys) addedTs[key] = now;
                 changes.Add(new Change { Path = path, Value = bValue, UpdatedAt = now, FieldUpdatedAt = addedTs });
                 meta[path] = new JsonObject { ["updatedAt"] = now, ["fieldUpdatedAt"] = addedTs.DeepClone() };
@@ -487,12 +567,8 @@ public static class SyncMerger
             var aObj = aValue ?? new JsonObject();
             var bObj = bValue ?? new JsonObject();
 
-            var fieldSet = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (var kv in aObj) fieldSet.Add(kv.Key);
-            foreach (var kv in bObj) fieldSet.Add(kv.Key);
-
             var changed = new List<string>();
-            foreach (var field in fieldSet)
+            foreach (var field in SortedUnionKeys(aObj, bObj))
             {
                 bool inA = aObj.ContainsKey(field);
                 bool inB = bObj.ContainsKey(field);
@@ -545,11 +621,7 @@ public static class SyncMerger
         if (kind == "settings")
         {
             if (removed) return false;
-            if (state["settings"] is not JsonObject settings)
-            {
-                settings = new JsonObject();
-                state["settings"] = settings;
-            }
+            JsonObject settings = EnsureObject(state, "settings");
             settings[key] = merged.Value![key]?.DeepClone();
             return true;
         }
@@ -557,31 +629,15 @@ public static class SyncMerger
         if (kind == "todayField")
         {
             if (removed) return false;
-            if (state["today"] is not JsonObject today)
-            {
-                today = new JsonObject();
-                state["today"] = today;
-            }
+            JsonObject today = EnsureObject(state, "today");
             today[key] = merged.Value![key]?.DeepClone();
             return true;
         }
 
         if (kind == "activity")
         {
-            if (state["activityList"] is not JsonArray list)
-            {
-                list = new JsonArray();
-                state["activityList"] = list;
-            }
-            int index = -1;
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (list[i] is JsonObject item && item["id"] is JsonValue id && id.TryGetValue<string>(out var text) && text == key)
-                {
-                    index = i;
-                    break;
-                }
-            }
+            JsonArray list = EnsureArray(state, "activityList");
+            int index = FindIndexBy(list, "id", key);
             if (removed)
             {
                 if (index >= 0) list.RemoveAt(index);
@@ -589,115 +645,63 @@ public static class SyncMerger
                 {
                     for (int i = committed.Count - 1; i >= 0; i--)
                     {
-                        if (committed[i] is JsonObject entry && entry["activityId"] is JsonValue aid && aid.TryGetValue<string>(out var aidText) && aidText == key)
+                        if (committed[i] is JsonObject entry && TryString(entry["activityId"], out var aidText) && aidText == key)
                         {
                             committed.RemoveAt(i);
                         }
                     }
                 }
-                if (state["today"] is JsonObject today2 && today2["currentActivityId"] is JsonValue cur && cur.TryGetValue<string>(out var curText) && curText == key)
+                if (state["today"] is JsonObject today2 && TryString(today2["currentActivityId"], out var curText) && curText == key)
                 {
                     today2["currentActivityId"] = null;
                 }
                 return index >= 0;
             }
-            var newItem = new JsonObject();
-            foreach (var kv in merged.Value!) newItem[kv.Key] = kv.Value?.DeepClone();
-            newItem["id"] = key;
+            JsonObject newItem = CloneWithKey(merged.Value, "id", key);
             if (index >= 0) list[index] = newItem; else list.Add(newItem);
             return true;
         }
 
         if (kind == "committed")
         {
-            if (state["today"] is not JsonObject today)
-            {
-                today = new JsonObject();
-                state["today"] = today;
-            }
-            if (today["committed"] is not JsonArray committed)
-            {
-                committed = new JsonArray();
-                today["committed"] = committed;
-            }
-            int index = -1;
-            for (int i = 0; i < committed.Count; i++)
-            {
-                if (committed[i] is JsonObject entry && entry["activityId"] is JsonValue aid && aid.TryGetValue<string>(out var text) && text == key)
-                {
-                    index = i;
-                    break;
-                }
-            }
+            JsonObject today = EnsureObject(state, "today");
+            JsonArray committed = EnsureArray(today, "committed");
+            int index = FindIndexBy(committed, "activityId", key);
             if (removed)
             {
                 if (index >= 0) committed.RemoveAt(index);
                 return index >= 0;
             }
-            var entry2 = new JsonObject();
-            foreach (var kv in merged.Value!) entry2[kv.Key] = kv.Value?.DeepClone();
-            entry2["activityId"] = key;
+            JsonObject entry2 = CloneWithKey(merged.Value, "activityId", key);
             if (index >= 0) committed[index] = entry2; else committed.Add(entry2);
             return true;
         }
 
         if (kind == "unplannedUrgent")
         {
-            if (state["today"] is not JsonObject today)
-            {
-                today = new JsonObject();
-                state["today"] = today;
-            }
-            if (today["unplannedUrgent"] is not JsonArray urgent)
-            {
-                urgent = new JsonArray();
-                today["unplannedUrgent"] = urgent;
-            }
-            int index = -1;
-            for (int i = 0; i < urgent.Count; i++)
-            {
-                if (urgent[i] is JsonObject entry && entry["id"] is JsonValue id && id.TryGetValue<string>(out var text) && text == key)
-                {
-                    index = i;
-                    break;
-                }
-            }
+            JsonObject today = EnsureObject(state, "today");
+            JsonArray urgent = EnsureArray(today, "unplannedUrgent");
+            int index = FindIndexBy(urgent, "id", key);
             if (removed)
             {
                 if (index >= 0) urgent.RemoveAt(index);
                 return index >= 0;
             }
-            var entry3 = new JsonObject();
-            foreach (var kv in merged.Value!) entry3[kv.Key] = kv.Value?.DeepClone();
-            entry3["id"] = key;
+            JsonObject entry3 = CloneWithKey(merged.Value, "id", key);
             if (index >= 0) urgent[index] = entry3; else urgent.Add(entry3);
             return true;
         }
 
         if (kind == "record")
         {
-            if (state["records"] is not JsonArray records)
-            {
-                records = new JsonArray();
-                state["records"] = records;
-            }
-            int index = -1;
-            for (int i = 0; i < records.Count; i++)
-            {
-                if (records[i] is JsonObject entry && entry["date"] is JsonValue date && date.TryGetValue<string>(out var text) && text == key)
-                {
-                    index = i;
-                    break;
-                }
-            }
+            JsonArray records = EnsureArray(state, "records");
+            int index = FindIndexBy(records, "date", key);
             if (removed)
             {
                 if (index >= 0) records.RemoveAt(index);
                 return index >= 0;
             }
-            var row = new JsonObject();
-            foreach (var kv in merged.Value!) row[kv.Key] = kv.Value?.DeepClone();
-            row["date"] = key;
+            JsonObject row = CloneWithKey(merged.Value, "date", key);
             if (index >= 0) records[index] = row; else records.Add(row);
             return true;
         }

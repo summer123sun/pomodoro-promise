@@ -120,9 +120,7 @@ function serveStatic(req, res, pathname) {
     return;
   }
   let rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-  if (rel === 'index.html') rel = 'index.html';
-  else if (rel.indexOf('public/') === 0) rel = rel;
-  else rel = path.join('public', rel);
+  if (rel !== 'index.html' && rel.indexOf('public/') !== 0) rel = path.join('public', rel);
   const full = path.resolve(config.rootDir, rel);
   if (full !== config.rootDir && full.indexOf(config.rootDir + path.sep) !== 0) {
     sendJson(res, 403, { ok: false, error: '禁止访问' });

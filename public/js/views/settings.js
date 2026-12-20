@@ -12,14 +12,12 @@ PP.views.settings = (function () {
     U.clear(root);
     var s = state.settings;
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '设置' }),
+    root.appendChild(U.card('设置', [
       U.h('p', { class: 'muted', text: '25 分钟没有科学依据，不存在四海皆准的最佳长度。频繁中断就缩短；换档后请重新积累基线。' }),
       form(s)
     ]));
 
-    root.appendChild(U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '数据' }),
+    root.appendChild(U.card('数据', [
       U.h('p', { class: 'muted', text: '数据保存在后端的 data/state.json（原子写）。导出/导入用于备份或迁移。' }),
       U.h('div', { class: 'row row-actions' }, [
         U.h('button', { class: 'btn btn-ghost', text: '导出数据', onclick: exportData }),
@@ -41,8 +39,7 @@ PP.views.settings = (function () {
       value: PP.api.token(), placeholder: '与服务端 PP_TOKEN 相同的令牌'
     });
     input.addEventListener('change', function () { PP.api.setToken(input.value); });
-    return U.h('section', { class: 'card' }, [
-      U.h('h2', { class: 'card-title', text: '访问令牌' }),
+    return U.card('访问令牌', [
       U.h('p', { class: 'muted', text: '服务端设置了 PP_TOKEN 时填入同一个令牌；留空则不发送 Authorization 头（默认，本地单机即如此）。令牌只保存在本机浏览器。' }),
       U.h('div', { class: 'form-grid' }, [
         U.h('div', { class: 'field field-grow' }, [U.h('label', { text: '令牌' }), input]),
@@ -95,7 +92,7 @@ PP.views.settings = (function () {
       class: 'form-grid',
       onsubmit: function (ev) {
         ev.preventDefault();
-        PP.api.updateSettings({
+        PP.store.mutate(PP.api.updateSettings({
           userName: name.value,
           pomodoroMinutes: Number(pomo.value),
           shortBreakMinutes: Number(sb.value),
@@ -103,10 +100,9 @@ PP.views.settings = (function () {
           longBreakEvery: Number(every.value),
           bufferDays: Number(days.value),
           soundEnabled: sound.checked
-        }).then(function (res) {
-          PP.store.set(res.state);
+        })).then(function () {
           alert('设置已保存');
-        }).catch(function (err) { alert(err.message || String(err)); });
+        }).catch(U.alertErr);
       }
     }, [
       U.h('div', { class: 'field field-grow' }, [U.h('label', { text: '姓名' }), name]),
@@ -130,7 +126,7 @@ PP.views.settings = (function () {
       a.click();
       document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    }).catch(function (err) { alert(err.message || String(err)); });
+    }).catch(U.alertErr);
   }
 
   /** 导入：需二次确认（覆盖当前状态，不可逆） */
@@ -144,10 +140,9 @@ PP.views.settings = (function () {
       reader.onload = function () {
         var parsed;
         try { parsed = JSON.parse(reader.result); } catch (e) { alert('文件不是合法 JSON'); return; }
-        PP.api.importState(parsed).then(function (res) {
-          PP.store.set(res.state);
+        PP.store.mutate(PP.api.importState(parsed)).then(function () {
           alert('导入完成');
-        }).catch(function (err) { alert(err.message || String(err)); });
+        }).catch(U.alertErr);
       };
       reader.readAsText(file);
     });

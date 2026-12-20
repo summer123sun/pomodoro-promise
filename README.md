@@ -380,6 +380,7 @@ GitHub Release [`v1.1.0`](https://github.com/summer123sun/pomodoro-promise/relea
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 |
 | [docs/PLAN/PLAN-5.md](docs/PLAN/PLAN-5.md) | 本批执行计划（WS-0 / 4A / 4B / 4C / 5）与验收清单 |
+| [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：三端安装、局域网同步配置、日常流程、常见问题与已知限制 |
 | [docs/DEMO.md](docs/DEMO.md) | 5 分钟答辩演示脚本（操作路径 + 预期现象 + 规则编号） |
 | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录 |
 | [android/tools/verify/reports/ui-test-report.md](android/tools/verify/reports/ui-test-report.md) | 安卓 UI 自动化测试报告（PASS/FAIL 逐条） |

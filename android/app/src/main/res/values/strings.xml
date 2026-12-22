@@ -164,7 +164,7 @@
     <!-- 同步子页 -->
     <string name="sync_title">局域网同步</string>
     <string name="sync_hint">单机离线即可使用。需要和电脑互通时，填电脑端「设置 → 局域网同步」里的地址。</string>
-    <string name="sync_server_hint">电脑端地址，例如 http://192.168.1.100:3017</string>
+    <string name="sync_server_hint">例如 http://192.168.1.100:3017</string>
     <string name="sync_token_hint">配对令牌（可选）</string>
     <string name="sync_save">保存同步设置</string>
     <string name="sync_saved">同步设置已保存</string>

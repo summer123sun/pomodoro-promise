@@ -7,10 +7,14 @@ import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -57,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         controller = new AppController(this);
         applySystemBarAppearance();
+        applyTopInset(findViewById(R.id.root));
 
         BottomNavigationView nav = findViewById(R.id.nav);
         nav.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
@@ -106,6 +111,19 @@ public class MainActivity extends AppCompatActivity {
      * 状态栏 / 导航栏图标随主题反转（SPEC §15.3）：
      * 浅色主题用深色图标，深色主题用浅色图标，两套都必须正确。
      */
+    /** 全面屏（targetSdk 35+ 强制 edge-to-edge）下让页头避开状态栏与挖孔 */
+    private void applyTopInset(View root) {
+        ViewCompat.setOnApplyWindowInsetsListener(root, new androidx.core.view.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                Insets bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                view.setPadding(bars.left, bars.top, bars.right, view.getPaddingBottom());
+                return insets;
+            }
+        });
+    }
+
     private void applySystemBarAppearance() {
         boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;

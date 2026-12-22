@@ -8,8 +8,12 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.view.OnApplyWindowInsetsListener;
 
 import com.google.android.material.button.MaterialButton;
 import com.xy.promisepromise.MainActivity;
@@ -44,6 +48,16 @@ public class OnboardingActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_onboarding);
         applySystemBarAppearance();
+        // 全面屏下让标题避开状态栏与挖孔
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root), new OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                Insets bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                view.setPadding(bars.left, bars.top, bars.right, view.getPaddingBottom());
+                return insets;
+            }
+        });
         store = new ProfileStore(this);
         profile = store.load();
         replay = getIntent().getBooleanExtra(EXTRA_REPLAY, false);

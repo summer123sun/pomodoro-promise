@@ -73,7 +73,7 @@
     <string name="list_filter_open">未完成</string>
     <string name="list_filter_done">已完成</string>
     <string name="list_filter_unplanned">计划外</string>
-    <string name="list_empty">清单是空的。写下一件完成后的状态，再填预估番茄钟数。</string>
+    <string name="list_empty">写下一件完成后的状态，再填番茄数。</string>
     <string name="list_empty_action">新增第一个活动</string>
     <string name="list_empty_filtered">没有符合条件的活动。</string>
     <string name="list_empty_filtered_action">清除筛选</string>

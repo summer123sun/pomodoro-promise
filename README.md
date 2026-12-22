@@ -310,7 +310,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 |---|---|---|---|
 | ![](docs/images/android-today-light.png) | ![](docs/images/android-list-light.png) | ![](docs/images/android-review-light.png) | ![](docs/images/android-settings-light.png) |
 
-> 说明：上表安卓截图为 PLAN-6 改版前的基线；改版后需连接设备时用 `node android/tools/verify/theme-shots.js` 复拍（本轮无设备，未重拍）。
+> 说明：上述安卓截图为 PLAN-6 改版后的实拍（Pixel_6 模拟器，1080×2400，浅色模式）；深色模式与引导页/设置子页可用 `node android/tools/verify/theme-shots.js` 复拍。
 
 | Windows 主界面 | Windows 深色 | 贴边药丸胶囊 | 悬停预览卡 |
 |---|---|---|---|

@@ -21,25 +21,12 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <TextView
+                style="@style/PP.ScreenTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/PP.ScreenTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/list_title" />
-
-                <TextView
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/list_hint" />
-            </LinearLayout>
+                android:text="@string/list_title" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_add"
@@ -49,6 +36,13 @@
                 android:layout_marginStart="8dp"
                 android:text="@string/list_btn_add" />
         </LinearLayout>
+
+        <TextView
+            style="@style/PP.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/list_hint" />
 
         <EditText
             android:id="@+id/et_search"

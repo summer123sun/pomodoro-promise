@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 色板基准：public/styles.css（Web 端）。SPEC §15.1（浅色）。
+<!-- 色板基准：两端冻结色板（与 Windows 端 Theme/Colors.xaml 逐项一致）。SPEC §15.1（浅色）。
+     取值冻结，不得修改；tools/contrast-check.js 校验两端 token 对齐与对比度。
      说明：Android 资源名不允许连字符，故 tomato-soft / on-primary / line-strong
      分别写作 tomato_soft / on_primary / line_strong。 -->
 <resources>

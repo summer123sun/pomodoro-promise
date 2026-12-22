@@ -58,6 +58,12 @@ public class PeerSyncTest {
         public void saveMeta(String key, String value) {
             meta.put(key, value == null ? "" : value);
         }
+
+        @Override
+        public void clear() {
+            state = "";
+            meta.clear();
+        }
     }
 
     private static final class MutableClock implements Clock {

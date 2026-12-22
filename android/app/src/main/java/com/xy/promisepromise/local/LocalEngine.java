@@ -3,6 +3,7 @@ package com.xy.promisepromise.local;
 import android.content.Context;
 
 import com.xy.promisepromise.engine.Clock;
+import com.xy.promisepromise.engine.RuleException;
 import com.xy.promisepromise.engine.Rules;
 import com.xy.promisepromise.engine.SystemClock;
 import com.xy.promisepromise.engine.Values;
@@ -19,7 +20,7 @@ import java.util.Map;
 
 /**
  * 本地引擎门面：加载/保存本机状态、惰性日切、惰性结算，并把请求路由到 LocalEndpoints。
- * 全部操作在 LocalStore.LOCK 内串行执行，写失败不落盘（事务语义与服务端 withState 一致）。
+ * 全部操作在 LocalStore.LOCK 内串行执行，写失败不落盘（写操作事务语义）。
  * 每次真实本地状态变化后同步更新对等同步账本（字段级时间戳 + 墓碑），
  * 同步网络请求在锁外进行，由 snapshotForSync / applyPeerSnapshot 进出锁。
  */
@@ -84,7 +85,7 @@ public final class LocalEngine {
                 ledgerChanged |= ledger.recordState(base, now, true);
             } else {
                 if (!persistedLedgerPresent) {
-                    // 阶段1旧状态没有账本：先按基线种子，再执行惰性日切/结算打戳
+                    // 旧状态没有账本：先按基线种子，再执行惰性日切/结算打戳
                     ledgerChanged |= ledger.recordState(base, now, true);
                 }
                 boolean dirty = endpoints.rules().ensureCurrentDay(base);
@@ -106,6 +107,59 @@ public final class LocalEngine {
                 if (ledger.recordState(work, now, false)) saveLedger(ledger);
             }
             return res;
+        }
+    }
+
+    /**
+     * 导入本机状态（覆盖当前）：校验顶层结构 → 在初始状态上覆盖导入内容 → 惰性日切/结算 →
+     * 落盘并重建对等账本基线（所有实体按当前时间记为本地写入），清空上次同步时间。
+     */
+    public Map<String, Object> importState(Map<String, Object> incoming) {
+        synchronized (LocalStore.LOCK) {
+            if (incoming == null
+                    || !(incoming.get("settings") instanceof Map)
+                    || !(incoming.get("activityList") instanceof List)
+                    || !(incoming.get("today") instanceof Map)
+                    || !(incoming.get("records") instanceof List)
+                    || !(incoming.get("timer") instanceof Map)) {
+                throw new RuleException("导入的数据格式不正确");
+            }
+            String now = Rules.isoFromMs(clock.nowMs());
+            Map<String, Object> fresh = endpoints.rules().createInitialState();
+            fresh.putAll(Values.deepCopyMap(incoming));
+            fresh.put("version", Values.L(1));
+            endpoints.rules().ensureCurrentDay(fresh);
+            endpoints.timer().settleIfDue(fresh);
+            store.saveState(fresh);
+
+            PeerLedger rebuilt = new PeerLedger();
+            rebuilt.recordState(fresh, now, false);
+            rebuilt.setLastSyncAt("");
+            ledger = rebuilt;
+            ledgerLoaded = true;
+            saveLedger(rebuilt);
+            store.setLastSyncAt("");
+            return request("GET", "/api/state", null);
+        }
+    }
+
+    /** 重置本机数据：清空本机状态与同步账本（保留账号与同步设置），重建初始状态与基线账本。 */
+    public Map<String, Object> resetLocalData() {
+        synchronized (LocalStore.LOCK) {
+            String now = Rules.isoFromMs(clock.nowMs());
+            store.clear();
+            Map<String, Object> fresh = endpoints.rules().createInitialState();
+            endpoints.rules().ensureCurrentDay(fresh);
+            endpoints.timer().settleIfDue(fresh);
+            store.saveState(fresh);
+
+            PeerLedger rebuilt = new PeerLedger();
+            rebuilt.recordState(fresh, now, true);
+            ledger = rebuilt;
+            ledgerLoaded = true;
+            saveLedger(rebuilt);
+            store.setLastSyncAt("");
+            return request("GET", "/api/state", null);
         }
     }
 

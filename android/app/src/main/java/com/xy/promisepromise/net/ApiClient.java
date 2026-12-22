@@ -16,7 +16,7 @@ import java.util.Map;
  * HTTP 客户端：只用系统自带的 HttpURLConnection，零第三方依赖。
  *
  * 所有方法都是阻塞的，**必须在子线程调用**（AppController 统一调度）。
- * 服务端开启 PP_TOKEN 时自动带上 Authorization: Bearer <token>；
+ * 电脑端开启配对令牌时自动带上 Authorization: Bearer <token>；
  * 令牌为空时不带该头，与 Web 端行为一致。
  */
 public class ApiClient {
@@ -94,7 +94,7 @@ public class ApiClient {
                 try {
                     data = Json.parseObject(text);
                 } catch (Json.JsonException e) {
-                    throw new ApiException(status, "服务端响应格式错误：" + e.getMessage());
+                    throw new ApiException(status, "电脑端响应格式错误：" + e.getMessage());
                 }
             }
             if (status < 200 || status >= 300) {
@@ -105,7 +105,7 @@ public class ApiClient {
                 throw new ApiException(status, (msg == null || msg.isEmpty()) ? ("请求失败（" + status + "）") : msg);
             }
             if (data == null) {
-                throw new ApiException(status, "服务端返回了空响应");
+                throw new ApiException(status, "电脑端返回了空响应");
             }
             return data;
         } catch (ApiException e) {

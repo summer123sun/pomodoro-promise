@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 局域网访问自建服务端 -->
+    <!-- 局域网内与电脑端对等同步 -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- 后台可靠响铃（SPEC §14.12）：前台服务 + 通知 -->
@@ -27,6 +27,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 首次启动引导（完成或跳过后进入主界面；重看引导也复用此页面） -->
+        <activity
+            android:name=".ui.OnboardingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!--
             前台服务：番茄钟计时提醒。

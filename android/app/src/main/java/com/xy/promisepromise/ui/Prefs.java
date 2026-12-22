@@ -4,8 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * 服务器地址与访问令牌的本地持久化。
- * 令牌键名 pp_token，与 Web 端 localStorage['pp_token'] 统一，两端用同一个令牌。
+ * 局域网同步的电脑端地址、配对令牌与后台响铃开关的本地持久化（仅保存在本机）。
+ * 使用独立 SharedPreferences 文件 pomodoro_promise，不参与同步账本。
  */
 public final class Prefs {
 

@@ -17,7 +17,7 @@ public enum SlotKind {
         this.symbol = symbol;
     }
 
-    /** 服务端 wire 值 */
+    /** 引擎 wire 值 */
     public String wire() {
         return wire;
     }
@@ -27,7 +27,7 @@ public enum SlotKind {
         return symbol;
     }
 
-    /** 按 wire 值解析；未知值退回 BOX（服务端只会发这三种） */
+    /** 按 wire 值解析；未知值退回 BOX（引擎只会发这三种） */
     public static SlotKind fromWire(String value) {
         if (value != null) {
             for (SlotKind k : values()) {

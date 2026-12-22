@@ -1,6 +1,7 @@
 package com.xy.promisepromise;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
@@ -12,29 +13,47 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
+import com.xy.promisepromise.account.ProfileStore;
 import com.xy.promisepromise.ui.AboutFragment;
+import com.xy.promisepromise.ui.AccountFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.Motion;
+import com.xy.promisepromise.ui.OnboardingActivity;
 import com.xy.promisepromise.ui.ReviewFragment;
 import com.xy.promisepromise.ui.SettingsFragment;
+import com.xy.promisepromise.ui.SyncSettingsFragment;
+import com.xy.promisepromise.ui.TimerSettingsFragment;
 import com.xy.promisepromise.ui.TodayFragment;
 
 /**
  * 应用入口：单 Activity + 底部四个 Tab（今日 / 清单 / 回顾 / 设置）。
- * 持有全局 AppController（状态仓库 + 后台线程 + 计时轮询）。
+ * 持有全局 AppController（状态仓库 + 本地账号 + 后台线程 + 计时轮询）。
+ * 首次启动先进入引导页；通知权限延后到首次开始计时前再申请。
  */
 public class MainActivity extends AppCompatActivity {
 
+    private static final int REQ_NOTIFICATIONS = 1001;
+
     private AppController controller;
+    private boolean notificationRequested;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null) {
+            ProfileStore profiles = new ProfileStore(this);
+            if (!profiles.load().onboarded) {
+                startActivity(new Intent(this, OnboardingActivity.class));
+                finish();
+                return;
+            }
+        }
         setContentView(R.layout.activity_main);
         controller = new AppController(this);
         applySystemBarAppearance();
@@ -50,13 +69,6 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             showTab(R.id.nav_today);
-        }
-
-        // 运行时申请通知权限（后台响铃需要常驻通知，Android 13+ 必须显式申请）
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
-            }
         }
     }
 
@@ -79,6 +91,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
+     * 通知权限在用户首次开始番茄钟 / 事务钟前再请求（后台响铃需要常驻通知，Android 13+ 必须显式申请），
+     * 避免冷启动即弹窗；用户拒绝时仍可前台计时。
+     */
+    public void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        if (notificationRequested) return;
+        notificationRequested = true;
+        requestPermissions(new String[]{ Manifest.permission.POST_NOTIFICATIONS }, REQ_NOTIFICATIONS);
+    }
+
+    /**
      * 状态栏 / 导航栏图标随主题反转（SPEC §15.3）：
      * 浅色主题用深色图标，深色主题用浅色图标，两套都必须正确。
      */
@@ -91,13 +115,33 @@ public class MainActivity extends AppCompatActivity {
         bars.setAppearanceLightNavigationBars(!night);
     }
 
-    /** 打开「关于」页（返回栈里可退回设置页） */
+    /** 打开「关于」页 */
     public void showAbout() {
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.container, new AboutFragment())
-                .addToBackStack("about")
-                .commit();
+        openSubPage(new AboutFragment(), "about");
+    }
+
+    /** 打开「本地账号」页 */
+    public void showAccount() {
+        openSubPage(new AccountFragment(), "account");
+    }
+
+    /** 打开「局域网同步」子页 */
+    public void showSyncSettings() {
+        openSubPage(new SyncSettingsFragment(), "sync");
+    }
+
+    /** 打开「计时设置」子页 */
+    public void showTimerSettings() {
+        openSubPage(new TimerSettingsFragment(), "timer");
+    }
+
+    /** 子页统一入返回栈（返回键 / 返回按钮回到设置页） */
+    private void openSubPage(Fragment fragment, String tag) {
+        FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+        if (Motion.animationsEnabled(this)) {
+            tx.setCustomAnimations(R.anim.fade_in, R.anim.fade_out);
+        }
+        tx.replace(R.id.container, fragment).addToBackStack(tag).commit();
     }
 
     /** 供各 Fragment 取得全局控制器 */
@@ -116,6 +160,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showTab(int itemId) {
+        // 切 Tab 时清掉设置子页的返回栈，避免返回键在子页与 Tab 之间来回跳
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.getBackStackEntryCount() > 0) {
+            fm.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        }
         Fragment fragment;
         if (itemId == R.id.nav_list) {
             fragment = new ListFragment();
@@ -126,7 +175,7 @@ public class MainActivity extends AppCompatActivity {
         } else {
             fragment = new TodayFragment();
         }
-        FragmentTransaction tx = getSupportFragmentManager().beginTransaction();
+        FragmentTransaction tx = fm.beginTransaction();
         // 页面切换淡入 120ms（SPEC §15.5）；系统关闭动画时一律不播
         if (Motion.animationsEnabled(this)) {
             tx.setCustomAnimations(R.anim.fade_in, R.anim.fade_out);

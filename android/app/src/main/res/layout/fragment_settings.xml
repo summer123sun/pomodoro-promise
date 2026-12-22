@@ -13,169 +13,239 @@
         android:padding="16dp">
 
         <TextView
-            style="@style/PP.SectionTitle"
+            style="@style/PP.ScreenTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="局域网同步（可选）" />
+            android:text="@string/settings_title" />
 
-        <TextView
-            style="@style/PP.Muted"
+        <!-- 账号行：进入本地账号页 -->
+        <LinearLayout
+            android:id="@+id/row_account"
+            style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="单机离线即可完整使用，所有数据保存在本机。需要和电脑端互通时，填写电脑端「设置 → 局域网同步」里显示的地址（例如 http://192.168.1.100:3017）；不能用 localhost：手机的 localhost 指的是手机自己。" />
+            android:layout_marginTop="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/et_server"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_input"
-            android:hint="电脑端地址"
-            android:inputType="textUri"
-            android:padding="10dp" />
+            <TextView
+                android:id="@+id/tv_avatar"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_avatar"
+                android:gravity="center"
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
-        <EditText
-            android:id="@+id/et_token"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
-            android:hint="配对令牌（可选）"
-            android:inputType="textPassword"
-            android:padding="10dp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_save_server"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="保存同步设置" />
+                <TextView
+                    android:id="@+id/tv_account_name"
+                    style="@style/PP.BodyLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
 
+                <TextView
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_account_hint" />
+            </LinearLayout>
 
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="同步" />
-
-        <TextView
-            style="@style/PP.Muted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="数据保存在本机，离线也能完整使用；配置好电脑端地址后，点「立即同步」可在局域网内与电脑端双向同步。冲突按对称字段级后写覆盖裁决。" />
-
-        <TextView
-            android:id="@+id/tv_sync_status"
-            style="@style/PP.Body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp" />
+            <TextView
+                style="@style/PP.Muted"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="›"
+                android:textSize="20sp" />
+        </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/sync_empty_container"
+            style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_sync_now"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="立即同步" />
+            <!-- 计时设置行 -->
+            <LinearLayout
+                android:id="@+id/row_timer"
+                style="@style/PP.ListRow"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
 
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/sw_background_ring"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="后台响铃（锁屏 / 切到后台也能准时响）" />
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_timer_title" />
+
+                <TextView
+                    android:id="@+id/tv_timer_summary"
+                    style="@style/PP.RowValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" />
+
+                <TextView
+                    style="@style/PP.Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="›"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/line" />
+
+            <!-- 局域网同步行：进入同步子页 -->
+            <LinearLayout
+                android:id="@+id/row_sync"
+                style="@style/PP.ListRow"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_sync_title" />
+
+                <TextView
+                    android:id="@+id/tv_sync_summary"
+                    style="@style/PP.RowValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" />
+
+                <TextView
+                    style="@style/PP.Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="›"
+                    android:textSize="20sp" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="关于" />
+            android:text="@string/settings_section_data" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_about"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+        <LinearLayout
+            style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="关于本应用（版本 / 构建时间 / 许可证 / 规则来源）" />
+            android:layout_marginTop="0dp"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/row_export"
+                style="@style/PP.ListRow"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_export" />
+
+                <TextView
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_export_hint" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/line" />
+
+            <LinearLayout
+                android:id="@+id/row_import"
+                style="@style/PP.ListRow"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_import" />
+
+                <TextView
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_import_hint" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="计时设置" />
+            android:text="@string/settings_section_about" />
 
-        <EditText
-            android:id="@+id/et_pomodoro"
+        <LinearLayout
+            style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
-            android:hint="番茄钟（分钟）"
-            android:inputType="number"
-            android:padding="10dp" />
+            android:layout_marginTop="0dp"
+            android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/et_short_break"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
-            android:hint="短休息（分钟）"
-            android:inputType="number"
-            android:padding="10dp" />
+            <LinearLayout
+                android:id="@+id/row_about"
+                style="@style/PP.ListRow"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
 
-        <EditText
-            android:id="@+id/et_long_break"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
-            android:hint="长休息（分钟）"
-            android:inputType="number"
-            android:padding="10dp" />
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_about" />
 
-        <EditText
-            android:id="@+id/et_long_break_every"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
-            android:hint="每几个钟长休息"
-            android:inputType="number"
-            android:padding="10dp" />
+                <TextView
+                    android:id="@+id/tv_about_version"
+                    style="@style/PP.RowValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" />
 
-        <EditText
-            android:id="@+id/et_buffer_days"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_input"
-            android:hint="缓冲区天数"
-            android:inputType="number"
-            android:padding="10dp" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/sw_sound"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="音效" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_save_settings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="保存设置"
-            android:textColor="@color/on_primary"
-            app:backgroundTint="@color/tomato_dark" />
+                <TextView
+                    style="@style/PP.Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="›"
+                    android:textSize="20sp" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

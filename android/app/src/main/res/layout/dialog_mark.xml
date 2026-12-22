@@ -14,9 +14,13 @@
     <EditText
         android:id="@+id/input"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg_input"
+        android:importantForAutofill="no"
         android:inputType="text"
-        android:padding="10dp" />
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:singleLine="true"
+        android:textSize="15sp" />
 </LinearLayout>

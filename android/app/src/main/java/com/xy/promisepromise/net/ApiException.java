@@ -1,6 +1,6 @@
 package com.xy.promisepromise.net;
 
-/** API 调用失败（HTTP 错误码 + 服务端返回的 error 文案）。 */
+/** API 调用失败（HTTP 错误码 + 电脑端返回的 error 文案）。 */
 public class ApiException extends Exception {
 
     private final int status;

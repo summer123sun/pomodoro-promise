@@ -4,8 +4,7 @@ package com.xy.promisepromise.ui;
  * 常驻提示的持有者：决定「显示什么、显示多久、什么时候可以被覆盖」。
  *
  * 背景（SPEC §16.8 SY-15-AC3 / AC4）：
- *   - 同步冲突 / 拒绝提示必须**驻留不少于 15 秒**，且**不得**被后续自动同步周期清除；
- *     用户主动触发的同步也**不得**重置正在展示的提示。
+ *   - 重要提醒必须**驻留不少于 15 秒**，且**不得**被后续的普通提示清除；
  *   - 安卓侧**不得仅用 Toast**（Toast 约 3.5 秒，且新 Toast 会顶掉旧 Toast），
  *     必须改为常驻提示条。
  *
@@ -22,16 +21,15 @@ public final class NoticeHolder {
     /** 普通软提示（例如「短休息开始」） */
     public static final int GRADE_INFO = 0;
 
-    /** 冲突 / 拒绝提示（优先级高于普通软提示） */
+    /** 重要提醒（优先级高于普通软提示） */
     public static final int GRADE_WARN = 1;
 
     /**
-     * 判为冲突 / 拒绝的消息前缀。
-     * AppController.pushPending 的两种文案都以此开头：
-     * 「部分本地改动被服务端较新版本覆盖：…」「部分本地改动被服务端拒绝：…」
+     * 判为重要提醒的消息前缀。
+     * AppController 把本地校验 warnings 统一加上「提醒：」前缀后再交给提示条。
      */
     private static final String[] WARN_PREFIXES = {
-            "部分本地改动被服务端",
+            "提醒：",
     };
 
     /** 当前展示的消息（空串表示没有提示） */
@@ -44,7 +42,7 @@ public final class NoticeHolder {
     private long expiresAt = 0L;
 
     /**
-     * 按消息前缀判定等级：以「部分本地改动被服务端」开头的判为冲突 / 拒绝，其余为普通软提示。
+     * 按消息前缀判定等级：以「提醒：」开头的判为重要提醒，其余为普通软提示。
      */
     public static int gradeOf(String message) {
         if (message == null) return GRADE_INFO;
@@ -68,7 +66,7 @@ public final class NoticeHolder {
      *
      * 规则（SPEC §16.8 SY-15-AC3）：
      *   - 空消息不显示；
-     *   - 普通软提示**不得**覆盖正在展示的冲突 / 拒绝提示；
+     *   - 普通软提示**不得**覆盖正在展示的重要提醒；
      *   - 其余情况覆盖为新消息，并把驻留窗口从 nowMs 重新计时。
      */
     public boolean show(String message, long nowMs, int grade) {
@@ -85,7 +83,7 @@ public final class NoticeHolder {
         return !message.isEmpty() && nowMs < expiresAt;
     }
 
-    /** 到期才清空：未到期的提示**不会**被后续同步周期清掉 */
+    /** 到期才清空：未到期的提示**不会**被后续刷新清掉 */
     public void expireIfNeeded(long nowMs) {
         if (message.isEmpty()) return;
         if (nowMs >= expiresAt) clear();

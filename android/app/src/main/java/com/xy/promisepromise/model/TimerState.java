@@ -1,6 +1,6 @@
 package com.xy.promisepromise.model;
 
-/** 服务端计时器状态。番茄钟由服务端计时，客户端只做显示插值。 */
+/** 本机计时器状态。旧版由本地计时引擎结算，界面只做显示插值。 */
 public final class TimerState {
 
     public static final String IDLE = "idle";

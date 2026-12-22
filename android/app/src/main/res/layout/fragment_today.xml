@@ -12,34 +12,67 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/sync_status"
-            style="@style/PP.Muted"
-            android:fontFeatureSettings="tnum"
+        <!-- 页头：问候 + 本地账号头像入口 -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="6dp"
-            android:text="已同步 rev=0 ｜ 待推送 0 条 ｜ 上次同步（尚未同步）" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- 常驻提示条：同步冲突 / 拒绝提示停留 15 秒，不再用 Toast（SPEC §16.8 SY-15-AC3 / AC4） -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_greeting"
+                    style="@style/PP.ScreenTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/tv_date"
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_avatar"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_avatar"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 常驻提示条：重要提醒停留 15 秒，不用 Toast（SPEC §16.8 SY-15-AC3 / AC4） -->
         <TextView
             android:id="@+id/notice_banner"
             style="@style/PP.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="6dp"
+            android:paddingTop="8dp"
             android:textColor="@color/warn"
             android:visibility="gone" />
 
+        <!-- 计时环：主视觉 -->
         <com.xy.promisepromise.ui.TimerRingView
             android:id="@+id/ring"
-            android:layout_width="230dp"
-            android:layout_height="230dp"
-            android:layout_gravity="center_horizontal" />
+            android:layout_width="210dp"
+            android:layout_height="210dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp" />
 
         <TextView
             android:id="@+id/timer_status"
-            style="@style/PP.Body"
+            style="@style/PP.BodyLarge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -48,75 +81,57 @@
         <TextView
             android:id="@+id/timer_meta"
             style="@style/PP.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
             android:gravity="center"
-            android:paddingBottom="6dp" />
+            android:layout_marginTop="2dp" />
 
-        <HorizontalScrollView
+        <!-- 每屏一个主行动：开始 / 暂停 / 继续 随状态切换 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_primary"
+            style="@style/PP.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="@string/today_btn_start" />
+
+        <!-- 次级操作：空闲时事务钟，计时中放弃（作废） -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none">
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_transaction"
+                style="@style/PP.Button.Secondary"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:text="@string/today_btn_transaction" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_start"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="开始番茄钟"
-                    android:textColor="@color/on_primary"
-                    app:backgroundTint="@color/tomato_dark" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_transaction"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="事务钟 40 分钟" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_pause"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="暂停" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_resume"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="继续" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_stop"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="放弃（作废）"
-                    android:textColor="@color/tomato" />
-            </LinearLayout>
-        </HorizontalScrollView>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_stop"
+                style="@style/PP.Button.Danger"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/today_btn_stop"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <TextView
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="当前活动" />
+            android:text="@string/today_section_current" />
 
         <LinearLayout
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical">
 
             <LinearLayout
@@ -127,10 +142,10 @@
 
             <TextView
                 android:id="@+id/current_title"
-                style="@style/PP.Body"
+                style="@style/PP.BodyLarge"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="还没有当前活动" />
+                android:text="@string/today_current_empty" />
 
             <TextView
                 android:id="@+id/current_marks"
@@ -153,74 +168,89 @@
                 android:textColor="@color/ink" />
 
             <LinearLayout
-                android:id="@+id/reestimate_row"
+                android:id="@+id/current_actions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="6dp"
-                android:visibility="gone">
+                android:orientation="vertical">
 
-                <EditText
-                    android:id="@+id/reestimate_count"
-                    android:layout_width="72dp"
+                <LinearLayout
+                    android:id="@+id/reestimate_row"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_input"
-                    android:inputType="number"
-                    android:padding="8dp"
-                    android:text="1" />
+                    android:layout_marginTop="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_reestimate"
-                    android:layout_width="wrap_content"
+                    <EditText
+                        android:id="@+id/reestimate_count"
+                        android:layout_width="72dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_input"
+                        android:gravity="center"
+                        android:inputType="number"
+                        android:paddingLeft="8dp"
+                        android:paddingRight="8dp"
+                        android:text="1" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_reestimate"
+                        style="@style/PP.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/today_reestimate" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="追加预估格"
-                    android:textColor="@color/on_primary"
-                    app:backgroundTint="@color/tomato_dark" />
-            </LinearLayout>
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="6dp">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_finish"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/today_btn_finish" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_finish"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_undo_finish"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/today_btn_undo_finish" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="完成活动" />
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_undo_finish"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="撤销完成" />
-            </LinearLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_internal"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/today_internal_desc"
+                        android:text="@string/today_btn_internal" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="6dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_internal"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="内部中断（'）" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_external"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="外部中断（-）" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_external"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/today_external_desc"
+                        android:text="@string/today_btn_external" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
@@ -228,13 +258,14 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="今日待办" />
+            android:text="@string/today_section_todo" />
 
         <LinearLayout
             android:id="@+id/todo_container"
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical" />
 
         <!-- 番茄钟进行中：当前活动已锁定，不能切换（SPEC §16.1 R2-AC3） -->
@@ -244,7 +275,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="6dp"
-            android:text="番茄钟进行中，当前活动已锁定；等响铃或休息结束后才能切换。"
+            android:text="@string/today_lock_notice"
             android:textColor="@color/warn"
             android:visibility="gone" />
 
@@ -252,13 +283,14 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="计划外紧急" />
+            android:text="@string/today_section_urgent" />
 
         <LinearLayout
             android:id="@+id/urgent_container"
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical" />
     </LinearLayout>
 </ScrollView>

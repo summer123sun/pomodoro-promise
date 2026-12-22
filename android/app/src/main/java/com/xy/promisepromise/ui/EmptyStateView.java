@@ -1,12 +1,15 @@
 package com.xy.promisepromise.ui;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.xy.promisepromise.R;
@@ -32,12 +35,10 @@ public class EmptyStateView extends LinearLayout {
         super(context, attrs);
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER_HORIZONTAL);
-
-        int pad = dp(24);
-        setPadding(pad, dp(24), pad, dp(24));
+        setPadding(dp(12), dp(16), dp(12), dp(16));
 
         icon = new ImageView(context);
-        icon.setLayoutParams(new LayoutParams(dp(112), dp(112)));
+        icon.setLayoutParams(new LayoutParams(dp(88), dp(88)));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(icon);
@@ -45,29 +46,32 @@ public class EmptyStateView extends LinearLayout {
         message = new TextView(context);
         message.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         message.setGravity(Gravity.CENTER);
-        message.setTextSize(14f);
-        message.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.muted));
-        message.setLineSpacing(dp(4), 1f);
-        message.setPadding(0, dp(12), 0, 0);
+        message.setTextSize(13f);
+        message.setTextColor(ContextCompat.getColor(context, R.color.muted));
+        message.setLineSpacing(dp(3), 1f);
+        message.setPadding(0, dp(10), 0, 0);
         addView(message);
 
         action = new MaterialButton(context);
         LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(16);
+        lp.topMargin = dp(12);
         action.setLayoutParams(lp);
         action.setMinHeight(dp(48));
-        action.setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.on_primary));
-        action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                androidx.core.content.ContextCompat.getColor(context, R.color.tomato_dark)));
+        action.setInsetTop(0);
+        action.setInsetBottom(0);
+        action.setCornerRadius(dp(12));
+        action.setTextColor(ContextCompat.getColor(context, R.color.on_primary));
+        action.setBackgroundTintList(ColorStateList.valueOf(
+                ContextCompat.getColor(context, R.color.tomato_dark)));
         addView(action);
     }
 
     /**
      * 绑定空状态内容。
      *
-     * @param iconRes 自绘矢量图标
-     * @param text    一句引导
-     * @param action  主行动按钮文案（空串则不显示按钮）
+     * @param iconRes  自绘矢量图标
+     * @param text     一句引导
+     * @param action   主行动按钮文案（空串则不显示按钮）
      * @param listener 主行动点击回调（可为 null）
      */
     public void bind(int iconRes, String text, String action, View.OnClickListener listener) {

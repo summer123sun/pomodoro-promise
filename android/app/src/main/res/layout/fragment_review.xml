@@ -17,12 +17,14 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="记录表" />
+            android:paddingTop="0dp"
+            android:text="@string/review_section_records" />
 
         <LinearLayout
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical">
 
             <LinearLayout
@@ -35,7 +37,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="2"
-                    android:text="日期" />
+                    android:text="@string/review_col_date" />
 
                 <TextView
                     style="@style/PP.Muted"
@@ -43,7 +45,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="番茄钟数" />
+                    android:text="@string/review_col_pomodoros" />
 
                 <TextView
                     style="@style/PP.Muted"
@@ -51,7 +53,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="预估误差" />
+                    android:text="@string/review_col_error" />
 
                 <TextView
                     style="@style/PP.Muted"
@@ -59,8 +61,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:gravity="center"
-                    android:text="重估次数" />
+                    android:text="@string/review_col_reestimates" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="6dp"
+                android:background="@color/line" />
 
             <LinearLayout
                 android:id="@+id/record_container"
@@ -73,12 +81,13 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="统计" />
+            android:text="@string/review_section_stats" />
 
         <LinearLayout
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical">
 
             <TextView
@@ -104,12 +113,13 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="鼓 · 缓冲区 · 绳子" />
+            android:text="@string/review_section_rope" />
 
         <LinearLayout
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical">
 
             <TextView
@@ -123,13 +133,14 @@
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="每日回顾" />
+            android:text="@string/review_section_daily" />
 
         <LinearLayout
             android:id="@+id/review_stages"
             style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="0dp"
             android:orientation="vertical">
 
             <LinearLayout
@@ -139,59 +150,38 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_tracked"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/PP.Button.Compact"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="跟踪" 
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
-                    android:textSize="13sp"
-                    android:maxLines="1" />
+                    android:text="@string/review_stage_tracked" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_recorded"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/PP.Button.Compact"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="记录" 
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
-                    android:textSize="13sp"
-                    android:maxLines="1" />
+                    android:text="@string/review_stage_recorded" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_processed"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/PP.Button.Compact"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="处理" 
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
-                    android:textSize="13sp"
-                    android:maxLines="1" />
+                    android:text="@string/review_stage_processed" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_visualized"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/PP.Button.Compact"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="可视化" 
-                    android:insetLeft="0dp"
-                    android:insetRight="0dp"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
-                    android:textSize="13sp"
-                    android:maxLines="1" />
+                    android:text="@string/review_stage_visualized" />
             </LinearLayout>
 
             <TextView

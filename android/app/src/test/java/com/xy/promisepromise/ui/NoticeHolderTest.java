@@ -12,11 +12,11 @@ import org.junit.Test;
  */
 public class NoticeHolderTest {
 
-    /** AppController.pushPending 的冲突文案 */
-    private static final String CONFLICT = "部分本地改动被服务端较新版本覆盖：today/committed/a_1";
+    /** 本地规则校验警告（AppController 统一加「提醒：」前缀） */
+    private static final String CONFLICT = "提醒：今日承诺共 12 个番茄钟，超过近 6 个自然日的日均产能";
 
-    /** AppController.pushPending 的拒绝文案 */
-    private static final String REJECTED = "部分本地改动被服务端拒绝：today/committed/a_1";
+    /** 本地规则校验警告（第二条） */
+    private static final String REJECTED = "提醒：活动预估超过 7 个番茄钟，建议拆分";
 
     /** 普通软提示 */
     private static final String INFO = "短休息开始（5 分钟）";

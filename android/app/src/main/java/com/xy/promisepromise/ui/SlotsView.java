@@ -25,7 +25,7 @@ import java.util.List;
  *   □ 空心方格 / 方格内红色 X
  *   ○ 空心圆   / 圆内红色 X
  *   △ 空心三角 / 三角内红色 X
- * 渲染顺序 = slots 数组顺序（服务端保证 box -> circle -> triangle），本类不重排。
+ * 渲染顺序 = slots 数组顺序（本地引擎保证 box -> circle -> triangle），本类不重排。
  *
  * SPEC §15：颜色随主题；新画出的 X 用 150ms 缩放 + 透明度动画；
  * 自绘控件朗读「已完成 3 个番茄钟，还剩 2 格」。

@@ -14,53 +14,55 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButton;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.account.Profile;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.CommittedEntry;
+import com.xy.promisepromise.model.Slot;
 import com.xy.promisepromise.model.TimerState;
 import com.xy.promisepromise.model.UnplannedItem;
 
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * 今日视图：番茄计时器 + 当前活动 + 今日待办 + 计划外紧急。
- * 预估格严格按服务端的 slots 顺序渲染（SlotsView），本端不重排、不另立标记规则。
+ * 今日视图：问候与账号入口 → 计时环 → 当前活动 → 单主按钮 → 次级操作 → 今日待办 → 计划外紧急。
+ * 预估格严格按引擎返回的 slots 顺序渲染（SlotsView），本端不重排、不另立标记规则。
  */
 public class TodayFragment extends Fragment implements AppController.Listener {
 
-    /** 颜色随主题取（深浅两套自动切换，SPEC §15.1） */
     private int colorTomato() {
-        return androidx.core.content.ContextCompat.getColor(requireContext(), R.color.tomato);
+        return ContextCompat.getColor(requireContext(), R.color.tomato);
     }
 
     private int colorMuted() {
-        return androidx.core.content.ContextCompat.getColor(requireContext(), R.color.muted);
+        return ContextCompat.getColor(requireContext(), R.color.muted);
     }
 
     private int colorWarn() {
-        return androidx.core.content.ContextCompat.getColor(requireContext(), R.color.warn);
+        return ContextCompat.getColor(requireContext(), R.color.warn);
     }
 
     private int colorInk() {
-        return androidx.core.content.ContextCompat.getColor(requireContext(), R.color.ink);
+        return ContextCompat.getColor(requireContext(), R.color.ink);
     }
 
     private AppController controller;
-
-    /** 计时中禁用「设为当前活动」的说明文案（SPEC §16.1 R2-AC3） */
-    private static final String PICK_LOCK_REASON = "番茄钟进行中，不能切换当前活动（等响铃后再切换）";
 
     /** 同步冲突 / 拒绝提示的常驻条（SPEC §16.8 SY-15-AC3 / AC4） */
     private final NoticeHolder noticeHolder = new NoticeHolder();
@@ -68,7 +70,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     /** 常驻提示条到期后触发一次刷新，让它按期消失 */
     private final Handler noticeHandler = new Handler(Looper.getMainLooper());
 
-    /** 常驻提示条到期刷新 */
     private final Runnable noticeExpiry = new Runnable() {
         @Override
         public void run() {
@@ -77,14 +78,17 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         }
     };
 
+    private TextView greeting;
+    private TextView dateText;
+    private TextView avatar;
     private TimerRingView ring;
-    private TextView syncStatus;
     private TextView timerStatus;
     private TextView timerMeta;
     private TextView currentTitle;
     private TextView currentMarks;
     private TextView currentNotice;
     private SlotsView currentSlots;
+    private LinearLayout currentActions;
     private LinearLayout reestimateRow;
     private LinearLayout currentContainer;
     private LinearLayout todoContainer;
@@ -96,10 +100,8 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private final Set<String> animatedTodoIds = new LinkedHashSet<String>();
     private final Set<String> animatedUrgentIds = new LinkedHashSet<String>();
 
-    private MaterialButton btnStart;
+    private MaterialButton btnPrimary;
     private MaterialButton btnTransaction;
-    private MaterialButton btnPause;
-    private MaterialButton btnResume;
     private MaterialButton btnStop;
     private MaterialButton btnFinish;
     private MaterialButton btnUndoFinish;
@@ -119,24 +121,25 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
+        greeting = v.findViewById(R.id.tv_greeting);
+        dateText = v.findViewById(R.id.tv_date);
+        avatar = v.findViewById(R.id.tv_avatar);
         ring = v.findViewById(R.id.ring);
-        syncStatus = v.findViewById(R.id.sync_status);
         timerStatus = v.findViewById(R.id.timer_status);
         timerMeta = v.findViewById(R.id.timer_meta);
         currentTitle = v.findViewById(R.id.current_title);
         currentMarks = v.findViewById(R.id.current_marks);
         currentNotice = v.findViewById(R.id.current_notice);
         currentSlots = v.findViewById(R.id.current_slots);
+        currentActions = v.findViewById(R.id.current_actions);
         currentContainer = v.findViewById(R.id.current_container);
         reestimateRow = v.findViewById(R.id.reestimate_row);
         todoContainer = v.findViewById(R.id.todo_container);
         urgentContainer = v.findViewById(R.id.urgent_container);
         noticeBanner = v.findViewById(R.id.notice_banner);
         todoLockNotice = v.findViewById(R.id.todo_lock_notice);
-        btnStart = v.findViewById(R.id.btn_start);
+        btnPrimary = v.findViewById(R.id.btn_primary);
         btnTransaction = v.findViewById(R.id.btn_transaction);
-        btnPause = v.findViewById(R.id.btn_pause);
-        btnResume = v.findViewById(R.id.btn_resume);
         btnStop = v.findViewById(R.id.btn_stop);
         btnFinish = v.findViewById(R.id.btn_finish);
         btnUndoFinish = v.findViewById(R.id.btn_undo_finish);
@@ -145,31 +148,28 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         btnReestimate = v.findViewById(R.id.btn_reestimate);
         reestimateCount = v.findViewById(R.id.reestimate_count);
 
-        btnStart.setOnClickListener(new View.OnClickListener() {
+        avatar.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                startFocus();
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).showAccount();
+                }
+            }
+        });
+        btnPrimary.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                onPrimaryClick();
             }
         });
         btnTransaction.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                requestNotificationPermission();
                 Map<String, Object> body = new LinkedHashMap<String, Object>();
                 body.put("kind", "transaction");
                 body.put("minutes", 40);
                 controller.write("POST", "/api/timer/start", body);
-            }
-        });
-        btnPause.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                controller.write("POST", "/api/timer/pause", null);
-            }
-        });
-        btnResume.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                controller.write("POST", "/api/timer/resume", null);
             }
         });
         btnStop.setOnClickListener(new View.OnClickListener() {
@@ -256,12 +256,12 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     @Override
     public void onError(String message) {
-        toast(message);
+        Ui.show(getView(), message);
     }
 
     @Override
     public void onNotice(String message) {
-        // 冲突 / 拒绝提示必须常驻，且不被后续同步周期冲掉（SPEC §16.8 SY-15-AC3 / AC4）
+        // 重要提醒常驻 15 秒，且不被后续普通提示冲掉（SPEC §16.8 SY-15-AC3 / AC4）
         long now = System.currentTimeMillis();
         if (noticeHolder.show(message, now)) {
             scheduleNoticeExpiry();
@@ -278,34 +278,49 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (s == null) return;
         final TimerState t = s.timer;
 
+        renderHeader();
         ring.setProgress(t.totalSeconds(), controller.displayRemainingSeconds(), kindLabel(t.kind));
-        if (syncStatus != null) {
-            syncStatus.setText(controller.syncStatus());
-            syncStatus.setTextColor(controller.isOffline()
-                    ? androidx.core.content.ContextCompat.getColor(requireContext(), R.color.danger)
-                    : androidx.core.content.ContextCompat.getColor(requireContext(), R.color.muted));
-        }
         timerStatus.setText(statusText(t) + " · " + kindLabel(t.kind));
-        timerMeta.setText("今日番茄 " + s.today.pomodorosCompleted
-                + "　作废 " + t.voidedCount
-                + "　未完成预估 " + s.today.totalReserved());
+        timerMeta.setText(getString(R.string.today_meta, s.today.pomodorosCompleted,
+                t.voidedCount, s.today.totalReserved()));
 
         boolean running = t.isRunning();
         boolean paused = t.isPaused();
-        btnStart.setVisibility(running || paused ? View.GONE : View.VISIBLE);
+        if (running) {
+            btnPrimary.setText(R.string.today_btn_pause);
+        } else if (paused) {
+            btnPrimary.setText(R.string.today_btn_resume);
+        } else {
+            btnPrimary.setText(R.string.today_btn_start);
+        }
         btnTransaction.setVisibility(running || paused ? View.GONE : View.VISIBLE);
-        btnPause.setVisibility(running ? View.VISIBLE : View.GONE);
-        btnStop.setVisibility(running ? View.VISIBLE : View.GONE);
-        btnResume.setVisibility(paused ? View.VISIBLE : View.GONE);
+        btnStop.setVisibility(running || paused ? View.VISIBLE : View.GONE);
 
         renderCurrent(s);
         renderTodo(s);
         renderUrgent(s);
     }
 
+    private void renderHeader() {
+        Profile profile = controller.profileStore().load();
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String text;
+        if (hour >= 5 && hour < 12) {
+            text = getString(R.string.today_greeting_morning, profile.nickname);
+        } else if (hour >= 12 && hour < 18) {
+            text = getString(R.string.today_greeting_afternoon, profile.nickname);
+        } else {
+            text = getString(R.string.today_greeting_evening, profile.nickname);
+        }
+        greeting.setText(text);
+        dateText.setText(new SimpleDateFormat("M月d日 EEEE", Locale.CHINA).format(new Date()));
+        Ui.applyAvatar(avatar, profile);
+        avatar.setContentDescription(getString(R.string.today_avatar_desc, profile.nickname));
+    }
+
     /**
      * 常驻提示条：只有到期才消失（SPEC §16.8 SY-15-AC3 / AC4）。
-     * 一次同步周期结束（没有冲突）不会把它清掉 —— 判定权在 NoticeHolder 上。
+     * 一次刷新（没有新提醒）不会把它清掉 —— 判定权在 NoticeHolder 上。
      */
     private void renderNotice(long now) {
         if (noticeBanner == null) return;
@@ -326,11 +341,12 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private void renderCurrent(AppState s) {
         final CommittedEntry cur = s.today.currentEntry();
         if (cur == null) {
-            currentTitle.setText("还没有当前活动");
-            currentTitle.setPaintFlags(currentTitle.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
-            currentMarks.setText("");
-            currentSlots.setSlots(Collections.<com.xy.promisepromise.model.Slot>emptyList());
-            currentNotice.setText("");
+            reestimateTarget = null;
+            currentTitle.setVisibility(View.GONE);
+            currentMarks.setVisibility(View.GONE);
+            currentSlots.setVisibility(View.GONE);
+            currentNotice.setVisibility(View.GONE);
+            currentActions.setVisibility(View.GONE);
             reestimateRow.setVisibility(View.GONE);
             btnFinish.setEnabled(false);
             btnUndoFinish.setEnabled(false);
@@ -344,6 +360,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         currentMarks.setVisibility(View.VISIBLE);
         currentSlots.setVisibility(View.VISIBLE);
         currentNotice.setVisibility(View.VISIBLE);
+        currentActions.setVisibility(View.VISIBLE);
         currentTitle.setText(cur.title);
         currentTitle.setPaintFlags(cur.completed
                 ? (currentTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
@@ -359,7 +376,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         String notice = "";
         for (CommittedEntry e : s.today.committed) {
             if (e.needsSplit) {
-                notice = "建议拆分活动：三次预估仍不够，说明这项活动太复杂。停下来分析原因，拆成更小的活动。";
+                notice = getString(R.string.today_needs_split);
             }
             if (e.pendingReestimate != null && reestimateTarget == null) {
                 reestimateTarget = e;
@@ -367,8 +384,9 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         }
         if (reestimateTarget != null) {
             boolean circle = "circle".equals(reestimateTarget.pendingReestimate);
-            notice = (circle ? "方格用完了 —— 二次预估：" : "圆圈用完了 —— 三次预估：")
-                    + "「" + reestimateTarget.title + "」还需要几个番茄钟？（数量 = 二次预估的数目）";
+            notice = (circle
+                    ? getString(R.string.today_reestimate_circle, reestimateTarget.title)
+                    : getString(R.string.today_reestimate_triangle, reestimateTarget.title));
             reestimateRow.setVisibility(View.VISIBLE);
         } else {
             reestimateRow.setVisibility(View.GONE);
@@ -376,24 +394,17 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         currentNotice.setText(notice);
     }
 
-    /**
-     * 图形化空状态：还没有当前活动（SPEC §15.4）。
-     * 原纯文字提示升级为「自绘图标 + 引导语 + 主行动按钮」。
-     */
+    /** 图形化空状态：还没有当前活动（SPEC §15.4）。 */
     private void showCurrentEmpty() {
         currentContainer.removeAllViews();
-        currentTitle.setVisibility(View.GONE);
-        currentMarks.setVisibility(View.GONE);
-        currentSlots.setVisibility(View.GONE);
-        currentNotice.setVisibility(View.GONE);
         EmptyStateView empty = new EmptyStateView(requireContext());
         empty.bind(R.drawable.empty_today,
-                "还没有当前活动。先到「清单」写下一件想做的事，把它提交为今日承诺。",
-                "去清单添加活动",
+                getString(R.string.today_current_empty),
+                getString(R.string.today_action_go_list),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View view) {
-                        ((MainActivity) requireActivity()).selectTab(R.id.nav_list);
+                        toListTab();
                     }
                 });
         currentContainer.addView(empty);
@@ -416,7 +427,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     }
 
     private void renderTodo(AppState s) {
-        // 番茄钟进行中不允许切换当前活动（SPEC §16.1 R2-AC3，与服务端守卫同口径）
+        // 番茄钟进行中不允许切换当前活动（SPEC §16.1 R2-AC3）
         final boolean timerBusy = s.timer != null
                 && ("running".equals(s.timer.status) || "paused".equals(s.timer.status));
         if (todoLockNotice != null) {
@@ -426,12 +437,12 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (s.today.committed.isEmpty()) {
             EmptyStateView empty = new EmptyStateView(requireContext());
             empty.bind(R.drawable.empty_today,
-                    "今日待办是空的。早晨从活动清单挑几项填进来 —— 挑中即代表拒绝了没选的，这就是专注力的来源。",
-                    "去清单添加活动",
+                    getString(R.string.today_todo_empty),
+                    getString(R.string.today_action_go_list),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-                            ((MainActivity) requireActivity()).selectTab(R.id.nav_list);
+                            toListTab();
                         }
                     });
             todoContainer.addView(empty);
@@ -457,7 +468,9 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             pick.setText(isCurrent ? "●" : "○");
             // 计时中禁用「设为当前活动」，并给出说明文案（SPEC §16.1 R2-AC3）
             pick.setEnabled(!timerBusy);
-            pick.setContentDescription(timerBusy ? PICK_LOCK_REASON : null);
+            pick.setContentDescription(timerBusy
+                    ? getString(R.string.today_pick_lock_reason)
+                    : getString(isCurrent ? R.string.today_current_desc : R.string.today_pick_desc, entry.title));
             pick.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -483,12 +496,16 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (s.today.unplannedUrgent.isEmpty()) {
             EmptyStateView empty = new EmptyStateView(requireContext());
             empty.bind(R.drawable.empty_today,
-                    "计划外紧急区是空的。中断时把事情记在这里，就不用记在脑子里。",
-                    "开始一个番茄钟",
+                    getString(R.string.today_urgent_empty),
+                    getString(R.string.today_action_start_focus),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-                            startFocus();
+                            if (currentEntry() == null) {
+                                toListTab();
+                            } else {
+                                startFocus();
+                            }
                         }
                     });
             urgentContainer.addView(empty);
@@ -525,13 +542,39 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         return (s == null) ? null : s.today.currentEntry();
     }
 
+    private void toListTab() {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).selectTab(R.id.nav_list);
+        }
+    }
+
+    private void requestNotificationPermission() {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).ensureNotificationPermission();
+        }
+    }
+
+    private void onPrimaryClick() {
+        AppState s = controller.state();
+        if (s == null) return;
+        TimerState t = s.timer;
+        if (t.isRunning()) {
+            controller.write("POST", "/api/timer/pause", null);
+        } else if (t.isPaused()) {
+            controller.write("POST", "/api/timer/resume", null);
+        } else {
+            startFocus();
+        }
+    }
+
     private void startFocus() {
         AppState s = controller.state();
         if (s == null) return;
         if (s.today.currentActivityId == null) {
-            toast("请先选一个当前活动");
+            feedback(getString(R.string.today_need_current));
             return;
         }
+        requestNotificationPermission();
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("kind", "focus");
         body.put("minutes", s.settings.pomodoroMinutes);
@@ -541,14 +584,14 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     private void confirmVoid() {
         new AlertDialog.Builder(requireContext())
-                .setTitle("放弃当前番茄钟？")
-                .setMessage("该钟将作废，不计入任何统计。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("放弃", (dialog, which) -> {
+                .setTitle(R.string.today_void_title)
+                .setMessage(R.string.today_void_message)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.today_void_confirm, (dialog, which) -> {
                     Map<String, Object> body = new LinkedHashMap<String, Object>();
                     body.put("reason", "void");
                     controller.write("POST", "/api/timer/stop", body);
-                    toast("该番茄钟已作废");
+                    feedback(getString(R.string.today_void_done));
                 })
                 .show();
     }
@@ -559,16 +602,14 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_mark, null, false);
         TextView hint = view.findViewById(R.id.hint);
         final EditText input = view.findViewById(R.id.input);
-        hint.setText(internal
-                ? "内部中断：想到什么事？记下来，然后继续。"
-                : "外部中断：谁来打断你？记下来，然后继续。");
+        hint.setText(internal ? R.string.today_mark_internal_hint : R.string.today_mark_external_hint);
 
         final AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(internal ? "内部中断" : "外部中断")
+                .setTitle(internal ? R.string.today_mark_internal_title : R.string.today_mark_external_title)
                 .setView(view)
-                .setNegativeButton("取消", null)
-                .setNeutralButton("记到活动清单", null)
-                .setPositiveButton("记到今日待办", null)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setNeutralButton(R.string.today_mark_to_list, null)
+                .setPositiveButton(R.string.today_mark_to_today, null)
                 .create();
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -588,7 +629,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private boolean sendMark(boolean internal, String title, String place) {
         String trimmed = title == null ? "" : title.trim();
         if (trimmed.isEmpty()) {
-            toast("中断事项标题不能为空");
+            feedback(getString(R.string.today_mark_empty));
             return false;
         }
         Map<String, Object> body = new LinkedHashMap<String, Object>();
@@ -601,14 +642,14 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     private void applyReestimate() {
         if (reestimateTarget == null) return;
-        int n = 1;
+        int n;
         try {
             n = Integer.parseInt(reestimateCount.getText().toString().trim());
         } catch (NumberFormatException e) {
-            n = 1;
+            n = 0;
         }
         if (n < 1) {
-            toast("请输入 >= 1 的整数");
+            feedback(getString(R.string.today_need_reestimate_int));
             return;
         }
         Map<String, Object> body = new LinkedHashMap<String, Object>();
@@ -617,22 +658,21 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         controller.write("POST", "/api/today/slot", body);
     }
 
-    private static String statusText(TimerState t) {
-        if (t.isRunning()) return "进行中";
-        if (t.isPaused()) return "已暂停";
-        return "空闲";
+    private String statusText(TimerState t) {
+        if (t.isRunning()) return getString(R.string.today_status_running);
+        if (t.isPaused()) return getString(R.string.today_status_paused);
+        return getString(R.string.today_status_idle);
     }
 
-    private static String kindLabel(String kind) {
-        if ("shortBreak".equals(kind)) return "短休息";
-        if ("longBreak".equals(kind)) return "长休息";
-        if ("transaction".equals(kind)) return "事务番茄钟";
-        return "专注";
+    private String kindLabel(String kind) {
+        if ("shortBreak".equals(kind)) return getString(R.string.today_kind_short_break);
+        if ("longBreak".equals(kind)) return getString(R.string.today_kind_long_break);
+        if ("transaction".equals(kind)) return getString(R.string.today_kind_transaction);
+        return getString(R.string.today_kind_focus);
     }
 
-    private void toast(String message) {
+    private void feedback(String message) {
         if (message == null || message.isEmpty()) return;
-        if (getContext() == null) return;
-        Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+        Ui.show(getView(), message);
     }
 }

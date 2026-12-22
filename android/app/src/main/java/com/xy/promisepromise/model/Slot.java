@@ -2,7 +2,7 @@ package com.xy.promisepromise.model;
 
 /**
  * 一个预估格。filled=true 时在形状内画红色 X（SPEC §9.2）。
- * 渲染顺序 = slots 数组顺序（服务端保证 box -> circle -> triangle），本类不另立排序规则。
+ * 渲染顺序 = slots 数组顺序（本地引擎保证 box -> circle -> triangle），本类不另立排序规则。
  */
 public final class Slot {
 

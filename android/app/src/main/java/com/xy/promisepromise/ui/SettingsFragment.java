@@ -1,52 +1,53 @@
 package com.xy.promisepromise.ui;
 
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.button.MaterialButton;
+import com.xy.promisepromise.BuildConfig;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.account.Profile;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.Settings;
+import com.xy.promisepromise.util.BackupFiles;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.io.IOException;
+import java.time.LocalDate;
 
 /**
- * 设置视图：电脑端地址与配对令牌存在本机（SharedPreferences），
- * 点「立即同步」向电脑端发起对等局域网同步；计时时长与音效开关走本地引擎 PUT /api/settings。
+ * 设置视图：分组行式 —— 账号（本地账号页）、计时（计时设置页）、局域网同步（同步子页）、
+ * 数据（导出 / 导入本机数据）、关于（关于页）。各子页由 MainActivity 统一入返回栈。
  */
 public class SettingsFragment extends Fragment implements AppController.Listener {
 
-    private AppController controller;
-    private EditText etServer;
-    private EditText etToken;
-    private EditText etPomodoro;
-    private EditText etShortBreak;
-    private EditText etLongBreak;
-    private EditText etLongBreakEvery;
-    private EditText etBufferDays;
-    private SwitchCompat swSound;
-    private SwitchCompat swBackgroundRing;
-    private TextView tvSyncStatus;
-    private android.widget.LinearLayout syncEmptyContainer;
-    private MaterialButton btnSaveServer;
-    private MaterialButton btnSaveSettings;
-    private MaterialButton btnSyncNow;
-    private MaterialButton btnAbout;
+    private static final int REQ_EXPORT = 2001;
+    private static final int REQ_IMPORT = 2002;
 
-    /** 只在首次进入时用服务端数据填充，避免刷新时覆盖用户正在输入的内容 */
-    private boolean initialized;
+    private AppController controller;
+    private TextView tvAvatar;
+    private TextView tvAccountName;
+    private TextView tvTimerSummary;
+    private TextView tvSyncSummary;
+    private TextView tvAboutVersion;
+    private LinearLayout rowAccount;
+    private LinearLayout rowTimer;
+    private LinearLayout rowSync;
+    private LinearLayout rowExport;
+    private LinearLayout rowImport;
+    private LinearLayout rowAbout;
 
     @Nullable
     @Override
@@ -57,79 +58,65 @@ public class SettingsFragment extends Fragment implements AppController.Listener
 
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
-        etServer = v.findViewById(R.id.et_server);
-        etToken = v.findViewById(R.id.et_token);
-        etPomodoro = v.findViewById(R.id.et_pomodoro);
-        etShortBreak = v.findViewById(R.id.et_short_break);
-        etLongBreak = v.findViewById(R.id.et_long_break);
-        etLongBreakEvery = v.findViewById(R.id.et_long_break_every);
-        etBufferDays = v.findViewById(R.id.et_buffer_days);
-        swSound = v.findViewById(R.id.sw_sound);
-        swBackgroundRing = v.findViewById(R.id.sw_background_ring);
-        tvSyncStatus = v.findViewById(R.id.tv_sync_status);
-        syncEmptyContainer = v.findViewById(R.id.sync_empty_container);
-        btnSaveServer = v.findViewById(R.id.btn_save_server);
-        btnSaveSettings = v.findViewById(R.id.btn_save_settings);
-        btnSyncNow = v.findViewById(R.id.btn_sync_now);
-        btnAbout = v.findViewById(R.id.btn_about);
+        tvAvatar = v.findViewById(R.id.tv_avatar);
+        tvAccountName = v.findViewById(R.id.tv_account_name);
+        tvTimerSummary = v.findViewById(R.id.tv_timer_summary);
+        tvSyncSummary = v.findViewById(R.id.tv_sync_summary);
+        tvAboutVersion = v.findViewById(R.id.tv_about_version);
+        rowAccount = v.findViewById(R.id.row_account);
+        rowTimer = v.findViewById(R.id.row_timer);
+        rowSync = v.findViewById(R.id.row_sync);
+        rowExport = v.findViewById(R.id.row_export);
+        rowImport = v.findViewById(R.id.row_import);
+        rowAbout = v.findViewById(R.id.row_about);
 
-        etServer.setText(controller().prefs().server());
-        etToken.setText(controller().prefs().token());
-
-        btnSaveServer.setOnClickListener(new View.OnClickListener() {
+        tvAboutVersion.setText(BuildConfig.VERSION_NAME);
+        rowAccount.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                saveConnection();
+                main().showAccount();
             }
         });
-        btnSaveSettings.setOnClickListener(new View.OnClickListener() {
+        rowTimer.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                saveTimerSettings();
+                main().showTimerSettings();
             }
         });
-        btnSyncNow.setOnClickListener(new View.OnClickListener() {
+        rowSync.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                controller().pullChanges();
-                toast("正在同步…");
+                main().showSyncSettings();
             }
         });
-        btnAbout.setOnClickListener(new View.OnClickListener() {
+        rowAbout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).showAbout();
-                }
+                main().showAbout();
             }
         });
-        swBackgroundRing.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        rowExport.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
-                if (controller() == null || getContext() == null) return;
-                controller().prefs().setBackgroundRing(isChecked);
-                if (isChecked) {
-                    com.xy.promisepromise.service.PomodoroService.start(getContext());
-                    toast("已开启后台响铃");
-                } else {
-                    com.xy.promisepromise.service.PomodoroService.stop(getContext());
-                    toast("已关闭后台响铃");
-                }
+            public void onClick(View view) {
+                startExport();
+            }
+        });
+        rowImport.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startImportPicker();
             }
         });
     }
 
-    private AppController controller() {
-        if (controller == null && getActivity() != null) {
-            controller = ((MainActivity) getActivity()).controller();
-        }
-        return controller;
+    private MainActivity main() {
+        return (MainActivity) requireActivity();
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        controller = ((MainActivity) requireActivity()).controller();
+        controller = main().controller();
         controller.addListener(this);
         if (controller.state() == null) {
             controller.refresh();
@@ -153,90 +140,153 @@ public class SettingsFragment extends Fragment implements AppController.Listener
 
     @Override
     public void onError(String message) {
-        toast(message);
+        Ui.show(getView(), message);
     }
 
     @Override
     public void onNotice(String message) {
-        toast(message);
+        Ui.show(getView(), message);
     }
 
     private void render() {
-        AppState s = controller.state();
-        if (s == null) return;
-        // 同步状态与后台响铃开关每次都更新（与「一次性初始化」的那几项分开）
-        tvSyncStatus.setText(controller().syncStatus());
-        renderSyncEmpty();
-        boolean ring = controller().prefs().backgroundRing();
-        if (swBackgroundRing.isChecked() != ring) swBackgroundRing.setChecked(ring);
-        Settings settings = s.settings;
-        if (initialized) return;
-        initialized = true;
-        etPomodoro.setText(String.valueOf(settings.pomodoroMinutes));
-        etShortBreak.setText(String.valueOf(settings.shortBreakMinutes));
-        etLongBreak.setText(String.valueOf(settings.longBreakMinutes));
-        etLongBreakEvery.setText(String.valueOf(settings.longBreakEvery));
-        etBufferDays.setText(String.valueOf(settings.bufferDays));
-        swSound.setChecked(settings.soundEnabled);
+        if (controller == null) return;
+        Profile profile = controller.profileStore().load();
+        Ui.applyAvatar(tvAvatar, profile);
+        tvAvatar.setContentDescription(getString(R.string.account_avatar_desc, profile.nickname));
+        tvAccountName.setText(profile.nickname);
+        AppState state = controller.state();
+        if (state != null) {
+            Settings s = state.settings;
+            tvTimerSummary.setText(getString(R.string.settings_timer_summary,
+                    s.pomodoroMinutes, s.shortBreakMinutes, s.longBreakMinutes));
+        }
+        tvSyncSummary.setText(controller.syncSummary());
     }
 
-    /** 图形化空状态：还没配置电脑端（SPEC §15.4） */
-    private void renderSyncEmpty() {
-        if (syncEmptyContainer == null) return;
-        syncEmptyContainer.removeAllViews();
-        if (controller.prefs().hasSavedServer()) return;
-        EmptyStateView empty = new EmptyStateView(requireContext());
-        empty.bind(R.drawable.empty_settings,
-                "还没有配置电脑端。填上电脑在局域网里的地址（例如 http://192.168.1.100:3017），点「立即同步」就能和电脑双向合并。",
-                "填写电脑端地址",
-                new View.OnClickListener() {
+    // ---------------- 导出 ----------------
+
+    private void startExport() {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE, BackupFiles.defaultExportName(LocalDate.now()));
+        try {
+            startActivityForResult(intent, REQ_EXPORT);
+        } catch (RuntimeException e) {
+            feedback(getString(R.string.backup_export_failed, messageOf(e)));
+        }
+    }
+
+    private void doExport(final Uri uri) {
+        final Context ctx = requireContext().getApplicationContext();
+        controller.exportStateJson(new AppController.StateCallback() {
+            @Override
+            public void onReady(final String json) {
+                new Thread(new Runnable() {
                     @Override
-                    public void onClick(View view) {
-                        etServer.requestFocus();
+                    public void run() {
+                        try {
+                            BackupFiles.writeText(ctx, uri, json);
+                            postResult(getString(R.string.backup_export_done));
+                        } catch (IOException e) {
+                            postResult(getString(R.string.backup_export_failed, messageOf(e)));
+                        }
+                    }
+                }).start();
+            }
+
+            @Override
+            public void onError(String message) {
+                feedback(getString(R.string.backup_export_failed, message == null ? "" : message));
+            }
+        });
+    }
+
+    // ---------------- 导入 ----------------
+
+    private void startImportPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES,
+                new String[]{ "application/json", "text/plain", "application/octet-stream" });
+        try {
+            startActivityForResult(intent, REQ_IMPORT);
+        } catch (RuntimeException e) {
+            feedback(getString(R.string.backup_import_failed, messageOf(e)));
+        }
+    }
+
+    private void confirmImport(final Uri uri) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.backup_import_title)
+                .setMessage(R.string.backup_import_message)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.backup_import_confirm, (dialog, which) -> readAndImport(uri))
+                .show();
+    }
+
+    private void readAndImport(final Uri uri) {
+        final Context ctx = requireContext().getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String text;
+                try {
+                    text = BackupFiles.readText(ctx, uri);
+                } catch (IOException e) {
+                    postResult(getString(R.string.backup_read_failed, messageOf(e)));
+                    return;
+                }
+                Activity activity = getActivity();
+                if (activity == null) return;
+                activity.runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!isAdded() || controller == null) return;
+                        controller.importStateJson(text, new AppController.DoneCallback() {
+                            @Override
+                            public void onDone(boolean ok, String message) {
+                                feedback(message);
+                            }
+                        });
                     }
                 });
-        syncEmptyContainer.addView(empty);
+            }
+        }).start();
     }
 
-    private void saveConnection() {
-        String server = etServer.getText().toString().trim();
-        String token = etToken.getText().toString().trim();
-        if (server.isEmpty()) {
-            toast("请填写电脑端地址");
-            return;
-        }
-        if (server.contains("localhost") || server.contains("127.0.0.1")) {
-            toast("手机访问不到电脑的 localhost，请填电脑的局域网 IP");
-            return;
-        }
-        controller.prefs().setServer(server);
-        controller.prefs().setToken(token);
-        toast("同步设置已保存");
-        controller.refresh();
-    }
-
-    private void saveTimerSettings() {
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("pomodoroMinutes", intOf(etPomodoro, 25));
-        body.put("shortBreakMinutes", intOf(etShortBreak, 5));
-        body.put("longBreakMinutes", intOf(etLongBreak, 20));
-        body.put("longBreakEvery", intOf(etLongBreakEvery, 4));
-        body.put("bufferDays", intOf(etBufferDays, 10));
-        body.put("soundEnabled", swSound.isChecked());
-        controller.write("PUT", "/api/settings", body);
-    }
-
-    private static int intOf(EditText field, int fallback) {
-        try {
-            return Integer.parseInt(field.getText().toString().trim());
-        } catch (NumberFormatException e) {
-            return fallback;
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode == REQ_EXPORT) {
+            doExport(data.getData());
+        } else if (requestCode == REQ_IMPORT) {
+            confirmImport(data.getData());
         }
     }
 
-    private void toast(String message) {
+    private static String messageOf(Throwable e) {
+        if (e == null) return "";
+        return e.getMessage() == null ? e.toString() : e.getMessage();
+    }
+
+    /** 后台线程把结果投递回主线程显示（Fragment 已分离则忽略） */
+    private void postResult(final String message) {
+        Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!isAdded()) return;
+                feedback(message);
+            }
+        });
+    }
+
+    private void feedback(String message) {
         if (message == null || message.isEmpty()) return;
-        if (getContext() == null) return;
-        Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+        Ui.show(getView(), message);
     }
 }

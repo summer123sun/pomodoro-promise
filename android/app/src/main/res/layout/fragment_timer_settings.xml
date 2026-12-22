@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/paper"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <include layout="@layout/view_subpage_header" />
+
+        <LinearLayout
+            style="@style/PP.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout style="@style/PP.ListRow">
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/timer_pomodoro" />
+                <EditText
+                    android:id="@+id/et_pomodoro"
+                    android:layout_width="88dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/PP.ListRow">
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/timer_short_break" />
+                <EditText
+                    android:id="@+id/et_short_break"
+                    android:layout_width="88dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/PP.ListRow">
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/timer_long_break" />
+                <EditText
+                    android:id="@+id/et_long_break"
+                    android:layout_width="88dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/PP.ListRow">
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/timer_long_break_every" />
+                <EditText
+                    android:id="@+id/et_long_break_every"
+                    android:layout_width="88dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/PP.ListRow">
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/timer_buffer_days" />
+                <EditText
+                    android:id="@+id/et_buffer_days"
+                    android:layout_width="88dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="center"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="8dp"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/PP.ListRow">
+                <TextView
+                    style="@style/PP.RowLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/timer_sound" />
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/sw_sound"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_save_settings"
+            style="@style/PP.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:text="@string/timer_save" />
+    </LinearLayout>
+</ScrollView>

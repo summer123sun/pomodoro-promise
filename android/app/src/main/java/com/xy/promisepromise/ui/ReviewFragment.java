@@ -1,15 +1,16 @@
 package com.xy.promisepromise.ui;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButton;
@@ -28,12 +29,18 @@ import java.util.Set;
 
 /**
  * 回顾视图：记录表四列（日期 / 番茄钟数 / 预估误差 / 重估次数）、
- * 三项统计、鼓-缓冲区-绳子仪表、每日回顾四阶段。
+ * 三项统计、鼓-缓冲区-绳子仪表、每日回顾四步步骤条。
  */
 public class ReviewFragment extends Fragment implements AppController.Listener {
 
     private static final String[] STAGES = { "tracked", "recorded", "processed", "visualized" };
-    private static final String[] STAGE_LABELS = { "跟踪", "记录", "处理", "可视化" };
+    private static final int[] STAGE_LABEL_RES = {
+            R.string.review_stage_tracked, R.string.review_stage_recorded,
+            R.string.review_stage_processed, R.string.review_stage_visualized
+    };
+    private static final int[] STAGE_BUTTON_IDS = {
+            R.id.btn_tracked, R.id.btn_recorded, R.id.btn_processed, R.id.btn_visualized
+    };
 
     private AppController controller;
     private LinearLayout recordContainer;
@@ -42,8 +49,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private TextView statAvgLead;
     private TextView rope;
     private TextView reviewStatus;
+    private MaterialButton[] stageButtons;
 
-    /** 已经播过进场动画的记录日期（避免轮询刷新时反复重播，SPEC §15.5） */
+    /** 已经播过进场动画的记录日期（避免刷新时反复重播，SPEC §15.5） */
     private final Set<String> animatedDates = new LinkedHashSet<String>();
 
     @Nullable
@@ -61,11 +69,12 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         statAvgLead = v.findViewById(R.id.stat_avg_lead);
         rope = v.findViewById(R.id.rope);
         reviewStatus = v.findViewById(R.id.review_status);
+        stageButtons = new MaterialButton[STAGES.length];
 
-        int[] ids = { R.id.btn_tracked, R.id.btn_recorded, R.id.btn_processed, R.id.btn_visualized };
-        for (int i = 0; i < ids.length; i++) {
+        for (int i = 0; i < STAGES.length; i++) {
             final String stage = STAGES[i];
-            MaterialButton button = v.findViewById(ids[i]);
+            MaterialButton button = v.findViewById(STAGE_BUTTON_IDS[i]);
+            stageButtons[i] = button;
             button.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -99,12 +108,12 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
 
     @Override
     public void onError(String message) {
-        toast(message);
+        Ui.show(getView(), message);
     }
 
     @Override
     public void onNotice(String message) {
-        toast(message);
+        Ui.show(getView(), message);
     }
 
     private void render() {
@@ -119,8 +128,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         if (rows == null || rows.isEmpty()) {
             EmptyStateView empty = new EmptyStateView(requireContext());
             empty.bind(R.drawable.empty_review,
-                    "还没有记录。今天的回顾走完四步后，这里会出现一行。",
-                    "先完成今天的回顾",
+                    getString(R.string.review_empty),
+                    getString(R.string.review_empty_action),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
@@ -160,39 +169,55 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private void renderStats() {
         Stats s = controller.stats();
         if (s == null) {
-            statAvgDaily.setText("日均番茄数：—");
-            statAvgPerActivity.setText("平均每活动番茄数：—");
-            statAvgLead.setText("平均滞留天数：—");
-            rope.setText("鼓 · 缓冲区 · 绳子：—");
+            statAvgDaily.setText(R.string.review_stat_pending);
+            statAvgPerActivity.setText(R.string.review_stat_per_activity_pending);
+            statAvgLead.setText(R.string.review_stat_lead_pending);
+            rope.setText(R.string.review_rope_pending);
             return;
         }
-        statAvgDaily.setText("日均番茄数：" + trim(s.avgDailyPomodoros));
-        statAvgPerActivity.setText("平均每活动番茄数：" + trim(s.avgPomodorosPerActivity));
-        statAvgLead.setText("平均滞留天数：" + trim(s.avgLeadTimeDays));
+        statAvgDaily.setText(getString(R.string.review_stat_daily, trim(s.avgDailyPomodoros)));
+        statAvgPerActivity.setText(getString(R.string.review_stat_per_activity, trim(s.avgPomodorosPerActivity)));
+        statAvgLead.setText(getString(R.string.review_stat_lead, trim(s.avgLeadTimeDays)));
 
         DrumBufferRope r = s.drumBufferRope;
-        rope.setText("鼓 " + trim(r.drum)
-                + "　缓冲区 " + r.buffer
-                + "　目标 " + Math.round(r.target)
-                + "（" + r.bufferDays + " 天）　状态：" + r.statusLabel()
-                + "　今日番茄 " + r.todayPomodoros);
+        rope.setText(getString(R.string.review_rope_fmt, trim(r.drum), r.buffer,
+                Math.round(r.target), r.bufferDays, r.statusLabel(), r.todayPomodoros));
     }
 
     private void renderStages() {
         RecordRow today = controller.todayRecord();
-        StringBuilder sb = new StringBuilder();
-        if (today == null) {
-            sb.append("今天的回顾尚未开始。");
-        } else {
-            for (int i = 0; i < STAGES.length; i++) {
-                sb.append(STAGE_LABELS[i]).append(today.stageDone(STAGES[i]) ? " ✓" : " ○");
-                if (i < STAGES.length - 1) sb.append("　");
-            }
-            if (today.reviewed) {
-                sb.append("　—— 今天的回顾已完成");
-            }
+        int done = 0;
+        for (int i = 0; i < STAGES.length; i++) {
+            boolean finished = today != null && today.stageDone(STAGES[i]);
+            if (finished) done++;
+            MaterialButton button = stageButtons[i];
+            String label = getString(STAGE_LABEL_RES[i]);
+            button.setText(finished ? getString(R.string.review_stage_done, label) : label);
+            styleStageButton(button, finished);
         }
-        reviewStatus.setText(sb.toString());
+        if (done == STAGES.length) {
+            reviewStatus.setText(R.string.review_status_done);
+        } else if (done > 0) {
+            reviewStatus.setText(getString(R.string.review_status_progress, done));
+        } else {
+            reviewStatus.setText(R.string.review_status_idle);
+        }
+    }
+
+    /** 已完成步骤：番茄淡底 + 番茄描边 + 墨色文字（彩色只做记号，不做正文色） */
+    private void styleStageButton(MaterialButton button, boolean finished) {
+        if (finished) {
+            button.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.tomato_soft)));
+            button.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink));
+            button.setStrokeColor(ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.tomato)));
+        } else {
+            button.setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+            button.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink));
+            button.setStrokeColor(ColorStateList.valueOf(
+                    ContextCompat.getColor(requireContext(), R.color.line_strong)));
+        }
     }
 
     private void sendStage(String stage) {
@@ -205,7 +230,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         }
         body.put("stage", stage);
         controller.write("POST", "/api/review", body);
-        toast("回顾阶段：" + stage);
+        feedback(getString(R.string.review_stage_sent, stageLabel(stage)));
+    }
+
+    private String stageLabel(String stage) {
+        for (int i = 0; i < STAGES.length; i++) {
+            if (STAGES[i].equals(stage)) return getString(STAGE_LABEL_RES[i]);
+        }
+        return stage;
     }
 
     private static String trim(double v) {
@@ -215,9 +247,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         return String.format(java.util.Locale.US, "%.2f", v);
     }
 
-    private void toast(String message) {
+    private void feedback(String message) {
         if (message == null || message.isEmpty()) return;
-        if (getContext() == null) return;
-        Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+        Ui.show(getView(), message);
     }
 }

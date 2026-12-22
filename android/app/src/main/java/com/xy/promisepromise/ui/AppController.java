@@ -8,7 +8,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import com.xy.promisepromise.R;
+import com.xy.promisepromise.account.ProfileStore;
 import com.xy.promisepromise.engine.RuleException;
+import com.xy.promisepromise.engine.Values;
+import com.xy.promisepromise.json.JsonWriter;
 import com.xy.promisepromise.local.LocalEngine;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.J;
@@ -18,6 +22,7 @@ import com.xy.promisepromise.model.TimerState;
 import com.xy.promisepromise.net.ApiException;
 import com.xy.promisepromise.service.PomodoroService;
 import com.xy.promisepromise.sync.PeerSyncClient;
+import com.xy.promisepromise.util.BackupFiles;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -31,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 应用级控制器：持有本机完整状态，通过本地规则引擎执行所有读写（不依赖任何服务器）。
+ * 应用级控制器：持有本机完整状态与本地账号，通过本地规则引擎执行所有读写（不依赖任何服务器）。
  *
  * - 所有本地读写仍在子线程（ExecutorService）执行，结果回主线程
  * - 写操作成功后用引擎返回的完整状态整体刷新（不做增量 diff）
@@ -51,11 +56,24 @@ public class AppController {
         void onNotice(String message);
     }
 
+    /** 导出结果回调（主线程） */
+    public interface StateCallback {
+        void onReady(String json);
+
+        void onError(String message);
+    }
+
+    /** 导入 / 重置结果回调（主线程） */
+    public interface DoneCallback {
+        void onDone(boolean ok, String message);
+    }
+
     private static final String TAG = "PP";
     private static final long POLL_INTERVAL_MS = 1000L;
 
     private final Context appContext;
     private final Prefs prefs;
+    private final ProfileStore profileStore;
     private final LocalEngine engine;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -83,6 +101,7 @@ public class AppController {
     public AppController(Context context) {
         this.appContext = context.getApplicationContext();
         this.prefs = new Prefs(this.appContext);
+        this.profileStore = new ProfileStore(this.appContext);
         this.engine = new LocalEngine(this.appContext);
         PomodoroService.bindController(this);
     }
@@ -123,13 +142,17 @@ public class AppController {
         return stats;
     }
 
-    /** 今日实时记录行（GET /api/records 的 today 字段） */
+    /** 今日实时记录行（records 接口的 today 字段） */
     public RecordRow todayRecord() {
         return todayRecord;
     }
 
     public Prefs prefs() {
         return prefs;
+    }
+
+    public ProfileStore profileStore() {
+        return profileStore;
     }
 
     /** 显示用剩余秒数：running 时用 endsAt 与本机时间插值，paused 时用引擎给的 remainingSeconds。 */
@@ -238,6 +261,109 @@ public class AppController {
         }
     }
 
+    // ---------------- 导出 / 导入 / 重置 ----------------
+
+    /** 导出本机状态 JSON（结构与 Windows state.json 同构）；回调在主线程。 */
+    public void exportStateJson(final StateCallback callback) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Map<String, Object> res = engine.request("GET", "/api/state", null);
+                    Map<String, Object> stateMap = Values.asMap(res.get("state"));
+                    final String json = JsonWriter.write(
+                            stateMap == null ? new LinkedHashMap<String, Object>() : stateMap);
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onReady(json);
+                        }
+                    });
+                } catch (RuleException e) {
+                    final String message = e.getMessage();
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onError(message);
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    /** 导入本机状态（覆盖当前并重建同步基线）；校验失败不改动现有数据。回调在主线程。 */
+    public void importStateJson(final String json, final DoneCallback callback) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                Map<String, Object> parsed = BackupFiles.parseState(json);
+                if (parsed == null) {
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onDone(false, appContext.getString(R.string.backup_import_invalid));
+                        }
+                    });
+                    return;
+                }
+                try {
+                    Map<String, Object> res = engine.importState(parsed);
+                    applyState(res);
+                    if (prefs.backgroundRing() && state != null && state.timer.isRunning()) {
+                        PomodoroService.start(appContext);
+                    } else {
+                        PomodoroService.stop(appContext);
+                    }
+                    postChanged(null);
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onDone(true, appContext.getString(R.string.backup_import_done));
+                        }
+                    });
+                } catch (RuleException e) {
+                    final String message = e.getMessage() == null ? "" : e.getMessage();
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onDone(false, appContext.getString(R.string.backup_import_failed, message));
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    /** 重置本机数据（清空状态与账本，保留本地账号与同步设置）；回调在主线程。 */
+    public void resetLocalData(final DoneCallback callback) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Map<String, Object> res = engine.resetLocalData();
+                    applyState(res);
+                    PomodoroService.stop(appContext);
+                    postChanged(null);
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onDone(true, appContext.getString(R.string.account_reset_done));
+                        }
+                    });
+                } catch (RuleException e) {
+                    final String message = e.getMessage() == null ? "" : e.getMessage();
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            callback.onDone(false, message);
+                        }
+                    });
+                }
+            }
+        });
+    }
+
     private void applyState(Map<String, Object> res) {
         Object s = res.get("state");
         if (s instanceof Map) {
@@ -325,7 +451,9 @@ public class AppController {
                 body.put("kind", nextKind);
                 body.put("minutes", minutes);
                 write("POST", "/api/timer/start", body);
-                notifyNotice(longBreak ? "长休息开始（" + minutes + " 分钟）" : "短休息开始（" + minutes + " 分钟）");
+                notifyNotice(longBreak
+                        ? appContext.getString(R.string.today_long_break_started, minutes)
+                        : appContext.getString(R.string.today_short_break_started, minutes));
             }
         }, 1200L);
     }
@@ -363,9 +491,9 @@ public class AppController {
                 updatePolling();
                 notifyChanged();
                 if (warnings != null && !warnings.isEmpty()) {
-                    StringBuilder sb = new StringBuilder();
+                    StringBuilder sb = new StringBuilder(appContext.getString(R.string.notice_warn_prefix));
                     for (String w : warnings) {
-                        if (sb.length() > 0) sb.append('\n');
+                        if (sb.length() > appContext.getString(R.string.notice_warn_prefix).length()) sb.append('\n');
                         sb.append(w);
                     }
                     notifyNotice(sb.toString());
@@ -411,20 +539,27 @@ public class AppController {
 
     // ---------------- 对等局域网同步（手机发起，连接电脑端监听端口） ----------------
 
-    /** 同步状态文案（今日页顶栏与设置页） */
+    /** 同步状态完整文案（同步子页） */
     public String syncStatus() {
-        StringBuilder sb = new StringBuilder();
+        String at = engine.store().lastSyncAt();
+        if (!prefs.hasSavedServer()) {
+            if (at.isEmpty()) return appContext.getString(R.string.sync_status_local);
+            return appContext.getString(R.string.sync_status_local_synced, at);
+        }
+        String server = prefs.server();
+        if (at.isEmpty()) return appContext.getString(R.string.sync_status_remote_pending, server);
+        return appContext.getString(R.string.sync_status_remote_synced, server, at);
+    }
+
+    /** 同步状态摘要（设置页行内） */
+    public String syncSummary() {
+        if (!prefs.hasSavedServer()) {
+            return appContext.getString(R.string.settings_sync_summary_local);
+        }
         String server = prefs.server();
         String at = engine.store().lastSyncAt();
-        if (server == null || server.isEmpty()) {
-            sb.append("本地模式 ｜ 数据保存在本机");
-            if (!at.isEmpty()) sb.append(" ｜ 上次同步 ").append(at);
-            return sb.toString();
-        }
-        sb.append("局域网同步 ｜ 电脑端 ").append(server);
-        if (at.isEmpty()) sb.append(" ｜ 尚未同步");
-        else sb.append(" ｜ 上次同步 ").append(at);
-        return sb.toString();
+        if (at.isEmpty()) return appContext.getString(R.string.settings_sync_summary_remote, server);
+        return appContext.getString(R.string.settings_sync_summary_synced, server, at);
     }
 
     public boolean isOffline() {
@@ -437,11 +572,11 @@ public class AppController {
             @Override
             public void run() {
                 if (syncing) return;
-                String server = prefs.server();
-                if (server == null || server.isEmpty()) {
-                    postError("请先填写电脑端地址");
+                if (!prefs.hasSavedServer()) {
+                    postError(appContext.getString(R.string.sync_need_server_first));
                     return;
                 }
+                String server = prefs.server();
                 syncing = true;
                 try {
                     Map<String, Object> local = engine.snapshotForSync();
@@ -471,7 +606,7 @@ public class AppController {
             public void run() {
                 updatePolling();
                 notifyChanged();
-                notifyNotice("已与电脑端同步");
+                notifyNotice(appContext.getString(R.string.sync_synced));
             }
         });
     }

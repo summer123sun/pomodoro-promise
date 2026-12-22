@@ -1,3 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">番茄承诺</string>
+
+    <!-- 通用 -->
+    <string name="common_cancel">取消</string>
+    <string name="common_delete">删除</string>
+    <string name="common_save">保存</string>
+    <string name="common_back">‹ 返回</string>
+    <string name="common_more_symbol">⋮</string>
+
+    <!-- 今日 -->
+    <string name="today_greeting_morning">%1$s，早上好</string>
+    <string name="today_greeting_afternoon">%1$s，下午好</string>
+    <string name="today_greeting_evening">%1$s，晚上好</string>
+    <string name="today_avatar_desc">本地账号：%1$s</string>
+    <string name="today_status_running">进行中</string>
+    <string name="today_status_paused">已暂停</string>
+    <string name="today_status_idle">空闲</string>
+    <string name="today_kind_focus">专注</string>
+    <string name="today_kind_short_break">短休息</string>
+    <string name="today_kind_long_break">长休息</string>
+    <string name="today_kind_transaction">事务番茄钟</string>
+    <string name="today_meta">今日番茄 %1$d · 作废 %2$d · 未完成预估 %3$d</string>
+    <string name="today_btn_start">开始番茄钟</string>
+    <string name="today_btn_pause">暂停</string>
+    <string name="today_btn_resume">继续</string>
+    <string name="today_btn_transaction">事务钟 40 分钟</string>
+    <string name="today_btn_stop">放弃（作废）</string>
+    <string name="today_section_current">当前活动</string>
+    <string name="today_section_todo">今日待办</string>
+    <string name="today_section_urgent">计划外紧急</string>
+    <string name="today_current_empty">还没有当前活动。去清单挑一件，提交为今日承诺。</string>
+    <string name="today_action_go_list">去清单挑选活动</string>
+    <string name="today_todo_empty">今日待办是空的。去清单挑选今天最想完成的活动。</string>
+    <string name="today_urgent_empty">计划外紧急是空的。中断时把事情记在这里。</string>
+    <string name="today_action_start_focus">开始一个番茄钟</string>
+    <string name="today_btn_finish">完成活动</string>
+    <string name="today_btn_undo_finish">撤销完成</string>
+    <string name="today_btn_internal">内部中断</string>
+    <string name="today_btn_external">外部中断</string>
+    <string name="today_internal_desc">内部中断，记一个撇号</string>
+    <string name="today_external_desc">外部中断，记一个减号</string>
+    <string name="today_reestimate">追加预估格</string>
+    <string name="today_lock_notice">计时进行中，当前活动已锁定；响铃或休息结束后可切换。</string>
+    <string name="today_pick_lock_reason">番茄钟进行中，不能切换当前活动（等响铃后再切换）</string>
+    <string name="today_pick_desc">设为当前活动：%1$s</string>
+    <string name="today_current_desc">当前活动：%1$s</string>
+    <string name="today_need_current">请先选一个当前活动</string>
+    <string name="today_need_reestimate_int">请输入大于 0 的整数</string>
+    <string name="today_void_title">放弃当前番茄钟？</string>
+    <string name="today_void_message">该钟将作废，不计入任何统计。</string>
+    <string name="today_void_confirm">放弃</string>
+    <string name="today_void_done">该番茄钟已作废</string>
+    <string name="today_reestimate_circle">方格用完了 —— 二次预估：「%1$s」还需要几个番茄钟？（数量 = 二次预估的数目）</string>
+    <string name="today_reestimate_triangle">圆圈用完了 —— 三次预估：「%1$s」还需要几个番茄钟？（数量 = 二次预估的数目）</string>
+    <string name="today_needs_split">建议拆分活动：三次预估仍不够，说明这项活动太复杂。停下来分析原因，拆成更小的活动。</string>
+    <string name="today_mark_internal_hint">内部中断：想到什么事？记下来，然后继续。</string>
+    <string name="today_mark_external_hint">外部中断：谁来打断你？记下来，然后继续。</string>
+    <string name="today_mark_internal_title">内部中断</string>
+    <string name="today_mark_external_title">外部中断</string>
+    <string name="today_mark_to_list">记到活动清单</string>
+    <string name="today_mark_to_today">记到今日待办</string>
+    <string name="today_mark_empty">中断事项标题不能为空</string>
+    <string name="today_short_break_started">短休息开始（%1$d 分钟）</string>
+    <string name="today_long_break_started">长休息开始（%1$d 分钟）</string>
+
+    <!-- 清单 -->
+    <string name="list_title">活动清单</string>
+    <string name="list_hint">只写「完成后的状态」，再填预估番茄钟数。</string>
+    <string name="list_search_hint">搜索活动</string>
+    <string name="list_filter_all">全部</string>
+    <string name="list_filter_open">未完成</string>
+    <string name="list_filter_done">已完成</string>
+    <string name="list_filter_unplanned">计划外</string>
+    <string name="list_empty">清单是空的。写下一件完成后的状态，再填预估番茄钟数。</string>
+    <string name="list_empty_action">新增第一个活动</string>
+    <string name="list_empty_filtered">没有符合条件的活动。</string>
+    <string name="list_empty_filtered_action">清除筛选</string>
+    <string name="list_btn_add">＋ 新增活动</string>
+    <string name="list_btn_commit">提交今日承诺</string>
+    <string name="list_btn_commit_n">提交今日承诺（%1$d）</string>
+    <string name="list_commit_need_one">请至少选择一个活动</string>
+    <string name="list_row_more_desc">更多操作：%1$s</string>
+    <string name="list_row_menu">选择操作</string>
+    <string name="list_row_edit">编辑</string>
+    <string name="list_row_delete">删除</string>
+    <string name="list_delete_title">删除活动？</string>
+    <string name="list_delete_message">「%1$s」将从清单中永久移除。</string>
+    <string name="list_delete_confirm">删除</string>
+    <string name="list_deleted">已删除「%1$s」</string>
+    <string name="list_estimate">预估 %1$d 个番茄钟</string>
+    <string name="list_deadline">预估 %1$d 个番茄钟 · 期限 %2$s</string>
+    <string name="dialog_activity_new_title">新增活动</string>
+    <string name="dialog_activity_edit_title">编辑活动</string>
+    <string name="dialog_activity_title_hint">完成后的状态，例如「客厅整洁」</string>
+    <string name="dialog_activity_estimate_hint">预估番茄数（整数）</string>
+    <string name="dialog_activity_deadline_hint">最后期限（可留空）</string>
+    <string name="dialog_activity_unplanned">计划外（U）</string>
+    <string name="dialog_activity_create">新增</string>
+    <string name="dialog_activity_title_required">活动标题不能为空</string>
+
+    <!-- 回顾 -->
+    <string name="review_section_records">记录表</string>
+    <string name="review_section_stats">统计</string>
+    <string name="review_section_rope">鼓 · 缓冲区 · 绳子</string>
+    <string name="review_section_daily">每日回顾</string>
+    <string name="review_col_date">日期</string>
+    <string name="review_col_pomodoros">番茄数</string>
+    <string name="review_col_error">预估误差</string>
+    <string name="review_col_reestimates">重估次数</string>
+    <string name="review_empty">还没有记录。今天的回顾走完四步后，这里会出现一行。</string>
+    <string name="review_empty_action">去完成今日回顾</string>
+    <string name="review_stat_daily">日均番茄数：%1$s</string>
+    <string name="review_stat_per_activity">平均每活动番茄数：%1$s</string>
+    <string name="review_stat_lead">平均滞留天数：%1$s</string>
+    <string name="review_stat_pending">日均番茄数：—</string>
+    <string name="review_stat_per_activity_pending">平均每活动番茄数：—</string>
+    <string name="review_stat_lead_pending">平均滞留天数：—</string>
+    <string name="review_rope_fmt">鼓 %1$s · 缓冲区 %2$d · 目标 %3$d（%4$d 天）· 状态：%5$s · 今日番茄 %6$d</string>
+    <string name="review_rope_pending">鼓 · 缓冲区 · 绳子：—</string>
+    <string name="review_stage_tracked">跟踪</string>
+    <string name="review_stage_recorded">记录</string>
+    <string name="review_stage_processed">处理</string>
+    <string name="review_stage_visualized">可视化</string>
+    <string name="review_stage_done">%1$s ✓</string>
+    <string name="review_status_idle">按顺序点四个步骤，完成今天的回顾。</string>
+    <string name="review_status_progress">今日回顾已完成 %1$d/4 步</string>
+    <string name="review_status_done">今日回顾已完成</string>
+    <string name="review_stage_sent">已记录「%1$s」阶段</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_account_hint">本地账号 · 仅保存在本机</string>
+    <string name="settings_timer_title">计时设置</string>
+    <string name="settings_timer_summary">%1$d 分钟 · 休息 %2$d/%3$d</string>
+    <string name="settings_sync_title">局域网同步</string>
+    <string name="settings_sync_summary_local">仅本机使用</string>
+    <string name="settings_sync_summary_remote">已配置 %1$s</string>
+    <string name="settings_sync_summary_synced">已配置 %1$s · 上次同步 %2$s</string>
+    <string name="settings_background_ring">后台响铃</string>
+    <string name="settings_background_ring_hint">锁屏或切到后台也能准时响</string>
+    <string name="settings_background_ring_on">已开启后台响铃</string>
+    <string name="settings_background_ring_off">已关闭后台响铃</string>
+    <string name="settings_section_data">数据</string>
+    <string name="settings_export">导出本机数据</string>
+    <string name="settings_export_hint">生成 JSON 文件备份</string>
+    <string name="settings_import">导入数据（覆盖当前）</string>
+    <string name="settings_import_hint">用 JSON 文件替换本机数据</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_about">关于番茄承诺</string>
+
+    <!-- 计时设置页 -->
+    <string name="timer_title">计时设置</string>
+    <string name="timer_pomodoro">番茄钟（分钟）</string>
+    <string name="timer_short_break">短休息（分钟）</string>
+    <string name="timer_long_break">长休息（分钟）</string>
+    <string name="timer_long_break_every">每几个番茄钟长休息</string>
+    <string name="timer_buffer_days">缓冲区天数（1~90）</string>
+    <string name="timer_sound">完成时响铃</string>
+    <string name="timer_save">保存计时设置</string>
+    <string name="timer_saved">计时设置已保存</string>
+
+    <!-- 同步子页 -->
+    <string name="sync_title">局域网同步</string>
+    <string name="sync_hint">单机离线即可使用。需要和电脑互通时，填电脑端「设置 → 局域网同步」里的地址。</string>
+    <string name="sync_server_hint">电脑端地址，例如 http://192.168.1.100:3017</string>
+    <string name="sync_token_hint">配对令牌（可选）</string>
+    <string name="sync_save">保存同步设置</string>
+    <string name="sync_saved">同步设置已保存</string>
+    <string name="sync_need_server">请填写电脑端地址</string>
+    <string name="sync_localhost_denied">手机访问不到电脑的 localhost，请填电脑的局域网 IP</string>
+    <string name="sync_now">立即同步</string>
+    <string name="sync_syncing">正在同步…</string>
+    <string name="sync_empty">还没有配置电脑端。填上局域网地址并保存，即可与电脑双向合并。</string>
+    <string name="sync_empty_action">填写电脑端地址</string>
+    <string name="sync_status_local">本地模式 · 数据保存在本机</string>
+    <string name="sync_status_local_synced">本地模式 · 数据保存在本机 · 上次同步 %1$s</string>
+    <string name="sync_status_remote">局域网同步 · 电脑端 %1$s</string>
+    <string name="sync_status_remote_pending">局域网同步 · 电脑端 %1$s · 尚未同步</string>
+    <string name="sync_status_remote_synced">局域网同步 · 电脑端 %1$s · 上次同步 %2$s</string>
+    <string name="sync_synced">已与电脑端同步</string>
+    <string name="sync_need_server_first">请先填写电脑端地址</string>
+
+    <!-- 账号 -->
+    <string name="account_title">本地账号</string>
+    <string name="account_local_hint">账号仅保存在本机，不上传、不参与同步。</string>
+    <string name="account_joined">已加入 %1$d 天</string>
+    <string name="account_pomodoros">累计完成番茄 %1$d 个</string>
+    <string name="account_avatar_desc">头像：%1$s</string>
+    <string name="account_edit">编辑昵称与头像</string>
+    <string name="account_replay_onboarding">重看新手引导</string>
+    <string name="account_reset">重置本地数据</string>
+    <string name="account_reset_title">重置本地数据？</string>
+    <string name="account_reset_message">会清空本机的活动、记录、计时与同步账本，并保留账号与同步设置。此操作无法撤销。</string>
+    <string name="account_reset_confirm">重置</string>
+    <string name="account_reset_done">本机数据已重置</string>
+    <string name="account_edit_title">编辑昵称与头像</string>
+    <string name="account_nickname_hint">昵称（最多 20 字）</string>
+    <string name="account_save">保存</string>
+    <string name="account_saved">账号已更新</string>
+    <string name="account_avatar_label">头像颜色</string>
+
+    <!-- 首次引导 -->
+    <string name="onboarding_title">欢迎使用番茄承诺</string>
+    <string name="onboarding_subtitle">三步开始你的第一个番茄钟</string>
+    <string name="onboarding_step1">1. 写清单</string>
+    <string name="onboarding_step1_desc">只写「完成后的状态」，再填预估番茄钟数</string>
+    <string name="onboarding_step2">2. 提交今日承诺</string>
+    <string name="onboarding_step2_desc">挑出今天最想完成的活动</string>
+    <string name="onboarding_step3">3. 开始专注</string>
+    <string name="onboarding_step3_desc">一个番茄钟只做一件事</string>
+    <string name="onboarding_nickname_hint">昵称（可跳过，最多 20 字）</string>
+    <string name="onboarding_avatar_label">头像颜色</string>
+    <string name="onboarding_avatar_tomato">番茄红</string>
+    <string name="onboarding_avatar_ok">森林绿</string>
+    <string name="onboarding_avatar_ink">墨色</string>
+    <string name="onboarding_start">开始使用</string>
+    <string name="onboarding_skip">跳过</string>
+    <string name="onboarding_save">保存</string>
+
+    <!-- 数据导出 / 导入 -->
+    <string name="backup_export_title">导出本机数据</string>
+    <string name="backup_export_done">已导出本机数据</string>
+    <string name="backup_export_failed">导出失败：%1$s</string>
+    <string name="backup_import_title">覆盖当前数据？</string>
+    <string name="backup_import_message">导入会用文件内容替换本机全部数据并重建同步基线，无法撤销。</string>
+    <string name="backup_import_confirm">导入并覆盖</string>
+    <string name="backup_import_done">已导入本机数据</string>
+    <string name="backup_import_invalid">导入失败：文件内容不是有效的番茄承诺数据，现有数据未改动</string>
+    <string name="backup_import_failed">导入失败：%1$s</string>
+    <string name="backup_read_failed">读取文件失败：%1$s</string>
+    <string name="backup_not_loaded">本机数据尚未加载完成，请稍后再试</string>
+    <string name="notice_warn_prefix">提醒：</string>
 </resources>

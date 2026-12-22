@@ -4,6 +4,14 @@
     <!-- 基础样式：PP.* 系列的隐式父样式 -->
     <style name="PP" />
 
+    <!-- 页面标题（各页页头 / 账号昵称） -->
+    <style name="PP.ScreenTitle">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- 分区标题：14sp bold，letterSpacing 0.04，上 24 / 下 8（SPEC §15.2） -->
     <style name="PP.SectionTitle">
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
@@ -13,6 +21,7 @@
         <item name="android:paddingBottom">8dp</item>
     </style>
 
+    <!-- 正文 15sp（SPEC §15.2） -->
     <style name="PP.Body">
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/ink</item>
@@ -25,6 +34,7 @@
         <item name="android:lineSpacingExtra">4dp</item>
     </style>
 
+    <!-- 次要文字 13sp -->
     <style name="PP.Muted">
         <item name="android:textSize">13sp</item>
         <item name="android:textColor">@color/muted</item>
@@ -43,5 +53,113 @@
         <item name="android:layout_marginTop">10dp</item>
         <!-- 层级：纸感卡片用极轻的投影（SPEC §15.2 elevation 1~2） -->
         <item name="android:elevation">1dp</item>
+    </style>
+
+    <!-- 主按钮：实心 tomato_dark + on_primary（SPEC §15.7 主按钮口径） -->
+    <style name="PP.Button.Primary" parent="Widget.Material3.Button">
+        <item name="android:layout_height">52dp</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="backgroundTint">@color/tomato_dark</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- 次级按钮：描边 + 墨色文字 -->
+    <style name="PP.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- 文字按钮：无边框，墨色文字 -->
+    <style name="PP.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- 危险操作按钮：描边 + 错误色文字 -->
+    <style name="PP.Button.Danger" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/danger</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- 紧凑操作按钮（卡片内成组操作，高度仍满足 48dp 触控目标） -->
+    <style name="PP.Button.Compact" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:maxLines">1</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- 分段筛选按钮 -->
+    <style name="PP.FilterButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:maxLines">1</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- 设置 / 列表行 -->
+    <style name="PP.ListRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
+    <style name="PP.RowLabel">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <style name="PP.RowValue">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:gravity">end</item>
     </style>
 </resources>

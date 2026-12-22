@@ -50,6 +50,12 @@ public class LocalEngineTest {
         public void saveMeta(String key, String value) {
             meta.put(key, value == null ? "" : value);
         }
+
+        @Override
+        public void clear() {
+            state = "";
+            meta.clear();
+        }
     }
 
     private static final class MutableClock implements Clock {
@@ -207,5 +213,95 @@ public class LocalEngineTest {
         Map<String, Object> saved = Json.parseObject(mem.state);
         assertEquals(25L, Values.lng(Values.asMap(saved.get("settings")), "pomodoroMinutes", 0));
         assertNull(null);
+    }
+
+    @Test
+    public void 导入状态覆盖当前并重建账本基线() {
+        Mem mem = new Mem();
+        MutableClock clock = new MutableClock(T0);
+        LocalEngine engine = new LocalEngine(clock, new LocalStore(mem));
+        engine.request("GET", "/api/state", null);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("title", "旧活动");
+        body.put("estimate", Values.L(1));
+        engine.request("POST", "/api/activities", body);
+
+        Map<String, Object> state = stateOf(engine.request("GET", "/api/state", null));
+        Map<String, Object> settings = Values.deepCopyMap(Values.asMap(state.get("settings")));
+        settings.put("pomodoroMinutes", Values.L(50));
+        List<Object> acts = new ArrayList<Object>();
+        Map<String, Object> a = new LinkedHashMap<String, Object>();
+        a.put("id", "a_imported");
+        a.put("title", "导入的活动");
+        a.put("estimate", Values.L(3));
+        a.put("deadline", null);
+        a.put("unplanned", Boolean.FALSE);
+        a.put("done", Boolean.FALSE);
+        a.put("createdAt", "2026-12-01T00:00:00.000Z");
+        a.put("committedOn", null);
+        acts.add(a);
+        Map<String, Object> imported = new LinkedHashMap<String, Object>();
+        imported.put("version", Values.L(1));
+        imported.put("settings", settings);
+        imported.put("activityList", acts);
+        imported.put("today", state.get("today"));
+        imported.put("records", new ArrayList<Object>());
+        imported.put("timer", state.get("timer"));
+
+        Map<String, Object> res = engine.importState(imported);
+        Map<String, Object> after = stateOf(res);
+        assertEquals(50L, Values.lng(Values.asMap(after.get("settings")), "pomodoroMinutes", 0));
+        List<Object> afterActs = Values.asList(after.get("activityList"));
+        assertEquals(1, afterActs.size());
+        assertEquals("导入的活动", Values.str(Values.asMap(afterActs.get(0)), "title", ""));
+
+        // 重开仍保留导入内容，上次同步时间已清空且账本可解析
+        LocalEngine reopened = new LocalEngine(clock, new LocalStore(mem));
+        Map<String, Object> state2 = stateOf(reopened.request("GET", "/api/state", null));
+        assertEquals(50L, Values.lng(Values.asMap(state2.get("settings")), "pomodoroMinutes", 0));
+        assertEquals("", mem.loadMeta("last_sync_at"));
+        assertNotNull(Json.parseObject(mem.loadMeta("peer_ledger")));
+    }
+
+    @Test
+    public void 导入缺字段抛出规则错误且不改动现有数据() {
+        Mem mem = new Mem();
+        MutableClock clock = new MutableClock(T0);
+        LocalEngine engine = new LocalEngine(clock, new LocalStore(mem));
+        engine.request("GET", "/api/state", null);
+        String before = mem.state;
+        try {
+            engine.importState(new LinkedHashMap<String, Object>());
+            fail("应拒绝无效导入");
+        } catch (RuleException e) {
+            assertEquals("导入的数据格式不正确", e.getMessage());
+        }
+        assertEquals(before, mem.state);
+    }
+
+    @Test
+    public void 重置本地数据清空活动并恢复默认设置() {
+        Mem mem = new Mem();
+        MutableClock clock = new MutableClock(T0);
+        LocalEngine engine = new LocalEngine(clock, new LocalStore(mem));
+        engine.request("GET", "/api/state", null);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("title", "要被重置");
+        body.put("estimate", Values.L(2));
+        engine.request("POST", "/api/activities", body);
+        Map<String, Object> settingsBody = new LinkedHashMap<String, Object>();
+        settingsBody.put("pomodoroMinutes", Values.L(45));
+        engine.request("PUT", "/api/settings", settingsBody);
+
+        Map<String, Object> res = engine.resetLocalData();
+        Map<String, Object> after = stateOf(res);
+        assertEquals(25L, Values.lng(Values.asMap(after.get("settings")), "pomodoroMinutes", 0));
+        assertEquals(0, Values.asList(after.get("activityList")).size());
+
+        LocalEngine reopened = new LocalEngine(clock, new LocalStore(mem));
+        Map<String, Object> again = stateOf(reopened.request("GET", "/api/state", null));
+        assertEquals(0, Values.asList(again.get("activityList")).size());
+        assertEquals(25L, Values.lng(Values.asMap(again.get("settings")), "pomodoroMinutes", 0));
+        assertEquals("", mem.loadMeta("last_sync_at"));
     }
 }

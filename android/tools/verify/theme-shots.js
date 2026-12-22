@@ -79,7 +79,7 @@ const PAGES = [
   ['nav_today', 'android-today', 'ring'],
   ['nav_list', 'android-list', 'btn_add'],
   ['nav_review', 'android-review', 'btn_tracked'],
-  ['nav_settings', 'android-settings', 'et_server']
+  ['nav_settings', 'android-settings', 'row_account']
 ];
 
 adbQuiet(['shell', 'settings', 'put', 'global', 'animator_duration_scale', '0']);
@@ -93,6 +93,11 @@ for (const mode of ['no', 'yes']) {
   sleep(800);
   adb(['shell', 'am', 'start', '-n', PKG + '/.MainActivity']);
   sleep(3500);
+  // 首次启动（或清空数据后）会先显示引导页：检测到跳过按钮就先跳过
+  if (findById(parseNodes(dumpXml()), 'btn_onboarding_skip')) {
+    tapId('btn_onboarding_skip');
+    sleep(1800);
+  }
   for (const [nav, name, probe] of PAGES) {
     // 切页后用特征控件确认真的切过去了（最多重试 3 次）
     for (let attempt = 0; attempt < 3; attempt++) {

@@ -11,17 +11,14 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="关于" />
+        <include layout="@layout/view_subpage_header" />
 
         <TextView
             android:id="@+id/about_body"
             style="@style/PP.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:lineSpacingExtra="4dp"
             android:textIsSelectable="true" />
     </LinearLayout>

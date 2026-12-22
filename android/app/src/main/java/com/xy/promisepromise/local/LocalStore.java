@@ -10,7 +10,7 @@ import java.util.Map;
 
 /**
  * 本机状态持久化（零新依赖，SharedPreferences 存一份完整 state JSON）。
- * 业务状态只保存在本机；后续对等同步的元数据另存扩展键。
+ * 业务状态只保存在本机；对等同步的元数据另存扩展键。
  */
 public final class LocalStore {
 
@@ -29,6 +29,9 @@ public final class LocalStore {
         String loadMeta(String key);
 
         void saveMeta(String key, String value);
+
+        /** 清空本机状态与全部元数据（账号与同步设置不在本文件内，不受影响）。 */
+        void clear();
     }
 
     private final Persistence persistence;
@@ -76,6 +79,11 @@ public final class LocalStore {
         persistence.saveMeta(KEY_LAST_SYNC, iso == null ? "" : iso);
     }
 
+    /** 清空本机状态、同步账本与上次同步时间。 */
+    public void clear() {
+        persistence.clear();
+    }
+
     private static final class PrefsPersistence implements Persistence {
         private final SharedPreferences sp;
 
@@ -103,6 +111,11 @@ public final class LocalStore {
         @Override
         public void saveMeta(String key, String value) {
             sp.edit().putString(key, value == null ? "" : value).commit();
+        }
+
+        @Override
+        public void clear() {
+            sp.edit().clear().commit();
         }
     }
 }

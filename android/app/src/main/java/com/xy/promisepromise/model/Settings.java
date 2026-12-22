@@ -1,6 +1,6 @@
 package com.xy.promisepromise.model;
 
-/** 服务端设置（PUT /api/settings 的内容）。 */
+/** 本机设置（PUT /api/settings 的内容）。 */
 public final class Settings {
 
     public final String userName;

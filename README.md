@@ -59,7 +59,7 @@ dotnet publish src\PomodoroPromise.App\PomodoroPromise.App.csproj -c Release
 
 # Android（需要 JDK 25 + Android SDK；本机 SDK 路径写在 android/local.properties，不入库）
 cd android
-.\gradlew.bat --offline :app:testDebugUnitTest   # JVM 单测（10 个测试类 / 52 例）
+.\gradlew.bat --offline :app:testDebugUnitTest   # JVM 单测（12 个测试类 / 68 例）
 .\gradlew.bat --offline :app:assembleDebug       # 产出 app\build\outputs\apk\debug\app-debug.apk
 .\gradlew.bat --offline :app:assembleRelease     # 签名发布包（凭证在 local.properties，不入库）
 ```
@@ -84,7 +84,7 @@ cd android
 
 ### 2. 安卓端填什么
 
-打开安卓端「设置」页：
+打开安卓端「设置 → 局域网同步」子页：
 
 | 字段 | 填什么 |
 |---|---|
@@ -128,7 +128,11 @@ cd android
 | 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
 | HTTP / JSON | `java.net.HttpURLConnection` / 自研纯 Java JSON 解析器（零依赖，生产与单测共用） |
 | 规则与数据 | 本地规则引擎（R1~R15）+ `SharedPreferences` 本地状态 + 对等同步账本（字段级时间戳/墓碑），离线独立可用 |
-| 同步 | 设置页填电脑端地址与配对令牌后点「立即同步」；对端地址为 `http://<电脑局域网IP>:3017` |
+| 本地账号 | 昵称 / 头像色 / 加入天数 / 累计番茄；仅保存在本机独立 `SharedPreferences` `pomodoro_promise_account`，不上传、不进状态文件与同步账本 |
+| 首次启动引导 | 一步式欢迎卡（3 步简介 + 可选昵称 / 头像色，可跳过）；账号页可「重看新手引导」 |
+| 清单 | 搜索 + 分段筛选（全部 / 未完成 / 已完成 / 计划外）；点行编辑，长按或 ⋮ 删除（二次确认）；底部固定「提交今日承诺（已选 n）」 |
+| 数据 | 设置 → 数据：导出本机数据（`pomodoro-promise-android-<日期>.json`，与 Windows `state.json` 同构）/ 导入覆盖（二次确认）；账号页可「重置本地数据」（保留账号与同步设置） |
+| 同步 | 设置 → 局域网同步填电脑端地址与配对令牌后点「立即同步」；对端地址为 `http://<电脑局域网IP>:3017` |
 
 APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）。
 
@@ -280,7 +284,7 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 
 | 目标 | 命令 | 现状 |
 |---|---|---|
-| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 10 个测试类（52 例，含 golden 68 个业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环） |
+| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 12 个测试类（68 例，含 golden 68 个业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环、本地账号隔离、清单筛选、导入/重置） |
 | Android debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | Android 签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
@@ -292,7 +296,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | job | 内容 |
 |---|---|
-| `android` | JDK 25 + Android SDK 组件 → JVM 单测（52 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
+| `android` | JDK 25 + Android SDK 组件 → JVM 单测（68 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
 | `windows` | .NET 10 → Release 构建 → xunit 单测（52 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 
@@ -305,6 +309,8 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 | Android 今日 | Android 清单 | Android 回顾 | Android 设置 |
 |---|---|---|---|
 | ![](docs/images/android-today-light.png) | ![](docs/images/android-list-light.png) | ![](docs/images/android-review-light.png) | ![](docs/images/android-settings-light.png) |
+
+> 说明：上表安卓截图为 PLAN-6 改版前的基线；改版后需连接设备时用 `node android/tools/verify/theme-shots.js` 复拍（本轮无设备，未重拍）。
 
 | Windows 主界面 | Windows 深色 | 贴边药丸胶囊 | 悬停预览卡 |
 |---|---|---|---|
@@ -325,7 +331,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 | 文档 | 内容 |
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 + §18 双端本地优先与对称局域网同步 |
-| [docs/PLAN/PLAN-6.md](docs/PLAN/PLAN-6.md) | 安卓端下一步规划：UI 精简、本地账号、易上手与功能完善（仅 Android） |
+| [docs/PLAN/PLAN-6.md](docs/PLAN/PLAN-6.md) | 安卓端 UI 精简、本地账号与易上手改造规划与实施记录（仅 Android，已完成） |
 | [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：两端安装、局域网同步配置、日常流程、常见问题与已知限制 |
 | [docs/DEMO.md](docs/DEMO.md) | 5 分钟演示脚本（双端对等同步 + 离线独立 + 回顾与规则） |
 | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录（§1~§8 历史，§9 v1.2.0） |

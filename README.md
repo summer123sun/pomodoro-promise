@@ -325,6 +325,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 | 文档 | 内容 |
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 + §18 双端本地优先与对称局域网同步 |
+| [docs/PLAN/PLAN-6.md](docs/PLAN/PLAN-6.md) | 安卓端下一步规划：UI 精简、本地账号、易上手与功能完善（仅 Android） |
 | [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：两端安装、局域网同步配置、日常流程、常见问题与已知限制 |
 | [docs/DEMO.md](docs/DEMO.md) | 5 分钟演示脚本（双端对等同步 + 离线独立 + 回顾与规则） |
 | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录（§1~§8 历史，§9 v1.2.0） |

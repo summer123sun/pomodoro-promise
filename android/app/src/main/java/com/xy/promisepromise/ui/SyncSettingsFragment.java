@@ -1,9 +1,11 @@
 package com.xy.promisepromise.ui;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -157,6 +159,11 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
                     @Override
                     public void onClick(View view) {
                         etServer.requestFocus();
+                        InputMethodManager imm = (InputMethodManager) requireContext()
+                                .getSystemService(Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.showSoftInput(etServer, InputMethodManager.SHOW_IMPLICIT);
+                        }
                     }
                 }, true);
         syncEmptyContainer.addView(empty);

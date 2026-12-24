@@ -35,6 +35,16 @@ public final class Ui {
         }
     }
 
+    /**
+     * 统一「禁用」视觉：MaterialButton 的 backgroundTint 是单色静态覆盖，setEnabled(false) 不会自动变灰，
+     * 这里统一用 0.38 透明度表达不可点击，并保留 setEnabled 语义。
+     */
+    public static void setEnabledVisible(View view, boolean enabled) {
+        if (view == null) return;
+        view.setEnabled(enabled);
+        view.setAlpha(enabled ? 1f : 0.38f);
+    }
+
     /** 头像底色资源：未知 key 回退到番茄红。文字色固定 on_primary（对比度由色板保证）。 */
     public static int avatarColorRes(String avatarKey) {
         if (Profile.AVATAR_OK.equals(avatarKey)) return R.color.ok;

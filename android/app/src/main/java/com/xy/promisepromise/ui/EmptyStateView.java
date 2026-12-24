@@ -2,6 +2,7 @@ package com.xy.promisepromise.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
@@ -60,9 +61,7 @@ public class EmptyStateView extends LinearLayout {
         action.setInsetTop(0);
         action.setInsetBottom(0);
         action.setCornerRadius(dp(12));
-        action.setTextColor(ContextCompat.getColor(context, R.color.on_primary));
-        action.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(context, R.color.tomato_dark)));
+        styleAction(false);
         addView(action);
     }
 
@@ -75,6 +74,15 @@ public class EmptyStateView extends LinearLayout {
      * @param listener 主行动点击回调（可为 null）
      */
     public void bind(int iconRes, String text, String action, View.OnClickListener listener) {
+        bind(iconRes, text, action, listener, false);
+    }
+
+    /**
+     * 绑定空状态内容，并指定行动按钮层级。
+     * 同一屏已有实心主按钮时用 secondary（描边）避免多个主按钮争夺注意力。
+     */
+    public void bind(int iconRes, String text, String action, View.OnClickListener listener,
+                     boolean secondary) {
         icon.setImageResource(iconRes);
         icon.setContentDescription(text);
         message.setText(text);
@@ -85,6 +93,23 @@ public class EmptyStateView extends LinearLayout {
             this.action.setVisibility(VISIBLE);
             this.action.setText(action);
             this.action.setOnClickListener(listener);
+            styleAction(secondary);
+        }
+    }
+
+    private void styleAction(boolean secondary) {
+        Context context = getContext();
+        if (secondary) {
+            action.setTextColor(ContextCompat.getColor(context, R.color.ink));
+            action.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            action.setStrokeColor(ColorStateList.valueOf(
+                    ContextCompat.getColor(context, R.color.line_strong)));
+            action.setStrokeWidth(dp(1));
+        } else {
+            action.setTextColor(ContextCompat.getColor(context, R.color.on_primary));
+            action.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(context, R.color.tomato_dark)));
+            action.setStrokeWidth(0);
         }
     }
 

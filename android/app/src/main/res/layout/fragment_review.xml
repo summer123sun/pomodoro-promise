@@ -14,10 +14,22 @@
         android:padding="16dp">
 
         <TextView
+            style="@style/PP.ScreenTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/review_title" />
+
+        <TextView
+            style="@style/PP.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/review_hint" />
+
+        <TextView
             style="@style/PP.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="0dp"
             android:text="@string/review_section_records" />
 
         <LinearLayout

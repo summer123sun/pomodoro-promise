@@ -319,7 +319,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
         btnCommit.setText(count > 0
                 ? getString(R.string.list_btn_commit_n, count)
                 : getString(R.string.list_btn_commit));
-        btnCommit.setEnabled(count > 0);
+        Ui.setEnabledVisible(btnCommit, count > 0);
     }
 
     private void commitSelection() {

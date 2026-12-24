@@ -60,7 +60,8 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
         swBackgroundRing = v.findViewById(R.id.sw_background_ring);
 
         controller = ((MainActivity) requireActivity()).controller();
-        etServer.setText(controller.prefs().server());
+        // 未保存过电脑端地址时留空，仅显示示例提示；避免把默认占位地址伪装成已配置
+        etServer.setText(controller.prefs().hasSavedServer() ? controller.prefs().server() : "");
         etToken.setText(controller.prefs().token());
 
         btnSaveServer.setOnClickListener(new View.OnClickListener() {
@@ -133,6 +134,7 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
     private void render() {
         if (controller == null) return;
         tvSyncStatus.setText(controller.syncStatus());
+        Ui.setEnabledVisible(btnSyncNow, controller.prefs().hasSavedServer());
         renderSyncEmpty();
         boolean ring = controller.prefs().backgroundRing();
         if (swBackgroundRing.isChecked() != ring) {
@@ -156,7 +158,7 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
                     public void onClick(View view) {
                         etServer.requestFocus();
                     }
-                });
+                }, true);
         syncEmptyContainer.addView(empty);
     }
 

@@ -293,6 +293,8 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         } else {
             btnPrimary.setText(R.string.today_btn_start);
         }
+        // 空闲且没有当前活动时无法开始专注：主按钮置灰，让空状态里的「去清单挑选活动」成为唯一主行动
+        Ui.setEnabledVisible(btnPrimary, running || paused || s.today.currentActivityId != null);
         btnTransaction.setVisibility(running || paused ? View.GONE : View.VISIBLE);
         btnStop.setVisibility(running || paused ? View.VISIBLE : View.GONE);
 
@@ -444,7 +446,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
                         public void onClick(View view) {
                             toListTab();
                         }
-                    });
+                    }, true);
             todoContainer.addView(empty);
             return;
         }
@@ -507,7 +509,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
                                 startFocus();
                             }
                         }
-                    });
+                    }, true);
             urgentContainer.addView(empty);
             return;
         }

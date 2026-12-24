@@ -6,7 +6,7 @@
     <string name="common_cancel">取消</string>
     <string name="common_delete">删除</string>
     <string name="common_save">保存</string>
-    <string name="common_back">‹ 返回</string>
+    <string name="common_back">返回</string>
     <string name="common_more_symbol">⋮</string>
 
     <!-- 今日 -->
@@ -101,6 +101,8 @@
     <string name="dialog_activity_title_required">活动标题不能为空</string>
 
     <!-- 回顾 -->
+    <string name="review_title">回顾</string>
+    <string name="review_hint">记录、统计与每日四步回顾。</string>
     <string name="review_section_records">记录表</string>
     <string name="review_section_stats">统计</string>
     <string name="review_section_rope">鼓 · 缓冲区 · 绳子</string>
@@ -131,6 +133,7 @@
 
     <!-- 设置 -->
     <string name="settings_title">设置</string>
+    <string name="settings_hint">账号、计时、同步与数据备份。</string>
     <string name="settings_account_hint">本地账号 · 仅保存在本机</string>
     <string name="settings_timer_title">计时设置</string>
     <string name="settings_timer_summary">%1$d 分钟 · 休息 %2$d/%3$d</string>
@@ -149,6 +152,20 @@
     <string name="settings_import_hint">用 JSON 文件替换本机数据</string>
     <string name="settings_section_about">关于</string>
     <string name="settings_about">关于番茄承诺</string>
+
+    <!-- 关于页 -->
+    <string name="about_app_name">番茄承诺（Pomodoro Promise）</string>
+    <string name="about_version_fmt">版本 %1$s（versionCode %2$d）</string>
+    <string name="about_build_fmt">构建时间 %1$s</string>
+    <string name="about_package_fmt">包名 %1$s</string>
+    <string name="about_section_source">规则来源</string>
+    <string name="about_source_body">本应用的番茄工作法规则（R1~R15：原子性、预估序列、中断标记、计数口径、鼓-缓冲区-绳子等）全部来自《番茄工作法图解》（Staffan Nöteberg）。安卓端（Java）与桌面端（Windows，C#）各自内置完整规则实现，并共同回放仓库冻结的 golden 夹具钉死一致性。</string>
+    <string name="about_section_account">本地账号</string>
+    <string name="about_account_body">昵称与头像只保存在设备本地，不上传、不随同步传输，也不进入状态文件与同步账本。</string>
+    <string name="about_section_sync">同步说明</string>
+    <string name="about_sync_body">手机与电脑各自保存完整数据与同步账本，都能完全离线独立使用；需要互通时通过局域网做对称字段级同步（字段级后写覆盖 + 删除墓碑，无权威端），在「设置 → 局域网同步」填写电脑端地址与配对令牌后点「立即同步」。</string>
+    <string name="about_section_license">许可证</string>
+    <string name="about_license_body">本项目为移动开发课程期末作业，源码仅供学习与答辩演示使用。\n《番茄工作法图解》原著版权归 Staffan Nöteberg 所有；本应用未包含原书插图与音频，仅实现其方法论。\n响铃使用系统默认通知音，不附带任何外部音频文件。</string>
 
     <!-- 计时设置页 -->
     <string name="timer_title">计时设置</string>

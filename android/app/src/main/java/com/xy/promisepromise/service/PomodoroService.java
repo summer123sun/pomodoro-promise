@@ -11,7 +11,9 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.xy.promisepromise.engine.RuleException;
+import com.xy.promisepromise.engine.SystemClock;
 import com.xy.promisepromise.local.LocalEngine;
+import com.xy.promisepromise.local.LocalStore;
 import com.xy.promisepromise.model.J;
 import com.xy.promisepromise.ui.AppController;
 
@@ -43,6 +45,10 @@ public class PomodoroService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private ExecutorService executor;
     private LocalEngine engine;
+    /** 档案索引：前台服务按当前档案分区读写，计时状态只属于当前档案。 */
+    private com.xy.promisepromise.account.ProfileStore profileStore;
+    /** 当前引擎绑定的档案 id（切换档案后重新绑定）。 */
+    private String scopeId = "";
     private volatile boolean running;
     private volatile String lastRungAt = "";
     private volatile long endsAtMs = 0L;
@@ -93,7 +99,7 @@ public class PomodoroService extends Service {
         super.onCreate();
         active = true;
         executor = Executors.newSingleThreadExecutor();
-        engine = new LocalEngine(getApplicationContext());
+        profileStore = new com.xy.promisepromise.account.ProfileStore(getApplicationContext());
         Notifications.ensureChannels(this);
         running = true;
         main.post(tick);
@@ -143,6 +149,21 @@ public class PomodoroService extends Service {
         }
     }
 
+    /**
+     * 取当前档案分区上的引擎：档案切换后重新绑定，保证前台服务的计时读写
+     * 落在当前档案的分区里（不写旧版未分区键空间，也不写别的档案）。
+     */
+    private LocalEngine currentEngine() {
+        String profileId = (profileStore == null) ? "" : profileStore.currentProfileId();
+        if (engine == null || !profileId.equals(scopeId)) {
+            LocalStore store = new LocalStore(getApplicationContext());
+            store.setScope(profileId);
+            engine = new LocalEngine(new SystemClock(), store);
+            scopeId = profileId;
+        }
+        return engine;
+    }
+
     /** 读取本机计时状态（本机状态是唯一时间基准，惰性结算在 LocalEngine 内完成） */
     private void pollOnce() {
         if (executor == null || executor.isShutdown()) return;
@@ -150,7 +171,7 @@ public class PomodoroService extends Service {
             @Override
             public void run() {
                 try {
-                    Map<String, Object> res = engine.request("GET", "/api/timer/state", null);
+                    Map<String, Object> res = currentEngine().request("GET", "/api/timer/state", null);
                     Object rawTimer = res.get("timer");
                     if (!(rawTimer instanceof Map)) return;
                     J timer = J.of(castMap(rawTimer));
@@ -206,7 +227,7 @@ public class PomodoroService extends Service {
             @Override
             public void run() {
                 try {
-                    engine.request("POST", "/api/timer/ack", null);
+                    currentEngine().request("POST", "/api/timer/ack", null);
                 } catch (Exception e) {
                     Log.w(TAG, "ack 失败", e);
                 }

@@ -31,6 +31,7 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
     private EditText etServer;
     private EditText etToken;
     private TextView tvSyncStatus;
+    private TextView tvSyncScope;
     private LinearLayout syncEmptyContainer;
     private MaterialButton btnSaveServer;
     private MaterialButton btnSyncNow;
@@ -57,6 +58,7 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
         etServer = v.findViewById(R.id.et_server);
         etToken = v.findViewById(R.id.et_token);
         tvSyncStatus = v.findViewById(R.id.tv_sync_status);
+        tvSyncScope = v.findViewById(R.id.tv_sync_scope);
         syncEmptyContainer = v.findViewById(R.id.sync_empty_container);
         btnSaveServer = v.findViewById(R.id.btn_save_server);
         btnSyncNow = v.findViewById(R.id.btn_sync_now);
@@ -165,6 +167,7 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
     private void render() {
         if (controller == null) return;
         tvSyncStatus.setText(controller.syncStatus());
+        if (tvSyncScope != null) tvSyncScope.setText(controller.syncScopeText());
         Ui.setEnabledVisible(btnSyncNow, controller.prefs().hasSavedServer());
         renderSyncEmpty();
         boolean ring = controller.prefs().backgroundRing();

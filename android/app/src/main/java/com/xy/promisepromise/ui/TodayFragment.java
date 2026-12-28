@@ -68,7 +68,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private PlayPauseDrawable playPause;
     private PageBackdropDrawable backdrop;
     private TimerAmbientView ambientBack;
-    private TimerAmbientView ambientFront;
     private View todayRoot;
     private final int[] rootLoc = new int[2];
     private final int[] ringLoc = new int[2];
@@ -82,7 +81,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
                     int sy = todayScroll.getScrollY();
                     if (backdrop != null) backdrop.setScrollOffset(sy);
                     if (ambientBack != null) ambientBack.setScrollOffset(sy);
-                    if (ambientFront != null) ambientFront.setScrollOffset(sy);
                     updateAmbientFocus();
                 }
             };
@@ -135,17 +133,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         btnPrimaryLabel = v.findViewById(R.id.btn_primary_label);
         btnPrimaryIcon = v.findViewById(R.id.btn_primary_icon);
 
-        // PLAN-17 K1：分层动态氛围背景（ambient_back 在 today_scroll 之下；ambient_front 在其之上，触摸穿透）
+        // 计时页氛围层（ambient_back 在 today_scroll 之下，触摸穿透）
         todayRoot = v;
         ambientBack = v.findViewById(R.id.ambient_back);
-        ambientFront = v.findViewById(R.id.ambient_front);
         if (ambientBack != null) {
-            ambientBack.setMode(TimerAmbientView.MODE_BACK);
             ambientBack.setScrollOffset(todayScroll == null ? 0 : todayScroll.getScrollY());
-        }
-        if (ambientFront != null) {
-            ambientFront.setMode(TimerAmbientView.MODE_FRONT);
-            ambientFront.setScrollOffset(todayScroll == null ? 0 : todayScroll.getScrollY());
         }
         v.addOnLayoutChangeListener(rootLayoutListener);
 
@@ -207,9 +199,9 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         });
     }
 
-    /** PLAN-17 K1：把 ring 中心与环外半径传给两层氛围背景（坐标相对 today_root：getLocationInWindow 差值）。 */
+    /** 把 ring 中心与环外半径传给氛围层（坐标相对 today_root：getLocationInWindow 差值）。 */
     private void updateAmbientFocus() {
-        if (ambientBack == null && ambientFront == null) return;
+        if (ambientBack == null) return;
         View root = todayRoot != null ? todayRoot : getView();
         if (root == null || ring == null) return;
         int rw = ring.getWidth();
@@ -222,7 +214,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         float outerR = ring.getOuterRadiusPx();
         if (outerR <= 0f) outerR = Math.max(1f, Math.min(rw, rh) * 0.5f - dp(14));
         if (ambientBack != null) ambientBack.setFocus(cx, cy, outerR);
-        if (ambientFront != null) ambientFront.setFocus(cx, cy, outerR);
     }
 
     /** 页面进入：圆环 → 主按钮错峰 3D 上浮淡入（ring_wrap 入场避免与圆环自身按压缩放冲突），按钮高光扫过一次（周期扫光由 LiquidButtonDrawable 负责）。 */
@@ -302,7 +293,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             todayRoot.removeOnLayoutChangeListener(rootLayoutListener);
         }
         ambientBack = null;
-        ambientFront = null;
         todayRoot = null;
         backdrop = null;
         liquid = null;
@@ -364,7 +354,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         int ambientState = running ? 1 : (paused ? 2 : 0);
         boolean ambientUrgent = running && ringRemaining <= 10;
         if (ambientBack != null) ambientBack.setTimerState(ambientState, ambientUrgent);
-        if (ambientFront != null) ambientFront.setTimerState(ambientState, ambientUrgent);
 
         // 主按钮四态
         final int textRes;

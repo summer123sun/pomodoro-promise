@@ -22,7 +22,7 @@
     android:orientation="vertical">
 
     <!-- 滚动内容区：顶部直接是卡片舞台（状态栏安全间距由 MainActivity root 的 inset padding 提供）；
-         底部由 activity_main container 预留 104dp 给悬浮底栏，本区再留 24dp 底部余量 -->
+         底部由 nav_content_bottom 统一预留（悬浮玻璃胶囊底栏高 + 底距 + 系统 inset 余量 + 24dp） -->
     <ScrollView
         android:id="@+id/list_scroll"
         android:layout_width="match_parent"
@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingTop="8dp"
-            android:paddingBottom="24dp">
+            android:paddingBottom="@dimen/nav_content_bottom">
 
             <!-- 1) 今日任务：卡片舞台（新建入口已迁入今日任务清单页，PLAN-13 G1） -->
             <FrameLayout

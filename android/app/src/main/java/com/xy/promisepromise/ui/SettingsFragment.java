@@ -29,6 +29,7 @@ import com.xy.promisepromise.BuildConfig;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
 import com.xy.promisepromise.account.Profile;
+import com.xy.promisepromise.ai.AiConfigStore;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.Settings;
 import com.xy.promisepromise.service.PomodoroService;
@@ -80,10 +81,12 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private TextView tvAccountName;
     private TextView tvTimerSummary;
     private TextView tvSyncSummary;
+    private TextView tvAiSummary;
     private TextView tvAboutVersion;
     private View rowAccount;
     private LinearLayout rowTimer;
     private LinearLayout rowSync;
+    private LinearLayout rowAi;
     private LinearLayout rowExport;
     private LinearLayout rowImport;
     private LinearLayout rowAbout;
@@ -99,6 +102,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private View badgeAccount;
     private View ivIconTimer;
     private View ivIconSync;
+    private View ivIconAi;
     private View ivIconBell;
     private View ivIconExport;
     private View ivIconImport;
@@ -106,6 +110,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private View ivChevronAccount;
     private View ivChevronTimer;
     private View ivChevronSync;
+    private View ivChevronAi;
     private View ivChevronExport;
     private View ivChevronImport;
     private View ivChevronAbout;
@@ -120,6 +125,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     private GlassBadgeDrawable avatarBadge;
     private GlassBadgeDrawable timerBadge;
     private GlassBadgeDrawable syncBadge;
+    private GlassBadgeDrawable aiBadge;
     private GlassBadgeDrawable bellBadge;
     private GlassBadgeDrawable exportBadge;
     private GlassBadgeDrawable importBadge;
@@ -139,6 +145,9 @@ public class SettingsFragment extends Fragment implements AppController.Listener
 
     private String lastTimerSummary;
     private String lastSyncSummary;
+    private String lastAiSummary;
+    /** AI 分析配置（设备级，独立文件；设置页只读配置状态） */
+    private AiConfigStore aiConfigStore;
     private String lastAboutVersion;
 
     @Nullable
@@ -154,10 +163,12 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         tvAccountName = v.findViewById(R.id.tv_account_name);
         tvTimerSummary = v.findViewById(R.id.tv_timer_summary);
         tvSyncSummary = v.findViewById(R.id.tv_sync_summary);
+        tvAiSummary = v.findViewById(R.id.tv_ai_summary);
         tvAboutVersion = v.findViewById(R.id.tv_about_version);
         rowAccount = v.findViewById(R.id.row_account);
         rowTimer = v.findViewById(R.id.row_timer);
         rowSync = v.findViewById(R.id.row_sync);
+        rowAi = v.findViewById(R.id.row_ai);
         rowExport = v.findViewById(R.id.row_export);
         rowImport = v.findViewById(R.id.row_import);
         rowAbout = v.findViewById(R.id.row_about);
@@ -169,6 +180,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         badgeAccount = v.findViewById(R.id.badge_account);
         ivIconTimer = v.findViewById(R.id.iv_icon_timer);
         ivIconSync = v.findViewById(R.id.iv_icon_sync);
+        ivIconAi = v.findViewById(R.id.iv_icon_ai);
         ivIconBell = v.findViewById(R.id.iv_icon_bell);
         ivIconExport = v.findViewById(R.id.iv_icon_export);
         ivIconImport = v.findViewById(R.id.iv_icon_import);
@@ -176,12 +188,14 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         ivChevronAccount = v.findViewById(R.id.iv_chevron_account);
         ivChevronTimer = v.findViewById(R.id.iv_chevron_timer);
         ivChevronSync = v.findViewById(R.id.iv_chevron_sync);
+        ivChevronAi = v.findViewById(R.id.iv_chevron_ai);
         ivChevronExport = v.findViewById(R.id.iv_chevron_export);
         ivChevronImport = v.findViewById(R.id.iv_chevron_import);
         ivChevronAbout = v.findViewById(R.id.iv_chevron_about);
         rowBackgroundRing = v.findViewById(R.id.row_background_ring);
 
         applyVisualSkin(v);
+        aiConfigStore = new AiConfigStore(requireContext().getApplicationContext());
 
         // 后台响铃开关：与同步子页同一套逻辑（Prefs + 前台服务 + 通知权限）；切换时只追加视觉弹性
         swBackgroundRing.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -231,6 +245,12 @@ public class SettingsFragment extends Fragment implements AppController.Listener
                 main().showSyncSettings();
             }
         });
+        rowAi.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                main().showAiSettings();
+            }
+        });
         rowAbout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -252,6 +272,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         attachKeycapPress(rowAccount, badgeAccount, ivChevronAccount);
         attachKeycapPress(rowTimer, ivIconTimer, ivChevronTimer);
         attachKeycapPress(rowSync, ivIconSync, ivChevronSync);
+        attachKeycapPress(rowAi, ivIconAi, ivChevronAi);
         attachKeycapPress(rowExport, ivIconExport, ivChevronExport);
         attachKeycapPress(rowImport, ivIconImport, ivChevronImport);
         attachKeycapPress(rowAbout, ivIconAbout, ivChevronAbout);
@@ -297,6 +318,9 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         if (ivIconTimer != null) ivIconTimer.setBackground(timerBadge);
         syncBadge = createBadge(ctx, indigo);
         if (ivIconSync != null) ivIconSync.setBackground(syncBadge);
+        // AI 行徽章沿用星芒图标同色（stat_text），与回顾页 AI 卡保持同一视觉语言
+        aiBadge = createBadge(ctx, ContextCompat.getColor(ctx, R.color.stat_text));
+        if (ivIconAi != null) ivIconAi.setBackground(aiBadge);
         bellBadge = createBadge(ctx, amber);
         if (ivIconBell != null) ivIconBell.setBackground(bellBadge);
         exportBadge = createBadge(ctx, teal);
@@ -310,13 +334,14 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         addBadgeBreath(badgeAccount, avatarBadge, 0.0f, 5.4f);
         addBadgeBreath(ivIconTimer, timerBadge, 0.0f, 5.4f);
         addBadgeBreath(ivIconSync, syncBadge, 1.4f, 5.6f);
+        addBadgeBreath(ivIconAi, aiBadge, 1.8f, 5.5f);
         addBadgeBreath(ivIconBell, bellBadge, 2.1f, 5.2f);
         addBadgeBreath(ivIconExport, exportBadge, 2.9f, 5.8f);
         addBadgeBreath(ivIconImport, importBadge, 3.7f, 5.3f);
         addBadgeBreath(ivIconAbout, aboutBadge, 4.5f, 5.5f);
 
         // 行按压缩放以视图自身中心为轴（默认 pivot 在左上角，直接缩放会让文字整体位移）
-        View[] pressRows = { rowAccount, rowTimer, rowSync, rowExport, rowImport, rowAbout, rowBackgroundRing };
+        View[] pressRows = { rowAccount, rowTimer, rowSync, rowAi, rowExport, rowImport, rowAbout, rowBackgroundRing };
         for (int i = 0; i < pressRows.length; i++) {
             final View pr = pressRows[i];
             if (pr == null) continue;
@@ -537,7 +562,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
     }
 
     private void cancelPressAnimations() {
-        View[] rows = { rowAccount, rowTimer, rowSync, rowExport, rowImport, rowAbout, rowBackgroundRing };
+        View[] rows = { rowAccount, rowTimer, rowSync, rowAi, rowExport, rowImport, rowAbout, rowBackgroundRing };
         for (int i = 0; i < rows.length; i++) {
             View r = rows[i];
             if (r == null) continue;
@@ -759,7 +784,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
             swBackgroundRing.setOnTouchListener(null);
             swBackgroundRing.setOnCheckedChangeListener(null);
         }
-        View[] rows = { rowAccount, rowTimer, rowSync, rowExport, rowImport, rowAbout, rowBackgroundRing };
+        View[] rows = { rowAccount, rowTimer, rowSync, rowAi, rowExport, rowImport, rowAbout, rowBackgroundRing };
         for (int i = 0; i < rows.length; i++) {
             if (rows[i] != null) rows[i].setOnTouchListener(null);
         }
@@ -773,6 +798,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         decoAbout = null;
         timerBadge = null;
         syncBadge = null;
+        aiBadge = null;
         bellBadge = null;
         exportBadge = null;
         importBadge = null;
@@ -783,6 +809,7 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         ringRowPressActive = false;
         lastTimerSummary = null;
         lastSyncSummary = null;
+        lastAiSummary = null;
         lastAboutVersion = null;
         super.onDestroyView();
     }
@@ -816,6 +843,12 @@ public class SettingsFragment extends Fragment implements AppController.Listener
             lastTimerSummary = setValueWithAnim(tvTimerSummary, timerSummary, lastTimerSummary);
         }
         lastSyncSummary = setValueWithAnim(tvSyncSummary, controller.syncSummary(), lastSyncSummary);
+        // AI 配置状态：只显示是否已配置，不显示接口地址与密钥
+        if (tvAiSummary != null && aiConfigStore != null) {
+            String aiText = getString(aiConfigStore.load().isConfigured()
+                    ? R.string.settings_ai_summary_configured : R.string.settings_ai_summary_unconfigured);
+            lastAiSummary = setValueWithAnim(tvAiSummary, aiText, lastAiSummary);
+        }
         lastAboutVersion = setValueWithAnim(tvAboutVersion, BuildConfig.VERSION_NAME, lastAboutVersion);
         boolean ring = controller.prefs().backgroundRing();
         if (swBackgroundRing != null && swBackgroundRing.isChecked() != ring) {

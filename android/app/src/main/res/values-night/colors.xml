@@ -58,4 +58,9 @@
     <color name="glass_highlight">#66FFFFFF</color>
     <color name="sheet_strip">#EFE9E0</color>
     <color name="scrim">#66292420</color>
+    <!-- 淡蓝渐变 token（本轮 §B2）：回顾页蓝色区域统一走「浅天蓝 → 更淡蓝」渐变，
+         不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js（Android 专属材质色）。
+         blue_soft 亮度已核对：ink 12.7:1 / muted_ink 4.53:1 / tomato_text 4.55:1，均 ≥ 4.5。 -->
+    <color name="blue_soft">#E8F1FC</color>
+    <color name="blue_tint">#F4F9FE</color>
 </resources>

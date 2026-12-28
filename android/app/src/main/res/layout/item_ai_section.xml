@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AI 复盘结果的一段（标题 + 正文）；结构化四段与纯文本兜底共用同一套排版。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/tv_ai_section_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/misans"
+        android:textColor="@color/stat_text"
+        android:textFontWeight="600"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tv_ai_section_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/misans"
+        android:lineSpacingExtra="3dp"
+        android:textColor="@color/ink"
+        android:textSize="13sp" />
+</LinearLayout>

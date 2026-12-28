@@ -18,6 +18,13 @@
     <dimen name="elevation_glass">10dp</dimen>
     <dimen name="elevation_nav">12dp</dimen>
     <dimen name="page_padding">20dp</dimen>
-    <dimen name="nav_height">72dp</dimen>
-    <dimen name="nav_margin">16dp</dimen>
+    <dimen name="nav_height">64dp</dimen>
+    <!-- 底栏外壳左右留白 12dp：加上胶囊自身 4dp 内缩，胶囊外缘距屏幕边正好 16dp -->
+    <dimen name="nav_margin">12dp</dimen>
+    <!-- 悬浮底栏高度 72dp + 底距 14dp + 系统底部 inset 余量 + 24dp 余量：四页滚动内容统一预留，
+         使内容能滚到悬浮胶囊底栏之下而不被遮挡（替代旧的 container paddingBottom 预留方式）。 -->
+    <dimen name="nav_content_bottom">120dp</dimen>
+    <!-- 4 枚独立玻璃胶囊之间的左右间隙与上下留白（胶囊本体 = 导航项尺寸减去这两个内缩）。 -->
+    <dimen name="nav_capsule_gap">4dp</dimen>
+    <dimen name="nav_capsule_inset_v">6dp</dimen>
 </resources>

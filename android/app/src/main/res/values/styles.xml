@@ -302,7 +302,7 @@
         <item name="android:gravity">end</item>
     </style>
 
-    <!-- 底部导航：Material 自带指示器隐藏（改用自绘滑动指示器 nav_indicator，PLAN-8 §3） -->
+    <!-- 底部导航：Material 自带指示器隐藏（选中态由每枚玻璃胶囊自身绘制，本轮改造 §A3） -->
     <style name="PP.NavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:width">0dp</item>
         <item name="android:height">0dp</item>

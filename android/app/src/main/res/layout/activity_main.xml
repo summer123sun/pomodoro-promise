@@ -9,14 +9,15 @@
     android:layout_height="match_parent"
     android:background="@color/paper">
 
-    <!-- 页面容器：底部预留 104dp 给悬浮底栏（MainActivity 会再加系统底部 inset） -->
+    <!-- 页面容器：不再用 paddingBottom 预留底栏空间（那会在页面背景下方露出 root 平色，形成横向色带）；
+         底部空间改由四页滚动内容统一加 nav_content_bottom 内边距，内容可滚到悬浮胶囊底栏之下，背景保持连续。 -->
     <FrameLayout
         android:id="@+id/container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:paddingBottom="104dp" />
+        android:layout_height="match_parent" />
 
-    <!-- 悬浮玻璃胶囊底栏 -->
+    <!-- 悬浮底栏：4 枚彼此独立的玻璃胶囊（无通栏 Dock、无圆形玻璃珠指示器）。
+         每枚胶囊的玻璃体由 MainActivity 给导航项挂 NavCapsuleDrawable（磨砂态 / 虹彩选中态）。 -->
     <FrameLayout
         android:id="@+id/nav_shell"
         android:layout_width="match_parent"
@@ -26,16 +27,7 @@
         android:layout_marginEnd="@dimen/nav_margin"
         android:layout_marginBottom="14dp"
         android:background="@android:color/transparent"
-        android:elevation="0dp"
-        android:padding="2dp">
-
-        <!-- 滑动选中指示器：宽度 / translationX 由 MainActivity 按 nav 的 item 宽度计算 -->
-        <!-- 选中态圆形玻璃珠（PLAN-19 §4.4）：直径 40dp，由 MainActivity 对齐到选中图标中心 -->
-        <View
-            android:id="@+id/nav_indicator"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_nav_indicator" />
+        android:elevation="0dp">
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/nav"
@@ -43,17 +35,15 @@
             android:layout_height="match_parent"
             android:background="@android:color/transparent"
             android:elevation="0dp"
-            android:outlineAmbientShadowColor="@color/glass_shadow"
-            android:outlineSpotShadowColor="@color/glass_shadow"
             app:elevation="0dp"
             app:itemActiveIndicatorStyle="@style/PP.NavActiveIndicator"
             app:itemIconSize="22dp"
             app:itemIconTint="@color/nav_item_tint"
-            app:itemPaddingBottom="7dp"
-            app:itemPaddingTop="7dp"
+            app:itemPaddingBottom="5dp"
+            app:itemPaddingTop="6dp"
             app:itemTextAppearanceActive="@style/PP.NavLabel"
             app:itemTextAppearanceInactive="@style/PP.NavLabel"
-            app:itemTextColor="@color/nav_item_tint"
+            app:itemTextColor="@color/nav_label_tint"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/menu_bottom_nav" />
     </FrameLayout>

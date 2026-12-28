@@ -64,6 +64,20 @@ public final class Motion {
     public static final long SQUASH_RELEASE = 550L;
     /** PLAN-9：玻璃高光单向扫过时长（不循环） */
     public static final long SHEEN = 600L;
+    /** 分步引导：切屏时长（新屏淡入 + 上移） */
+    public static final long STEP_PAGE = 280L;
+    /** 分步引导：旧屏淡出时长（淡出 + 上移） */
+    public static final long STEP_EXIT = 180L;
+    /** 分步引导：屏内元素错峰入场时长 */
+    public static final long STEP_ELEMENT = 220L;
+    /** 分步引导：屏内元素错峰间隔（标题 → 按钮 → 说明） */
+    public static final long STEP_STAGGER = 60L;
+    /** 分步引导：新屏上移位移（dp） */
+    public static final float STEP_OFFSET_DP = 18f;
+    /** 分步引导：进度点切换缩放时长 */
+    public static final long STEP_DOT = 220L;
+    /** 分步引导：示例按钮呼吸扫光的循环间隔 */
+    public static final long STEP_BREATH = 2600L;
 
     /** 入场位移 20dp / 初始缩放 0.96 / 按压缩放 0.96（PLAN-8 §20.2） */
     private static final float ENTER_OFFSET_DP = 20f;
@@ -203,6 +217,129 @@ public final class Motion {
             View v = views[i];
             if (v == null) continue;
             enterUp3D(v, i * step);
+        }
+    }
+
+    // ---------------- 分步引导：切屏 / 元素错峰 / 进度点 ----------------
+
+    /**
+     * 分步引导切屏：旧屏淡出 + 轻微上移（STEP_EXIT）。
+     * 系统关闭动画时直接落位（alpha 1 / 位移 0），不播任何动画。
+     */
+    public static void stepExit(View page) {
+        if (page == null) return;
+        if (!animationsEnabled(page.getContext())) {
+            page.setAlpha(1f);
+            page.setTranslationY(0f);
+            return;
+        }
+        float density = page.getResources().getDisplayMetrics().density;
+        page.animate().cancel();
+        page.animate()
+                .alpha(0f)
+                .translationY(-STEP_OFFSET_DP / 2f * density)
+                .setDuration(STEP_EXIT)
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+    }
+
+    /**
+     * 分步引导切屏：新屏淡入 + 上移进场（STEP_PAGE，弹簧插值）。
+     * 屏内元素再按 elementEnter 错峰入场；系统关闭动画时直接落位。
+     */
+    public static void stepEnter(View page) {
+        if (page == null) return;
+        if (!animationsEnabled(page.getContext())) {
+            resetStepTransform(page);
+            return;
+        }
+        float density = page.getResources().getDisplayMetrics().density;
+        page.animate().cancel();
+        page.setAlpha(0f);
+        page.setTranslationY(STEP_OFFSET_DP * density);
+        page.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(STEP_PAGE)
+                .setInterpolator(springInterpolator())
+                .start();
+    }
+
+    /** 分步引导屏内元素错峰入场：淡入 + 10dp 上移；系统关闭动画时直接落位。 */
+    public static void elementEnter(View view, long delayMs) {
+        if (view == null) return;
+        if (!animationsEnabled(view.getContext())) {
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
+            return;
+        }
+        float density = view.getResources().getDisplayMetrics().density;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.setTranslationY(STEP_OFFSET_DP / 2f * density);
+        view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(STEP_ELEMENT)
+                .setStartDelay(Math.max(0L, delayMs))
+                .setInterpolator(new DecelerateInterpolator())
+                .start();
+    }
+
+    /** 进度点切换：当前点放大到 1，其余缩到 0.68；系统关闭动画时直接落位。 */
+    public static void dotState(View dot, boolean active) {
+        if (dot == null) return;
+        float target = active ? 1f : 0.68f;
+        if (!animationsEnabled(dot.getContext())) {
+            dot.setScaleX(target);
+            dot.setScaleY(target);
+            return;
+        }
+        dot.animate().cancel();
+        dot.animate()
+                .scaleX(target)
+                .scaleY(target)
+                .setDuration(STEP_DOT)
+                .setInterpolator(springInterpolator())
+                .start();
+    }
+
+    /** 分步引导：把页面及其子元素的动画状态归位（系统关闭动画、或切屏前复位时用）。 */
+    public static void resetStepTransform(View view) {
+        if (view == null) return;
+        view.setAlpha(1f);
+        view.setTranslationY(0f);
+    }
+
+    /**
+     * 示例按钮的「呼吸高光」：每隔 periodMs 在目标上扫过一次玻璃高光，循环直到 sheenLoopStop。
+     * 复用既有 sheen 实现（ViewOverlay 叠加，不改视图层级）；系统关闭动画时不启动。
+     */
+    public static void sheenLoop(final View target, final float radiusDp, final long periodMs) {
+        if (target == null) return;
+        sheenLoopStop(target);
+        if (!animationsEnabled(target.getContext())) return;
+        final long period = Math.max(600L, periodMs);
+        final Runnable[] holder = new Runnable[1];
+        holder[0] = new Runnable() {
+            @Override
+            public void run() {
+                if (!target.isAttachedToWindow()) return;
+                sheen(target, radiusDp);
+                target.postDelayed(holder[0], period);
+            }
+        };
+        target.setTag(R.id.tag_sheen_loop, holder[0]);
+        target.postDelayed(holder[0], 200L);
+    }
+
+    /** 停掉示例按钮的呼吸高光（离开该屏时调用）。 */
+    public static void sheenLoopStop(View target) {
+        if (target == null) return;
+        Object task = target.getTag(R.id.tag_sheen_loop);
+        if (task instanceof Runnable) {
+            target.removeCallbacks((Runnable) task);
+            target.setTag(R.id.tag_sheen_loop, null);
         }
     }
 

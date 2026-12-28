@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部导航标签色（玻璃胶囊版）：选中 = on_primary（白）；未选中 = muted_ink（次级色）。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/on_primary" android:state_checked="true" />
+    <item android:color="@color/muted_ink" />
+</selector>

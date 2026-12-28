@@ -7,10 +7,10 @@ import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.view.Choreographer;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
@@ -35,10 +35,11 @@ import com.google.android.material.navigation.NavigationBarView;
 import com.xy.promisepromise.account.ProfileStore;
 import com.xy.promisepromise.ui.AboutFragment;
 import com.xy.promisepromise.ui.AccountFragment;
+import com.xy.promisepromise.ui.AiSettingsFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.Motion;
-import com.xy.promisepromise.ui.NavIndicatorDrawable;
+import com.xy.promisepromise.ui.NavCapsuleDrawable;
 import com.xy.promisepromise.ui.OnboardingActivity;
 import com.xy.promisepromise.ui.ReviewFragment;
 import com.xy.promisepromise.ui.SettingsFragment;
@@ -51,9 +52,11 @@ import com.xy.promisepromise.ui.TodayFragment;
  * 持有全局 AppController（状态仓库 + 本地账号 + 后台线程 + 计时轮询）。
  * 首次启动先进入引导页；通知权限延后到首次开始计时前再申请。
  *
- * PLAN-8（SPEC §20.2）：底部导航改为悬浮玻璃胶囊底栏（nav_shell）+ 透明 BottomNavigationView（nav）
- * + 自绘滑动选中指示器（nav_indicator）；系统栏 inset 分别作用于 root 的左右 / 上 padding、
- * container 的底部 padding 与 nav_shell 的底部 margin。
+ * 本轮改造 §A（承接 SPEC §20.2）：底部导航为一条悬浮的连续分段玻璃条（nav_shell + 透明
+ * BottomNavigationView nav，四个导航项各持一段、由 ui/NavCapsuleDrawable 按 setSegment 拼成一条）；
+ * 通栏 Dock 与圆形玻璃珠指示器已移除。系统栏 inset 只作用于 root 的左右 / 上 padding 与
+ * nav_shell 的底部 margin；container 不再预留底部 padding（那会截断页面背景并露出 root 平色带），
+ * 底部空间改由四页滚动内容承担。
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -65,26 +68,21 @@ public class MainActivity extends AppCompatActivity {
     private static final int[] TAB_IDS = {
             R.id.nav_list, R.id.nav_today, R.id.nav_review, R.id.nav_settings
     };
-    /** 页面容器底部为悬浮底栏预留的高度（dp） */
-    private static final int NAV_CLEARANCE_DP = 104;
     /** 底栏距屏幕底的最小间距（dp） */
     private static final int NAV_BOTTOM_MARGIN_DP = 14;
 
     /** 底栏 item 修补（SPEC §15.6 触控目标 / §20.2 悬浮胶囊）：图标区顶部内缩（dp） */
-    private static final int NAV_ITEM_PADDING_TOP_DP = 8;
-    /** 底栏 item 底部内缩（dp；Material 标签组另有 4dp 内边距，合计底部约 8dp） */
-    private static final int NAV_ITEM_PADDING_BOTTOM_DP = 6;
+    private static final int NAV_ITEM_PADDING_TOP_DP = 6;
+    /** 底栏 item 底部内缩（dp；Material 标签组另有 4dp 内边距） */
+    private static final int NAV_ITEM_PADDING_BOTTOM_DP = 4;
     /** 底栏 item 最小高度（dp；SPEC §15.6 要求 ≥ 48dp，实际撑满 64dp 内高） */
     private static final int NAV_ITEM_MIN_HEIGHT_DP = 48;
 
     /** PLAN-18 §4 L3：底栏整体极缓浮动 ±1.5dp / 5.2s */
     private static final float NAV_FLOAT_AMP_DP = 1.5f;
     private static final float NAV_FLOAT_PERIOD_S = 5.2f;
-    /** PLAN-18 §4 L3：导航项按压缩放 / 选中图标上抬 */
+    /** 导航项按压缩放（作用在图标上） */
     private static final float NAV_PRESS_SCALE = 0.90f;
-    private static final float NAV_SELECT_LIFT_DP = 2f;
-    /** PLAN-19 §4.4：选中态圆形玻璃珠直径（不再是超宽胶囊） */
-    private static final float NAV_BEAD_SIZE_DP = 40f;
 
     /** 选中图标待机动效：摆动角度（度）与周期（ms），只作用 rotation / rotationX / rotationY */
     private static final float NAV_IDLE_LEAF_DEG = 6f;          // 清单（叶）：左右摆动
@@ -101,13 +99,11 @@ public class MainActivity extends AppCompatActivity {
 
     private View containerView;
     private View navShell;
-    private View navIndicator;
     private BottomNavigationView nav;
     private int currentItemId = R.id.nav_list;
 
-    /** PLAN-19 §4.4：底栏改为「无框独立导航栏」（不再有整条大玻璃框），
-     *  只保留跟随选中项的圆形玻璃珠指示器 + 4 个导航项缓存。 */
-    private NavIndicatorDrawable navIndicatorDrawable;
+    /** 本轮改造 §A2：底栏为 4 枚彼此独立的玻璃胶囊（无通栏 Dock、无圆形玻璃珠指示器），
+     *  这里只缓存 4 个导航项视图与其图标视图。 */
     private final View[] navItemViews = new View[TAB_IDS.length];
     private final View[] navIconViews = new View[TAB_IDS.length];
     private ValueAnimator navFloatAnim;
@@ -125,25 +121,6 @@ public class MainActivity extends AppCompatActivity {
                     applyNavIdleFrame((Float) animation.getAnimatedValue());
                 }
             };
-
-    // lucian #039 / #041：底栏选中胶囊的弹簧物理状态（x / v / target 均为 px，中心坐标）
-    private float indicatorX;
-    private float indicatorV;
-    private float indicatorTarget;
-    private int indicatorWidth;
-    private int indicatorHeight;
-    /** 选中态玻璃珠中心 Y（相对 nav_shell 坐标） */
-    private float indicatorTargetY;
-    /** 4 个导航图标中心（相对 nav_shell 坐标）：[i*2]=X，[i*2+1]=Y */
-    private final float[] navIconCenters = new float[8];
-    private boolean indicatorAnimating;
-    private boolean indicatorPositioned;
-    private final Choreographer.FrameCallback indicatorFrame = new Choreographer.FrameCallback() {
-        @Override
-        public void doFrame(long frameTimeNanos) {
-            stepIndicator();
-        }
-    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -163,15 +140,11 @@ public class MainActivity extends AppCompatActivity {
         final View root = findViewById(R.id.root);
         containerView = findViewById(R.id.container);
         navShell = findViewById(R.id.nav_shell);
-        navIndicator = findViewById(R.id.nav_indicator);
         nav = findViewById(R.id.nav);
-        // PLAN-19 §4.4：去掉整条大玻璃 Dock（用户反馈「导航栏在一个方框上面，不要方框」）。
-        // nav_shell 只作为定位容器，背景透明；选中态由圆形玻璃珠指示器承担。
+        // 本轮改造 §A2：去掉整条通栏 Dock（用户反馈「导航栏在一个方框上面，不要方框」），
+        // nav_shell 只作为悬浮定位容器（背景透明），4 枚玻璃胶囊由各导航项自己的背景绘制。
         navShell.setBackground(null);
         navShell.setElevation(0f);
-        navIndicatorDrawable = new NavIndicatorDrawable(this);
-        navIndicator.setBackground(navIndicatorDrawable);
-        applyIndicatorSize();
         // 底栏已由 nav_shell 的底部 margin 避开系统导航条；屏蔽 BottomNavigationView 自带的
         // window inset 监听器，否则它会再给 nav 加底部 inset padding（约 24dp），把内容区压成 40dp
         ViewCompat.setOnApplyWindowInsetsListener(nav, new androidx.core.view.OnApplyWindowInsetsListener() {
@@ -182,7 +155,7 @@ public class MainActivity extends AppCompatActivity {
         });
         // 首帧布局前就把 Material 内部菜单视图与 item 撑满 nav 内高（幂等，首帧即生效）
         applyNavItemLayout();
-        applyNavSelection(currentItemId, false);
+        applyNavSelection(currentItemId);
         applyTopInset(root);
 
         nav.setOnItemSelectedListener(new NavigationBarView.OnItemSelectedListener() {
@@ -190,10 +163,9 @@ public class MainActivity extends AppCompatActivity {
             public boolean onNavigationItemSelected(@NonNull MenuItem item) {
                 currentItemId = item.getItemId();
                 applyNavItemLayout();
-                applyNavSelection(currentItemId, true);
+                applyNavSelection(currentItemId);
                 updateNavIdle(currentItemId);
                 showTab(currentItemId);
-                animateIndicator(currentItemId, true);
                 return true;
             }
         });
@@ -205,7 +177,7 @@ public class MainActivity extends AppCompatActivity {
                 if ((right - left) != (oldRight - oldLeft)
                         || (bottom - top) != (oldBottom - oldTop)) {
                     applyNavItemLayout();
-                    animateIndicator(currentItemId, false);
+                    applyNavSelection(currentItemId);
                 }
             }
         });
@@ -218,13 +190,12 @@ public class MainActivity extends AppCompatActivity {
         }
         // PLAN-12 F1：从任务详情页带 extra 返回时切到指定 Tab（冷启动 / 重建同样处理）
         handleSelectTabIntent(getIntent());
-        // 首次布局完成后定位指示器（不带动画）
+        // 首次布局完成后同步胶囊形态（不带动画）
         nav.post(new Runnable() {
             @Override
             public void run() {
                 applyNavItemLayout();
-                applyNavSelection(currentItemId, false);
-                animateIndicator(currentItemId, false);
+                applyNavSelection(currentItemId);
             }
         });
     }
@@ -239,8 +210,7 @@ public class MainActivity extends AppCompatActivity {
                 @Override
                 public void run() {
                     applyNavItemLayout();
-                    applyNavSelection(currentItemId, false);
-                    animateIndicator(currentItemId, false);
+                    applyNavSelection(currentItemId);
                 }
             });
         }
@@ -265,7 +235,6 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 currentItemId = R.id.nav_today;
                 showTab(R.id.nav_today);
-                animateIndicator(R.id.nav_today, true);
             }
         }
     }
@@ -293,7 +262,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (navIndicatorDrawable != null) navIndicatorDrawable.setVisible(true, false);
         startNavFloat();
         updateNavIdle(currentItemId);
     }
@@ -303,7 +271,6 @@ public class MainActivity extends AppCompatActivity {
         super.onStop();
         stopNavFloat();
         stopNavIdle();
-        if (navIndicatorDrawable != null) navIndicatorDrawable.setVisible(false, false);
     }
 
     /**
@@ -331,8 +298,10 @@ public class MainActivity extends AppCompatActivity {
                         WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
                 view.setPadding(bars.left, bars.top, bars.right, 0);
                 if (containerView != null) {
+                    // 本轮改造 §A1：容器不再预留底栏高度（那会截断页面背景、在底栏上方露出 root 平色带）；
+                    // 底部空间由四页滚动内容的 nav_content_bottom 内边距承担，内容可滚到悬浮胶囊之下。
                     containerView.setPadding(containerView.getPaddingLeft(), containerView.getPaddingTop(),
-                            containerView.getPaddingRight(), dp(NAV_CLEARANCE_DP) + bars.bottom);
+                            containerView.getPaddingRight(), 0);
                 }
                 if (navShell != null) {
                     ViewGroup.LayoutParams raw = navShell.getLayoutParams();
@@ -381,6 +350,11 @@ public class MainActivity extends AppCompatActivity {
     /** 打开「计时设置」子页 */
     public void showTimerSettings() {
         openSubPage(new TimerSettingsFragment(), "timer");
+    }
+
+    /** 打开「AI 分析设置」子页（模型接口地址 / 模型名 / API Key 等设备级配置） */
+    public void showAiSettings() {
+        openSubPage(new AiSettingsFragment(), "ai");
     }
 
     /** 子页统一入返回栈（返回键 / 返回按钮回到设置页） */
@@ -460,7 +434,12 @@ public class MainActivity extends AppCompatActivity {
         bindNavItems();
     }
 
-    /** PLAN-18 §4 L3：绑定 4 个导航项——按压 0.90 + 弹簧回弹（OnTouchListener 返回 false 不拦截点击）。 */
+    /**
+     * 本轮改造 §A2 / §A3：绑定 4 个导航项——每项挂一枚独立玻璃胶囊（NavCapsuleDrawable：
+     * 磨砂态 / 虹彩选中态），并给导航项加左右间隙与上下留白，让 4 枚胶囊彼此独立悬浮。
+     * 按压 0.90 + 弹簧回弹作用在图标上（OnTouchListener 返回 false 不拦截点击），
+     * 避免与胶囊选中态的缩放 / 上抬抢同一组属性。
+     */
     private void bindNavItems() {
         if (nav == null) return;
         for (int i = 0; i < TAB_IDS.length; i++) {
@@ -469,28 +448,35 @@ public class MainActivity extends AppCompatActivity {
             if (item == null) continue;
             navItemViews[i] = item;
             navIconViews[i] = findIconView(item);
+            // 连续分段玻璃条的一段（未选中为磨砂态，选中态由 applyNavSelection 切换）：
+            // 段位置决定哪一侧是胶囊圆角、哪一侧与相邻段贴合，四段拼成一整条玻璃条
+            NavCapsuleDrawable capsule = new NavCapsuleDrawable(item.getContext());
+            capsule.setSegment(i, TAB_IDS.length);
+            item.setBackground(capsule);
+            final View icon = navIconViews[i];
             item.setOnTouchListener(new View.OnTouchListener() {
                 @Override
                 public boolean onTouch(View v, MotionEvent event) {
                     int action = event.getActionMasked();
+                    View target = icon != null ? icon : v;
                     if (action == MotionEvent.ACTION_DOWN) {
-                        if (v.isEnabled() && Motion.animationsEnabled(v.getContext())) {
-                            v.animate().cancel();
-                            v.animate().scaleX(NAV_PRESS_SCALE).scaleY(NAV_PRESS_SCALE)
+                        if (target.isEnabled() && Motion.animationsEnabled(target.getContext())) {
+                            target.animate().cancel();
+                            target.animate().scaleX(NAV_PRESS_SCALE).scaleY(NAV_PRESS_SCALE)
                                     .setDuration(110L)
                                     .setInterpolator(new DecelerateInterpolator())
                                     .start();
                         }
                     } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                        if (Motion.animationsEnabled(v.getContext())) {
-                            v.animate().cancel();
-                            v.animate().scaleX(1f).scaleY(1f)
+                        if (Motion.animationsEnabled(target.getContext())) {
+                            target.animate().cancel();
+                            target.animate().scaleX(1f).scaleY(1f)
                                     .setDuration(400L)
                                     .setInterpolator(Motion.springInterpolator())
                                     .start();
                         } else {
-                            v.setScaleX(1f);
-                            v.setScaleY(1f);
+                            target.setScaleX(1f);
+                            target.setScaleY(1f);
                         }
                     }
                     return false;
@@ -513,40 +499,21 @@ public class MainActivity extends AppCompatActivity {
         return null;
     }
 
-    /** 选中项图标上抬 2dp + 弹簧过冲 + 轻缩放回弹（Q 弹）；未选中回落；尊重动画开关。 */
-    private void applyNavSelection(int itemId, boolean animate) {
+    /**
+     * 本轮改造 §A4：选中段切换为虹彩玻璃态（白色图标 + 白色标签），未选中段为磨砂态。
+     * 四段已经拼成一整条连续的玻璃条，因此选中段不再上抬 / 放大——那会把接缝拉开、
+     * 破坏「连接成一条」的观感；选中强调改由段内虹彩渐变与外发光呼吸承担。
+     * 图标的按压与待机动效不受影响（见 bindNavItems 与 updateNavIdle）。
+     */
+    private void applyNavSelection(int itemId) {
         if (nav == null) return;
-        boolean motion = animate && Motion.animationsEnabled(this);
-        float lift = NAV_SELECT_LIFT_DP * getResources().getDisplayMetrics().density;
         for (int i = 0; i < TAB_IDS.length; i++) {
-            View icon = navIconViews[i];
-            if (icon == null) continue;
+            View item = navItemViews[i];
+            if (item == null) continue;
             boolean selected = TAB_IDS[i] == itemId;
-            icon.animate().cancel();
-            if (selected) {
-                if (motion) {
-                    icon.setScaleX(0.86f);
-                    icon.setScaleY(0.86f);
-                    icon.animate().translationY(-lift).scaleX(1f).scaleY(1f)
-                            .setDuration(440L)
-                            .setInterpolator(Motion.springInterpolator())
-                            .start();
-                } else {
-                    icon.setTranslationY(-lift);
-                    icon.setScaleX(1f);
-                    icon.setScaleY(1f);
-                }
-            } else {
-                if (motion) {
-                    icon.animate().translationY(0f).scaleX(1f).scaleY(1f)
-                            .setDuration(320L)
-                            .setInterpolator(Motion.springInterpolator())
-                            .start();
-                } else {
-                    icon.setTranslationY(0f);
-                    icon.setScaleX(1f);
-                    icon.setScaleY(1f);
-                }
+            Drawable background = item.getBackground();
+            if (background instanceof NavCapsuleDrawable) {
+                ((NavCapsuleDrawable) background).setSelected(selected);
             }
         }
     }
@@ -647,124 +614,6 @@ public class MainActivity extends AppCompatActivity {
         return 0;
     }
 
-    /**
-     * 定位 / 滑动底部导航选中指示器（lucian #039 / #041 移植；PLAN-8 §10 / SPEC §20.4）：
-     * #039：胶囊宽度 = itemWidth - 12dp，中心对齐选中项（target = itemWidth * index + itemWidth / 2），
-     *       translationX = x - width / 2；滑动中轻微 stretch（scaleX 1 → 1.08 → 1）。
-     * #041：每帧弹簧物理 a = (target - x) * 0.16 - v * 0.42; v += a; x += v;
-     *       |target - x| <= 0.3 且 |v| <= 0.3 时吸附到 target 并结束。
-     * 首次布局 / 尺寸变化 / 系统关闭动画时直接落位。
-     */
-    private void animateIndicator(final int itemId, final boolean animate) {
-        if (nav == null || navIndicator == null) return;
-        if (nav.getWidth() <= 0) {
-            nav.post(new Runnable() {
-                @Override
-                public void run() {
-                    animateIndicator(itemId, false);
-                }
-            });
-            return;
-        }
-        float itemWidth = nav.getWidth() / (float) TAB_IDS.length;
-        applyIndicatorSize();
-        computeNavIconCenters();
-        int index = tabIndex(itemId);
-        float targetCenter = (index >= 0 && index < navIconCenters.length)
-                ? navIconCenters[index * 2]
-                : index * itemWidth + itemWidth / 2f;
-        indicatorTarget = targetCenter;
-        boolean motion = animate && indicatorPositioned && Motion.animationsEnabled(this);
-        if (motion && navIndicatorDrawable != null) {
-            // PLAN-18 §4 L3：切换时滑块 burst（液滴涟漪 / 光晕 + 内部 scaleY 轻挤压）
-            navIndicatorDrawable.burst(targetCenter >= indicatorX ? 1 : -1);
-        }
-        if (!animate || !indicatorPositioned || !Motion.animationsEnabled(this)) {
-            Choreographer.getInstance().removeFrameCallback(indicatorFrame);
-            indicatorAnimating = false;
-            indicatorV = 0f;
-            indicatorX = targetCenter;
-            indicatorPositioned = true;
-            applyIndicator(itemWidth);
-            return;
-        }
-        if (!indicatorAnimating) {
-            indicatorAnimating = true;
-            Choreographer.getInstance().postFrameCallback(indicatorFrame);
-        }
-    }
-
-    /** #041 弹簧物理：每帧更新 x / v，未静止则继续下一帧（|target - x| > 0.3 或 |v| > 0.3）。 */
-    private void stepIndicator() {
-        if (nav == null || navIndicator == null || nav.getWidth() <= 0) {
-            indicatorAnimating = false;
-            return;
-        }
-        float itemWidth = nav.getWidth() / (float) TAB_IDS.length;
-        float a = (indicatorTarget - indicatorX) * 0.16f - indicatorV * 0.42f;
-        indicatorV += a;
-        indicatorX += indicatorV;
-        if (Math.abs(indicatorTarget - indicatorX) <= 0.3f && Math.abs(indicatorV) <= 0.3f) {
-            indicatorX = indicatorTarget;
-            indicatorV = 0f;
-            indicatorAnimating = false;
-            applyIndicator(itemWidth);
-            return;
-        }
-        applyIndicator(itemWidth);
-        Choreographer.getInstance().postFrameCallback(indicatorFrame);
-    }
-
-    /** 把弹簧状态落到指示器：translationX = 中心 - 宽 / 2；离目标越远略微拉宽（最多 1.08）。 */
-    private void applyIndicator(float itemWidth) {
-        if (navIndicator == null) return;
-        int padLeft = navShell != null ? navShell.getPaddingLeft() : 0;
-        int padTop = navShell != null ? navShell.getPaddingTop() : 0;
-        navIndicator.setTranslationX(indicatorX - padLeft - indicatorWidth / 2f);
-        navIndicator.setTranslationY(indicatorTargetY - padTop - indicatorHeight / 2f);
-        if (itemWidth <= 0f || !Motion.animationsEnabled(this)) {
-            navIndicator.setScaleX(1f);
-            navIndicator.setScaleY(1f);
-            return;
-        }
-        float stretch = Math.min(0.05f, Math.abs(indicatorTarget - indicatorX) / itemWidth * 0.4f);
-        navIndicator.setScaleX(1f + stretch);
-        navIndicator.setScaleY(1f - stretch * 0.6f);
-    }
-
-    /** PLAN-19 §4.4：玻璃珠固定为正圆（直径 NAV_BEAD_SIZE_DP）。 */
-    private void applyIndicatorSize() {
-        if (navIndicator == null) return;
-        int size = dp(Math.round(NAV_BEAD_SIZE_DP));
-        ViewGroup.LayoutParams lp = navIndicator.getLayoutParams();
-        if (lp.width != size || lp.height != size) {
-            lp.width = size;
-            lp.height = size;
-            navIndicator.setLayoutParams(lp);
-        }
-        indicatorWidth = size;
-        indicatorHeight = size;
-    }
-
-    /** PLAN-19 §4.4：实测 4 个导航图标中心（相对 nav_shell 坐标），供玻璃珠对齐。 */
-    private void computeNavIconCenters() {
-        if (nav == null || navShell == null) return;
-        int[] iconLoc = new int[2];
-        int[] shellLoc = new int[2];
-        navShell.getLocationInWindow(shellLoc);
-        boolean measured = false;
-        for (int i = 0; i < navIconViews.length; i++) {
-            View icon = navIconViews[i];
-            if (icon == null || icon.getWidth() <= 0) continue;
-            icon.getLocationInWindow(iconLoc);
-            navIconCenters[i * 2] = iconLoc[0] - shellLoc[0] + icon.getWidth() / 2f;
-            navIconCenters[i * 2 + 1] = iconLoc[1] - shellLoc[1] + icon.getHeight() / 2f;
-            measured = true;
-        }
-        if (!measured) return;
-        indicatorTargetY = navIconCenters[1];
-    }
-
     /** 底栏整体极缓浮动 ±1.5dp / 5.2s（只动 translationY，不改 layout margin / 高度与 inset 适配）。 */
     private void startNavFloat() {
         if (navShell == null) return;
@@ -801,11 +650,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        Choreographer.getInstance().removeFrameCallback(indicatorFrame);
-        indicatorAnimating = false;
         stopNavFloat();
         stopNavIdle();
-        if (navIndicatorDrawable != null) navIndicatorDrawable.stop();
         super.onDestroy();
     }
 

@@ -24,12 +24,16 @@ import androidx.core.content.ContextCompat;
 import com.xy.promisepromise.R;
 
 /**
- * 回顾页冷调水光背景（PLAN-18 §2 L1「水光月镜」）。
+ * 回顾页淡蓝渐变背景（本轮复审 §B2）。
  *
- * 由后到前：冷调渐变（header_end → indigo_soft → tile_indigo → paper，低对比、保证 ink 文本高对比）→
- * 4 枚冷色柔光水团（indigo / stat_text / teal / deep 低 α 漂移呼吸）→
- * 2 条流动水光焦散带（复用 GlassCausticDrawable.drawAt，低 α，铺在中上 / 底部）→
- * 9 枚上浮气泡（半透明圆 + 左上亮弧 + 小高光点，缓漂）→ 4 枚四角星芒闪烁。
+ * 用户复审意见：「有蓝色的地方换成淡蓝色的渐变色那种特效」。原先的冷调水光 / 冷紫靛蓝铺陈
+ * 整体改为「浅天蓝 → 更淡蓝」的渐变体系，低对比、柔边、缓慢漂移呼吸，保证 ink 文本对比度 ≥ 4.5。
+ *
+ * 由后到前：淡蓝多段渐变底（blue_tint → blue_soft → 纸色，低对比）→
+ * 4 枚淡蓝柔光团（blue_soft / blue_tint 极低 α，缓慢漂移呼吸）→
+ * 一道缓慢横扫的高光（周期 8s，只提亮不压暗，不影响文字可读性）→
+ * 番茄园叶影 + 番茄果暖光（PLAN-19 §4.5）→ 4 枚四角星芒闪烁。
+ * 上一轮的水泡（半透明圆 + 亮弧）与冷调焦散已整体移除：它们是「水」的读感来源。
  *
  * 接口：setScrollOffset(dy) 由 review_scroll 传入作视差（水团 0.12 / 焦散 0.10 / 气泡 0.18 / 星芒 0.05）；
  * 单一 ValueAnimator ticker（仅 invalidateSelf，相位由 SystemClock 计算），setVisible 启停；
@@ -41,12 +45,11 @@ public class ReviewBackdropDrawable extends Drawable {
     private static final float TWO_PI = (float) (Math.PI * 2.0);
     private static final float BLOB_PARALLAX = 0.12f;
     private static final float LEAF_PARALLAX = 0.10f;
-    private static final float BUBBLE_PARALLAX = 0.18f;
     private static final float SPARKLE_PARALLAX = 0.05f;
 
     private static final int BLOB_COUNT = 4;
-    private static final int[] BLOB_COLOR_RES = { R.color.indigo, R.color.stat_text, R.color.teal, R.color.deep };
-    private static final float[] BLOB_ALPHA = { 44f, 26f, 38f, 20f };
+    private static final int[] BLOB_COLOR_RES = { R.color.blue_soft, R.color.blue_soft, R.color.blue_tint, R.color.blue_soft };
+    private static final float[] BLOB_ALPHA = { 96f, 72f, 58f, 78f };
     private static final float[] BLOB_CX_FRAC = { 0.12f, 0.92f, 0.16f, 0.86f };
     private static final float[] BLOB_CY_FRAC = { 0.10f, 0.22f, 0.60f, 0.82f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.58f, 0.50f, 0.55f, 0.48f };
@@ -76,48 +79,41 @@ public class ReviewBackdropDrawable extends Drawable {
     private static final float[] FRUIT_DRIFT_DP = { 16f, 13f, 18f };
     private static final int FRUIT_ALPHA = 26;
 
-    private static final int BUBBLE_COUNT = 9;
-    private static final float[] BUBBLE_X_FRAC = { 0.10f, 0.24f, 0.84f, 0.66f, 0.44f, 0.92f, 0.16f, 0.56f, 0.76f };
-    private static final float[] BUBBLE_PHASE = { 0.02f, 0.18f, 0.33f, 0.47f, 0.61f, 0.74f, 0.86f, 0.26f, 0.55f };
-    private static final float[] BUBBLE_PERIOD_S = { 20f, 26f, 22f, 28f, 24f, 30f, 21f, 27f, 23f };
-    private static final float[] BUBBLE_R_DP = { 5.5f, 3.2f, 7.0f, 4.0f, 6.0f, 2.8f, 8.2f, 4.6f, 3.6f };
-    private static final float[] BUBBLE_SWAY_DP = { 12f, 9f, 14f, 10f, 12f, 8f, 15f, 11f, 9f };
-    private static final float[] BUBBLE_ALPHA = { 70f, 56f, 78f, 62f, 72f, 52f, 80f, 64f, 58f };
+    /** 缓慢横扫的高光：周期（s）与光带宽度占页宽的比例 */
+    private static final float SHEEN_PERIOD_S = 8f;
+    private static final float SHEEN_BAND_FRAC = 0.55f;
 
     private static final int SPARKLE_COUNT = 4;
-    private static final int[] SPARKLE_COLOR_RES = { R.color.stat_text, R.color.indigo, R.color.teal, R.color.indigo };
+    private static final int[] SPARKLE_COLOR_RES = { R.color.teal, R.color.blue_soft, R.color.teal, R.color.amber };
     private static final float[] SPARKLE_X_FRAC = { 0.16f, 0.82f, 0.09f, 0.90f };
     private static final float[] SPARKLE_Y_FRAC = { 0.08f, 0.14f, 0.44f, 0.68f };
     private static final float[] SPARKLE_R_DP = { 3.2f, 2.6f, 3.8f, 3.0f };
     private static final float[] SPARKLE_PERIOD_S = { 3.6f, 4.4f, 3.9f, 5.0f };
     private static final float[] SPARKLE_PHASE = { 0.4f, 1.6f, 2.7f, 3.9f };
-    private static final float SPARKLE_MAX_ALPHA = 56f;
+    private static final float SPARKLE_MAX_ALPHA = 44f;
 
     private final Context appContext;
     private final float density;
     private final int headerEndColor;
-    private final int indigoSoftColor;
-    private final int tileIndigoColor;
+    private final int colorBlueSoft;
+    private final int colorBlueTint;
     private final int paperColor;
-    private final int colorCard;
     private final int colorOnPrimary;
-    private final int colorIndigo;
     private final int colorDeep;
     private final int colorTomato;
     private final int colorTeal;
 
     private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint blobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubbleHiPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sparklePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 横扫高光的绘制画笔（shader + local matrix 复用，onDraw 不分配） */
+    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Matrix sheenMatrix = new Matrix();
 
     private final RadialGradient[] blobShaders = new RadialGradient[BLOB_COUNT];
     private final int[] blobColors = new int[BLOB_COUNT];
     private final int[] sparkleColors = new int[SPARKLE_COUNT];
     private final Matrix unitMatrix = new Matrix();
-    private final RectF bubbleRect = new RectF();
     private final Path sparklePath = new Path();
     private final Paint leafPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint leafVeinPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -130,6 +126,7 @@ public class ReviewBackdropDrawable extends Drawable {
     private final RectF fruitRect = new RectF();
 
     private LinearGradient baseShader;
+    private LinearGradient sheenShader;
     private float widthPx;
     private float heightPx;
     private boolean shadersReady;
@@ -147,12 +144,10 @@ public class ReviewBackdropDrawable extends Drawable {
         density = context.getResources().getDisplayMetrics().density;
         animationsOn = Motion.animationsEnabled(appContext);
         headerEndColor = ContextCompat.getColor(context, R.color.header_end);
-        indigoSoftColor = ContextCompat.getColor(context, R.color.indigo_soft);
-        tileIndigoColor = ContextCompat.getColor(context, R.color.tile_indigo);
+        colorBlueSoft = ContextCompat.getColor(context, R.color.blue_soft);
+        colorBlueTint = ContextCompat.getColor(context, R.color.blue_tint);
         paperColor = ContextCompat.getColor(context, R.color.paper);
-        colorCard = ContextCompat.getColor(context, R.color.card);
         colorOnPrimary = ContextCompat.getColor(context, R.color.on_primary);
-        colorIndigo = ContextCompat.getColor(context, R.color.indigo);
         colorDeep = ContextCompat.getColor(context, R.color.deep);
         colorTomato = ContextCompat.getColor(context, R.color.tomato);
         colorTeal = ContextCompat.getColor(context, R.color.teal);
@@ -168,12 +163,8 @@ public class ReviewBackdropDrawable extends Drawable {
         }
         basePaint.setStyle(Paint.Style.FILL);
         blobPaint.setStyle(Paint.Style.FILL);
-        bubbleFillPaint.setStyle(Paint.Style.FILL);
-        bubbleRimPaint.setStyle(Paint.Style.STROKE);
-        bubbleRimPaint.setStrokeWidth(1.1f * density);
-        bubbleRimPaint.setStrokeCap(Paint.Cap.ROUND);
-        bubbleHiPaint.setStyle(Paint.Style.FILL);
         sparklePaint.setStyle(Paint.Style.FILL);
+        sheenPaint.setStyle(Paint.Style.FILL);
         buildSparklePath(sparklePath);
         leafPaint.setStyle(Paint.Style.FILL);
         leafVeinPaint.setStyle(Paint.Style.STROKE);
@@ -211,9 +202,15 @@ public class ReviewBackdropDrawable extends Drawable {
         }
         widthPx = w;
         heightPx = h;
+        // 淡蓝多段渐变底：顶部近白微暖 → 淡蓝 → 更浅的蓝 → 纸色，ink 文本对比度 ≥ 4.5
         baseShader = new LinearGradient(0f, 0f, 0f, h,
-                new int[]{ headerEndColor, indigoSoftColor, tileIndigoColor, paperColor },
-                new float[]{ 0f, 0.30f, 0.62f, 1f }, Shader.TileMode.CLAMP);
+                new int[]{ blend(headerEndColor, colorBlueTint, 0.62f), colorBlueTint, colorBlueSoft,
+                        blend(colorBlueSoft, paperColor, 0.55f) },
+                new float[]{ 0f, 0.22f, 0.54f, 1f }, Shader.TileMode.CLAMP);
+        // 横扫高光：一道柔光带，周期 8s 自左向右缓慢掠过
+        sheenShader = new LinearGradient(0f, 0f, w * SHEEN_BAND_FRAC, 0f,
+                new int[]{ Color.TRANSPARENT, withAlpha(colorOnPrimary, 88), Color.TRANSPARENT },
+                new float[]{ 0f, 0.5f, 1f }, Shader.TileMode.CLAMP);
         shadersReady = true;
     }
 
@@ -296,33 +293,22 @@ public class ReviewBackdropDrawable extends Drawable {
         }
         blobPaint.setShader(null);
 
-        // 3) 番茄园叶影 + 番茄果暖光（PLAN-19 §4.5：替代原焦散带）
+        // 3) 缓慢横扫的高光（周期 8s）：一道柔光带自左向右掠过整页，只提亮不压暗
+        if (sheenShader != null) {
+            final float band = w * SHEEN_BAND_FRAC;
+            final float phase = (t / SHEEN_PERIOD_S) % 1f;
+            final float offset = -band + phase * (w + band);
+            sheenMatrix.setTranslate(offset, 0f);
+            sheenShader.setLocalMatrix(sheenMatrix);
+            sheenPaint.setShader(sheenShader);
+            sheenPaint.setAlpha(clampAlpha(Math.round(255f * aScale)));
+            canvas.drawRect(0f, 0f, w, h, sheenPaint);
+            sheenPaint.setShader(null);
+        }
+
+        // 4) 番茄园叶影 + 番茄果暖光（PLAN-19 §4.5）
         drawGardenLeaves(canvas, w, h, t, aScale);
         drawGardenFruits(canvas, w, h, t, aScale);
-
-        // 4) 上浮气泡（半透明圆 + 左上亮弧 + 小高光点）
-        final float bubbleShift = scrollOffset * BUBBLE_PARALLAX;
-        final float travel = h + dp(60f);
-        for (int i = 0; i < BUBBLE_COUNT; i++) {
-            float raw = t / BUBBLE_PERIOD_S[i] + BUBBLE_PHASE[i];
-            float p = raw - (float) Math.floor(raw);
-            float fade = (float) Math.sin(Math.PI * p);
-            if (fade <= 0.02f) continue;
-            float r = BUBBLE_R_DP[i] * density;
-            float x = BUBBLE_X_FRAC[i] * w
-                    + (float) Math.sin(t * 0.55f + BUBBLE_PHASE[i] * TWO_PI) * BUBBLE_SWAY_DP[i] * density;
-            float y = h + dp(30f) - p * travel + bubbleShift;
-            if (y < -dp(40f) || y > h + dp(40f)) continue;
-            int fillAlpha = clampAlpha(Math.round(BUBBLE_ALPHA[i] * fade * 0.92f * aScale));
-            int rimAlpha = clampAlpha(Math.round((BUBBLE_ALPHA[i] + 56f) * fade * aScale));
-            bubbleFillPaint.setColor(withAlpha(colorCard, fillAlpha));
-            canvas.drawCircle(x, y, r, bubbleFillPaint);
-            bubbleRimPaint.setColor(withAlpha(colorIndigo, rimAlpha));
-            bubbleRect.set(x - r, y - r, x + r, y + r);
-            canvas.drawArc(bubbleRect, 188f, 116f, false, bubbleRimPaint);
-            bubbleHiPaint.setColor(withAlpha(colorOnPrimary, clampAlpha(Math.round(220f * fade * aScale))));
-            canvas.drawCircle(x - r * 0.32f, y - r * 0.34f, Math.max(1f, r * 0.22f), bubbleHiPaint);
-        }
 
         // 5) 少量星芒（四角星错相闪烁）
         final float sparkleShift = scrollOffset * SPARKLE_PARALLAX;
@@ -468,6 +454,15 @@ public class ReviewBackdropDrawable extends Drawable {
         return (color & 0x00FFFFFF) | (a << 24);
     }
 
+    /** 两个 token 色通道线性混合（ratio 0 = a，1 = b），均带不透明 alpha。 */
+    private static int blend(int a, int b, float ratio) {
+        float t = Math.max(0f, Math.min(1f, ratio));
+        int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t);
+        int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t);
+        int bl = Math.round(Color.blue(b) - (Color.blue(b) - Color.blue(a)) * t);
+        return Color.argb(255, r, g, bl);
+    }
+
     @Override
     public void setAlpha(int alpha) {
         int next = clampAlpha(alpha);
@@ -485,9 +480,7 @@ public class ReviewBackdropDrawable extends Drawable {
     public void setColorFilter(ColorFilter colorFilter) {
         basePaint.setColorFilter(colorFilter);
         blobPaint.setColorFilter(colorFilter);
-        bubbleFillPaint.setColorFilter(colorFilter);
-        bubbleRimPaint.setColorFilter(colorFilter);
-        bubbleHiPaint.setColorFilter(colorFilter);
+        sheenPaint.setColorFilter(colorFilter);
         sparklePaint.setColorFilter(colorFilter);
         invalidateSelf();
     }

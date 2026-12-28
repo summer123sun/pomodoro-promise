@@ -110,6 +110,15 @@
                     android:layout_height="wrap_content"
                     android:textStyle="bold" />
 
+                <!-- 同步范围：只同步当前档案的数据（档案之间互不影响） -->
+                <TextView
+                    android:id="@+id/tv_sync_scope"
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textSize="12sp" />
+
                 <LinearLayout
                     android:id="@+id/sync_empty_container"
                     android:layout_width="match_parent"

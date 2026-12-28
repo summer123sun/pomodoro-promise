@@ -15,16 +15,19 @@
      保留 id：today_scroll、ring、btn_primary（theme-shots 依赖 ring、btn_primary）。
      打断流程弹层 / 弹窗：sheet_interrupt.xml、dialog_mark.xml（不变）。
      sheet_today_stats.xml / item_today_pick.xml 保留文件，但计时页不再有入口。
-     PLAN-17 K1：根 FrameLayout 内顺序 ambient_back（TimerAmbientView MODE_BACK）→ today_scroll → ambient_front（MODE_FRONT），两层均 match_parent。 -->
+     根 FrameLayout 内顺序 ambient_back（TimerAmbientView，聚焦圆环的柔和径向背光 + 少量上浮光尘）→ today_scroll。
+     上一轮的前景虚化光斑层（ambient_front / MODE_FRONT）已随「去水」改造整体移除，不留死代码。
+     计时页底色由 TodayFragment 设 PageBackdropDrawable（暖纸渐变 + 极细纸纹颗粒 + 柔光色斑），与清单页同族。 -->
 <!-- Lucian UX/UI Prompt #466 Focus mode · MIT License · https://lucianlabs.dev/uxui-prompt/#466 -->
 <!-- Lucian UX/UI Prompt #007 Play–pause morph · MIT License · https://lucianlabs.dev/uxui-prompt/#007 -->
 <!-- Lucian UX/UI Prompt #001 Liquid glass button · MIT License · https://lucianlabs.dev/uxui-prompt/#001 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/today_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/paper">
 
-    <!-- PLAN-17 K1：计时页分层动态氛围背景（MODE_BACK：景深背光 / 极光旋转光环 / 同心涟漪 / 草坡草叶 / 流云 / 光尘 / 星芒）；纯装饰不拦截触摸 -->
+    <!-- 计时页氛围层：跟随圆环焦点的柔和径向背光 + 少量缓慢上浮光尘（纯装饰，不拦截触摸） -->
     <com.xy.promisepromise.ui.TimerAmbientView
         android:id="@+id/ambient_back"
         android:layout_width="match_parent"
@@ -49,7 +52,7 @@
             android:paddingStart="@dimen/page_padding"
             android:paddingTop="24dp"
             android:paddingEnd="@dimen/page_padding"
-            android:paddingBottom="24dp">
+            android:paddingBottom="@dimen/nav_content_bottom">
 
             <FrameLayout
                 android:id="@+id/ring_wrap"
@@ -104,13 +107,4 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
-
-    <!-- PLAN-17 K1：前景虚化光斑 + 小星芒（MODE_FRONT 由 TodayFragment 设置；onTouchEvent 恒返回 false，触摸穿透到 ring / btn_primary / today_scroll） -->
-    <com.xy.promisepromise.ui.TimerAmbientView
-        android:id="@+id/ambient_front"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clickable="false"
-        android:focusable="false"
-        android:importantForAccessibility="no" />
 </FrameLayout>

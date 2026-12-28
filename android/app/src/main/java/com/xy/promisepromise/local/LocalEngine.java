@@ -2,6 +2,7 @@ package com.xy.promisepromise.local;
 
 import android.content.Context;
 
+import com.xy.promisepromise.account.ProfileStore;
 import com.xy.promisepromise.engine.Clock;
 import com.xy.promisepromise.engine.RuleException;
 import com.xy.promisepromise.engine.Rules;
@@ -36,7 +37,17 @@ public final class LocalEngine {
     private boolean persistedLedgerPresent;
 
     public LocalEngine(Context context) {
-        this(new SystemClock(), new LocalStore(context));
+        this(new SystemClock(), scopedStore(context));
+    }
+
+    /**
+     * 按当前档案建存储（设备内多档案：业务状态与同步账本都按档案分区，
+     * 未分区键空间只用于升级迁移）。
+     */
+    private static LocalStore scopedStore(Context context) {
+        LocalStore store = new LocalStore(context);
+        store.setScope(new ProfileStore(context.getApplicationContext()).currentProfileId());
+        return store;
     }
 
     public LocalEngine(Clock clock, LocalStore store) {
@@ -160,6 +171,19 @@ public final class LocalEngine {
             saveLedger(rebuilt);
             store.setLastSyncAt("");
             return request("GET", "/api/state", null);
+        }
+    }
+
+    /**
+     * 切换档案分区：换绑存储作用域并丢弃已缓存的对等同步账本。
+     * 账本按档案分区存放，切换后读到的是目标档案自己的账本，两个档案互不影响。
+     */
+    public void switchProfile(String profileId) {
+        synchronized (LocalStore.LOCK) {
+            store.setScope(profileId);
+            ledger = null;
+            ledgerLoaded = false;
+            persistedLedgerPresent = false;
         }
     }
 

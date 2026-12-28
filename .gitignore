@@ -19,3 +19,7 @@ android/local.properties
 
 # release 签名密钥库（不入库；凭证在 local.properties 与 docs/RELEASE-NOTES.md）
 android/keystore/
+
+# 本地实拍工作目录与用户参考素材（不入版本库；入库截图统一放 docs/images/）
+images/
+参考界面图/

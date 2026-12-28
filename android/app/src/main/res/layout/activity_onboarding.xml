@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 首次引导 / 重看引导（PLAN-9 §4.4 / PLAN-11 E2 票根点缀）：紧凑页头（22sp 标题）+ 三张步骤分组白卡 +
-     头像色 / 昵称分组白卡 + 主按钮 / 跳过；保留 id root / onboarding_header / tv_onboarding_title /
-     tv_onboarding_subtitle / et_nickname / avatar_tomato / avatar_ok / avatar_ink / btn_onboarding_start /
-     btn_onboarding_skip 与全部逻辑。 -->
+<!-- 分步引导（每屏一个功能点）：页头 + 舞台区（card_step1~card_step4 四张同构步骤卡，
+     每张 = 屏幕标题 + 一个示例按钮 + 按钮旁的说明）+ 收尾资料卡 card_profile（昵称 / 头像色）
+     + 进度点 onboarding_progress + 底部「下一步」btn_onboarding_next / 「开始使用·保存」btn_onboarding_start /
+     「跳过」btn_onboarding_skip。
+     保留 id：root / onboarding_header / tv_onboarding_title / tv_onboarding_subtitle / card_step1 / card_step2 /
+     card_step3 / card_profile / et_nickname / avatar_tomato / avatar_ok / avatar_ink / btn_onboarding_start /
+     btn_onboarding_skip；card_step1~3 语义仍是「第 1~3 步卡片」，card_profile 仍是资料卡。 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -46,237 +49,326 @@
 
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/card_step1"
+        <!-- 舞台区：同一时刻只显示一屏（功能屏 card_step1~4 或资料屏 card_profile） -->
+        <FrameLayout
+            android:id="@+id/onboarding_stage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_group_card"
-            android:elevation="@dimen/elevation_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:outlineAmbientShadowColor="@color/glass_shadow"
-            android:outlineSpotShadowColor="@color/glass_shadow"
-            android:padding="14dp">
-
-            <TextView
-                style="@style/PP.NumberSmall"
-                android:layout_width="38dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_tile_tomato"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:padding="0dp"
-                android:text="1"
-                android:textColor="@color/tomato_text"
-                android:textSize="15sp" />
+            android:minHeight="260dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/card_step1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
 
                 <TextView
-                    style="@style/PP.BodyLarge"
+                    android:id="@+id/tv_step1_title"
+                    style="@style/PP.ScreenTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/misans"
-                    android:text="@string/onboarding_step1"
-                    android:textColor="@color/ink"
-                    android:textFontWeight="600" />
+                    android:gravity="center"
+                    android:text="@string/onboarding_s1_title"
+                    android:textSize="20sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_step1_demo"
+                        style="@style/PP.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/onboarding_s1_demo" />
+
+                    <TextView
+                        android:id="@+id/tv_step1_desc"
+                        style="@style/PP.BodyLarge"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_s1_desc" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_step2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
 
                 <TextView
+                    android:id="@+id/tv_step2_title"
+                    style="@style/PP.ScreenTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/onboarding_s2_title"
+                    android:textSize="20sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_step2_demo"
+                        style="@style/PP.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/onboarding_s2_demo" />
+
+                    <TextView
+                        android:id="@+id/tv_step2_desc"
+                        style="@style/PP.BodyLarge"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_s2_desc" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_step3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tv_step3_title"
+                    style="@style/PP.ScreenTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/onboarding_s3_title"
+                    android:textSize="20sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_step3_demo"
+                        style="@style/PP.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/onboarding_s3_demo" />
+
+                    <TextView
+                        android:id="@+id/tv_step3_desc"
+                        style="@style/PP.BodyLarge"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_s3_desc" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/card_step4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tv_step4_title"
+                    style="@style/PP.ScreenTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/onboarding_s4_title"
+                    android:textSize="20sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_step4_demo"
+                        style="@style/PP.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/onboarding_s4_demo" />
+
+                    <TextView
+                        android:id="@+id/tv_step4_desc"
+                        style="@style/PP.BodyLarge"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_s4_desc" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 收尾资料卡：昵称 + 头像色（id 与语义沿用既有引导页） -->
+            <LinearLayout
+                android:id="@+id/card_profile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tv_profile_title"
+                    style="@style/PP.ScreenTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/onboarding_profile_title"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/tv_profile_desc"
                     style="@style/PP.Muted"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/onboarding_step1_desc"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/onboarding_profile_desc" />
 
-        <LinearLayout
-            android:id="@+id/card_step2"
+                <TextView
+                    style="@style/PP.Overline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/onboarding_avatar_label" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/avatar_tomato"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_avatar_tomato" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/avatar_ok"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_avatar_ok" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/avatar_ink"
+                        style="@style/PP.Button.Compact"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:text="@string/onboarding_avatar_ink" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/et_nickname"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_ticket_input"
+                    android:fontFamily="@font/misans"
+                    android:hint="@string/onboarding_nickname_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:maxLength="20"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/ink"
+                    android:textColorHint="@color/muted"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 点按示例按钮后的一行反馈（不写任何业务状态） -->
+        <TextView
+            android:id="@+id/tv_step_hint"
+            style="@style/PP.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_group_card"
-            android:elevation="@dimen/elevation_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:outlineAmbientShadowColor="@color/glass_shadow"
-            android:outlineSpotShadowColor="@color/glass_shadow"
-            android:padding="14dp">
+            android:gravity="center"
+            android:minHeight="16dp"
+            android:textSize="12sp" />
 
-            <TextView
-                style="@style/PP.NumberSmall"
-                android:layout_width="38dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_tile_indigo"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:padding="0dp"
-                android:text="2"
-                android:textColor="@color/stat_text"
-                android:textSize="15sp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/PP.BodyLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/misans"
-                    android:text="@string/onboarding_step2"
-                    android:textColor="@color/ink"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/onboarding_step2_desc"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
+        <!-- 进度点：随屏序切换缩放 -->
         <LinearLayout
-            android:id="@+id/card_step3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_group_card"
-            android:elevation="@dimen/elevation_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:outlineAmbientShadowColor="@color/glass_shadow"
-            android:outlineSpotShadowColor="@color/glass_shadow"
-            android:padding="14dp">
-
-            <TextView
-                style="@style/PP.NumberSmall"
-                android:layout_width="38dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_tile_teal"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:padding="0dp"
-                android:text="3"
-                android:textColor="@color/ok_text"
-                android:textSize="15sp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/PP.BodyLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/misans"
-                    android:text="@string/onboarding_step3"
-                    android:textColor="@color/ink"
-                    android:textFontWeight="600" />
-
-                <TextView
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/onboarding_step3_desc"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- 头像色 + 昵称分组白卡 -->
-        <LinearLayout
-            android:id="@+id/card_profile"
-            android:layout_width="match_parent"
+            android:id="@+id/onboarding_progress"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:background="@drawable/bg_group_card"
-            android:elevation="@dimen/elevation_card"
-            android:orientation="vertical"
+            android:gravity="center"
+            android:orientation="horizontal" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_onboarding_next"
+            style="@style/PP.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="18dp"
+            android:elevation="@dimen/elevation_glass"
             android:outlineAmbientShadowColor="@color/glass_shadow"
             android:outlineSpotShadowColor="@color/glass_shadow"
-            android:padding="16dp">
-
-            <TextView
-                style="@style/PP.Overline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/onboarding_avatar_label" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/avatar_tomato"
-                    style="@style/PP.Button.Compact"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/onboarding_avatar_tomato" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/avatar_ok"
-                    style="@style/PP.Button.Compact"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:text="@string/onboarding_avatar_ok" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/avatar_ink"
-                    style="@style/PP.Button.Compact"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:text="@string/onboarding_avatar_ink" />
-            </LinearLayout>
-
-            <EditText
-                android:id="@+id/et_nickname"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_ticket_input"
-                android:fontFamily="@font/misans"
-                android:hint="@string/onboarding_nickname_hint"
-                android:importantForAutofill="no"
-                android:inputType="text"
-                android:maxLength="20"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp"
-                android:singleLine="true"
-                android:textColor="@color/ink"
-                android:textColorHint="@color/muted"
-                android:textSize="15sp" />
-        </LinearLayout>
+            android:text="@string/onboarding_next" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_onboarding_start"
             style="@style/PP.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:elevation="@dimen/elevation_glass"
             android:outlineAmbientShadowColor="@color/glass_shadow"
             android:outlineSpotShadowColor="@color/glass_shadow"

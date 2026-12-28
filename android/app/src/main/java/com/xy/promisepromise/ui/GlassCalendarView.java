@@ -9,13 +9,16 @@ import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.GestureDetector;
@@ -25,6 +28,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -48,16 +52,23 @@ import java.util.Set;
  * 回顾页日历组件：移植 lucian #431 Date picker（SPEC §20.4 / §20.8 / §20.9；PLAN-18 §2 L1 升级为「水光月镜」玻璃日历）。
  *
  * 结构与动效数值沿用原文并叠加水光玻璃语言：
- *  - 板体：浅色透明玻璃（半透明白玻璃 + 清澈冷调流动水纹 + 柔落影 + 亮边 + 镜面高光 + 厚底）；
+ *  - 板体：有机感玻璃月历板（半透明白玻璃 + 清澈冷调流动水纹 + 柔落影 + 亮边 + 镜面高光 + 厚底；
+ *    四角半径不等、四边中段轻微外鼓，避免死板的机械圆角矩形）；
  *  - 单月日历：月标题（yyyy 年 M 月）+ 上/下月 3D 玻璃圆钮 + 星期行 日一二三四五六 + 6×7 日期格；
- *  - 日期格：白色磨砂小方块（圆角 12dp，半透明白 + 顶部高光 + 底部内阴影 + 细亮边 + 柔短影）；
+ *  - 日期格：轻量玻璃胶囊（不再实心白方块）：半透明浅玻璃 + 顶部高光 + 底部内阴影 + 细亮边 + 柔短影；
+ *    数字仍用 ink，落在近白玻璃上对比度 ≥ 4.5；
+ *  - 植物成长（有番茄记录的日期）：复用 deco_sprout / deco_tomato_garden，生长进度随番茄数 0→1，
+ *    叶片 / 茎轻摆（±5° / 3.2s），植株画在日期格左下角且位于数字层之下，不遮挡日期数字；
+ *  - 小动物：纸兔沿板体底部「花园带」缓慢走过、蝴蝶沿弧线飞舞（轻微上下浮动 + 朝向翻转），到边折返换位；
+ *  - 漂浮装饰：叶片 / 气泡 / 星屑缓慢上浮并淡出，带轻微视差；
  *    有记录加 indigo 柔光 + indigo_soft 浅染，今天加 tomato 呼吸柔光 + 红色下划线；每格按压 scale 0.92 弹簧回弹 + 小水波光圈；
  *  - 选中日：高亮玻璃块（tomato 染 + tomato 描边 + 微抬升）以 500ms cubic-bezier(.3,1.45,.5,1) 弹簧滑到位，
  *    scale 1.06→1 + 扩散脉冲光圈 + 两圈水波涟漪 + 下方 tomato 短横滑动指示 + 一次小水花光点（3 枚）；
  *  - 切月：网格（#431 .u431-g）从 ±44dp 处 420ms 滑入淡入 + rotationY 约 8°→0 透视 + 日期格按行错峰淡入；
  *    月标题换月轻滚淡入；上/下月圆钮按压回弹 + 图标轻位移 + 扩散光圈；
- *  - 面板内清澈流动水纹（CausticNetDrawable 冷调细纹，峰值 α 约 62，位于日期文字之下，不影响数字可读性）；
- *  - 装饰：网格底绘两团柔和玻璃光斑（glass_glow_warm / glass_glow_cool token，裁剪在圆角面板内、位于内容下层不抢文字）；
+ *  - 板体透明（本轮复审）：不再有磨砂填充 / 厚底 / 落影 / 冷调焦散水纹与内部玻璃光斑，
+ *    板体只保留一道极淡墨线（定边界）与 1px 亮边，回顾页的淡蓝渐变背景从日历区域直接透出；
+ *  - 有记录的日期格：淡蓝渐变填充（blue_soft → blue_tint，浅蓝到更浅蓝），叠一道缓慢横扫的高光；
  *  - 边框与文字全部取 @color token（选中块 tomato 描边 + ink 字，保证 4.5:1）；颜色无硬编码色值；
  *  - 手势左右轻扫（fling）与上/下月按钮均可切换月份；跨年由 java.time 计算；
  *  - 所有动画尊重 Motion.animationsEnabled（系统关闭动画时直接落位，静态显示）。
@@ -99,13 +110,29 @@ public class GlassCalendarView extends LinearLayout {
     private static final float SELECT_BAR_HEIGHT_DP = 2.5f;
     private static final float CAUSTIC_ALPHA = 72f;
     private static final float CELL_CAUSTIC_RADIUS_DP = 18f;
-    private static final float CELL_BLOCK_RADIUS_DP = 12f;
+    /** 选中日玻璃块圆角（dp）：与日期格的胶囊圆角分开定义 */
+    private static final float SELECT_BLOCK_RADIUS_DP = 12f;
+    /** 花园带高度（dp）：板体底部留给小动物行走与漂浮装饰的空间 */
+    private static final float GARDEN_BAND_DP = 26f;
+    /** 植物生长时长（ms）与摆动幅度（度）/ 周期（秒） */
+    private static final long PLANT_GROW_MS = 900L;
+    private static final float PLANT_SWAY_DEG = 5f;
+    private static final float PLANT_SWAY_PERIOD_S = 3.2f;
+    /** 植物最大高度（dp）：小苗 / 番茄园两种形态 */
+    private static final float PLANT_SPROUT_H_DP = 10f;
+    private static final float PLANT_GARDEN_H_DP = 8.5f;
+    /** 漂浮装饰 / 行走小动物 / 飞舞小动物的数量 */
+    private static final int FLOATERS = 5;
+    private static final int WALKERS = 1;
+    private static final int FLYERS = 1;
+    /** 花园动画 ticker 周期（ms） */
+    private static final long GARDEN_TICK_MS = 1000L;
     /** 浅色透明玻璃板（板体圆角 / 内边距 / 清澈水纹强度与平铺 / 落影留白） */
-    private static final float PLATE_RADIUS_DP = 26f;
+    private static final float PLATE_RADIUS_DP = 32f;
     private static final float PLATE_PAD_H_DP = 14f;
     private static final float PLATE_PAD_V_DP = 12f;
-    private static final float PLATE_CAUSTIC_ALPHA = 44f;
-    private static final float PLATE_TILE_DP = 132f;
+    /** 有记录日期格的淡蓝渐变扫光周期（ms，往返一次） */
+    private static final long RECORD_SHEEN_MS = 9000L;
     /** 板体四周留白：给柔落影留出展开空间，避免被父容器裁出硬边 */
     private static final float PLATE_INSET_X_DP = 6f;
     private static final float PLATE_INSET_TOP_DP = 6f;
@@ -143,11 +170,13 @@ public class GlassCalendarView extends LinearLayout {
     private final int colorTomato;
     private final int colorTomatoSoft;
     private final int colorIndigo;
-    private final int colorIndigoSoft;
+    /** 淡蓝渐变 token（本轮复审 §B2）：浅蓝 / 更浅蓝 */
+    private final int colorBlueSoft;
+    private final int colorBlueTint;
+    /** 有记录日期格的边缘色：淡蓝掺一点 indigo，保持边界可辨又不回到冷紫 */
+    private final int colorRecordEdge;
     private final int colorMutedInk;
     private final int colorStatText;
-    private final int colorGlowWarm;
-    private final int colorGlowCool;
     private final int colorCard;
     private final int colorPaper;
     private final int colorOnPrimary;
@@ -155,25 +184,34 @@ public class GlassCalendarView extends LinearLayout {
     private final int colorDeep;
     private final int colorDeep2;
     private final int colorOnDeepMuted;
-    private final Paint decorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF causticRect = new RectF();
-    private final Path causticClip = new Path();
-    /** 玻璃板绘制（落影 / 厚底 / 板体渐变 / 内阴影 / 亮边 / 镜面高光） */
-    private final Paint platePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint plateShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 玻璃板绘制（板体透明，只剩极淡墨线 + 1px 亮边） */
     private final Paint plateRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint plateSpecPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF plateRect = new RectF();
-    private final RectF plateTemp = new RectF();
     private final Path platePath = new Path();
-    private LinearGradient plateShader;
-    private LinearGradient plateGlossShader;
-    private LinearGradient plateInnerShader;
+
+    /** 本轮改造 §B：花园层素材与状态（植物 / 小动物 / 漂浮装饰） */
+    private final Drawable sproutDrawable;
+    private final Drawable gardenDrawable;
+    private final Drawable[] floaterDrawables = new Drawable[FLOATERS];
+    private final Drawable[] walkerDrawables = new Drawable[WALKERS];
+    private final Drawable[] flyerDrawables = new Drawable[FLYERS];
+    private final float[] floaterX = new float[FLOATERS];
+    private final float[] floaterSpeed = new float[FLOATERS];
+    private final float[] floaterPhase = new float[FLOATERS];
+    private final float[] floaterSize = new float[FLOATERS];
+    private final float[] walkerPhase = new float[WALKERS];
+    private final float[] walkerSpeed = new float[WALKERS];
+    private final float[] flyerPhase = new float[FLYERS];
+    private final float[] flyerSpeed = new float[FLYERS];
+    private ValueAnimator gardenAnimator;
+    private long gardenStartMs;
+    private float gardenTimeSec;
+    private boolean gardenPaused;
     private LinearGradient plateRimShader;
-    private RadialGradient plateSpecShader;
     private float plateRadiusPx;
-    /** 清澈流动水纹（独立引擎，3 层错速流动，冷调低对比） */
-    private final CausticNetDrawable netCaustic;
+    /** 有记录日期格的淡蓝扫光：当前相位与驱动它的 ticker */
+    private float recordSheenPhase;
+    private ValueAnimator sheenAnimator;
     /** PLAN-11 E2：各日期当日番茄数（yyyy-MM-dd -> n），由 ReviewFragment 传入展示 */
     private final Map<String, Integer> dayCounts = new HashMap<String, Integer>();
     private final Typeface nunitoBold;
@@ -181,8 +219,6 @@ public class GlassCalendarView extends LinearLayout {
     private final Typeface misansSemi;
     private View rippleRingA;
     private View rippleRingB;
-    private RadialGradient warmGlowShader;
-    private RadialGradient coolGlowShader;
     private OnTiltListener tiltListener;
     private float touchDownX;
     private float touchDownY;
@@ -217,18 +253,19 @@ public class GlassCalendarView extends LinearLayout {
     public GlassCalendarView(Context context, AttributeSet attrs) {
         super(context, attrs);
         setOrientation(VERTICAL);
-        // PLAN-19 §4：板体自绘深色玻璃，内容留白
-        setPadding(dpi(PLATE_PAD_H_DP), dpi(PLATE_PAD_V_DP), dpi(PLATE_PAD_H_DP), dpi(PLATE_PAD_V_DP));
+        // PLAN-19 §4：板体自绘深色玻璃，内容留白；底部额外留出「花园带」供小动物行走与装饰
+        setPadding(dpi(PLATE_PAD_H_DP), dpi(PLATE_PAD_V_DP), dpi(PLATE_PAD_H_DP),
+                dpi(PLATE_PAD_V_DP + GARDEN_BAND_DP));
         colorInk = ContextCompat.getColor(context, R.color.ink);
         colorTomatoText = ContextCompat.getColor(context, R.color.tomato_text);
         colorTomato = ContextCompat.getColor(context, R.color.tomato);
         colorTomatoSoft = ContextCompat.getColor(context, R.color.tomato_soft);
         colorIndigo = ContextCompat.getColor(context, R.color.indigo);
-        colorIndigoSoft = ContextCompat.getColor(context, R.color.indigo_soft);
+        colorBlueSoft = ContextCompat.getColor(context, R.color.blue_soft);
+        colorBlueTint = ContextCompat.getColor(context, R.color.blue_tint);
+        colorRecordEdge = blend(colorBlueSoft, colorIndigo, 0.28f);
         colorMutedInk = ContextCompat.getColor(context, R.color.muted_ink);
         colorStatText = ContextCompat.getColor(context, R.color.stat_text);
-        colorGlowWarm = ContextCompat.getColor(context, R.color.glass_glow_warm);
-        colorGlowCool = ContextCompat.getColor(context, R.color.glass_glow_cool);
         colorCard = ContextCompat.getColor(context, R.color.card);
         colorPaper = ContextCompat.getColor(context, R.color.paper);
         colorOnPrimary = ContextCompat.getColor(context, R.color.on_primary);
@@ -240,12 +277,31 @@ public class GlassCalendarView extends LinearLayout {
         plateRimPaint.setStyle(Paint.Style.STROKE);
         plateRimPaint.setStrokeJoin(Paint.Join.ROUND);
         plateRimPaint.setStrokeCap(Paint.Cap.ROUND);
-        netCaustic = new CausticNetDrawable(context);
-        netCaustic.setIntensity(Math.round(PLATE_CAUSTIC_ALPHA));
-        netCaustic.setTileDp(PLATE_TILE_DP);
-        netCaustic.setSpeed(1f);
-        // 浅色板上的水纹：淡冷蓝（indigo 掺白）细纹，低对比「清澈折射」而非白色碎冰
-        netCaustic.setTint(blend(colorIndigo, colorOnPrimary, 0.42f));
+        // 本轮改造 §B：植物 / 小动物 / 漂浮装饰的矢量素材一次性装载并固定 bounds，
+        // 运行期只做画布变换与透明度调整（不重建矢量路径，onDraw 不分配对象）
+        sproutDrawable = loadVector(R.drawable.deco_sprout, PLANT_SPROUT_H_DP, 46f);
+        gardenDrawable = loadVector(R.drawable.deco_tomato_garden, PLANT_GARDEN_H_DP, 47f);
+        walkerDrawables[0] = loadVector(R.drawable.deco_paper_rabbit, 16f, 56f);
+        flyerDrawables[0] = loadVectorSmall(R.drawable.deco_float_butterfly, 15f);
+        floaterDrawables[0] = loadVectorSmall(R.drawable.deco_float_leaf, 11f);
+        floaterDrawables[1] = loadVectorSmall(R.drawable.deco_float_bubble, 10f);
+        floaterDrawables[2] = loadVectorSmall(R.drawable.deco_float_sparkle, 9f);
+        floaterDrawables[3] = loadVectorSmall(R.drawable.deco_float_cloud, 13f);
+        floaterDrawables[4] = loadVectorSmall(R.drawable.deco_float_paw, 9f);
+        float[] floaterXs = { 0.16f, 0.38f, 0.60f, 0.78f, 0.90f };
+        float[] floaterSpeeds = { 0.035f, 0.028f, 0.045f, 0.032f, 0.026f };
+        float[] floaterPhases = { 0.05f, 0.42f, 0.68f, 0.24f, 0.86f };
+        float[] floaterSizes = { 11f, 10f, 9f, 13f, 9f };
+        for (int i = 0; i < FLOATERS; i++) {
+            floaterX[i] = floaterXs[i];
+            floaterSpeed[i] = floaterSpeeds[i];
+            floaterPhase[i] = floaterPhases[i];
+            floaterSize[i] = floaterSizes[i];
+        }
+        walkerPhase[0] = 0.18f;
+        walkerSpeed[0] = 0.045f;
+        flyerPhase[0] = 0.32f;
+        flyerSpeed[0] = 0.062f;
         Typeface nb = ResourcesCompat.getFont(context, R.font.nunito_bold);
         Typeface ne = ResourcesCompat.getFont(context, R.font.nunito_extrabold);
         Typeface ms = ResourcesCompat.getFont(context, R.font.misans_semibold);
@@ -342,6 +398,8 @@ public class GlassCalendarView extends LinearLayout {
                     dpi(CELL_HEIGHT_DP)));
             for (int c = 0; c < COLS; c++) {
                 final DayCellView cell = new DayCellView(context);
+                // 淡蓝扫光按列错开相位，让高光在「有记录」的一行里连成一道横波
+                cell.sheenPhaseOffset = c * 0.09f;
                 cell.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
                 cell.setOnClickListener(new OnClickListener() {
                     @Override
@@ -440,147 +498,82 @@ public class GlassCalendarView extends LinearLayout {
         return new NavGlassButton(context, descRes, rotationDeg);
     }
 
-    // ---------------- 绘制：焦散 + 玻璃光斑（位于子视图下层） ----------------
+    // ---------------- 绘制：透明板体亮边（位于子视图下层） ----------------
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w <= 0 || h <= 0) return;
-        // PLAN-18 L3 小修：装饰光斑中心内收、半径缩小并在中段淡出，配合圆角裁剪自然衰减到透明
-        float cx1 = w * 0.82f;
-        float cy1 = h * 0.12f;
-        float r1 = Math.max(1f, w * 0.44f);
-        warmGlowShader = new RadialGradient(cx1, cy1, r1,
-                new int[]{ colorGlowWarm, withAlpha(colorGlowWarm, 24), Color.TRANSPARENT },
-                new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
-        float cx2 = w * 0.14f;
-        float cy2 = h * 0.86f;
-        float r2 = Math.max(1f, w * 0.40f);
-        coolGlowShader = new RadialGradient(cx2, cy2, r2,
-                new int[]{ colorGlowCool, withAlpha(colorGlowCool, 18), Color.TRANSPARENT },
-                new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
-        netCaustic.setBounds(0, 0, w, h);
         buildPlateShaders(w, h);
     }
 
-    /** 网格底绘：流动水光焦散 + 柔和玻璃光斑（均在子视图下层：不遮挡文字，走 token） */
+    /** 网格底绘：透明板体亮边（板体不再铺底，回顾页背景直接透出） */
     @Override
     protected void dispatchDraw(Canvas canvas) {
         drawPlate(canvas);
-        drawCaustic(canvas);
-        drawDecorGlow(canvas);
+        // 本轮改造 §B：花园层（植物由日期格自己绘制；这里画小动物与漂浮装饰）
+        drawGarden(canvas);
         super.dispatchDraw(canvas);
     }
 
-    /** 清澈流动水纹（CausticNetDrawable 3 层流动，冷调低对比），裁切到玻璃板圆角内。 */
-    private void drawCaustic(Canvas canvas) {
-        if (plateRect.isEmpty()) return;
-        causticRect.set(plateRect);
-        causticClip.reset();
-        causticClip.addRoundRect(causticRect, plateRadiusPx, plateRadiusPx, Path.Direction.CW);
-        canvas.save();
-        canvas.clipPath(causticClip);
-        netCaustic.drawAt(canvas, netCaustic.getTimeSec());
-        canvas.restore();
+    /**
+     * 有机玻璃板路径：四角半径不等 + 四边中段轻微外鼓，避免死板的机械圆角矩形。
+     * 外鼓量控制在板体留白内（PLATE_INSET_*），不会被父容器裁出硬边。
+     */
+    private void buildOrganicPlatePath() {
+        float l = plateRect.left;
+        float t = plateRect.top;
+        float r = plateRect.right;
+        float b = plateRect.bottom;
+        float r1 = plateRadiusPx;
+        float r2 = plateRadiusPx * 0.82f;
+        float r3 = plateRadiusPx * 1.04f;
+        float r4 = plateRadiusPx * 0.90f;
+        float bulge = dp(3.2f);
+        platePath.reset();
+        platePath.moveTo(l + r1, t);
+        platePath.quadTo((l + r) / 2f, t - bulge, r - r2, t);
+        platePath.quadTo(r, t, r, t + r2);
+        platePath.quadTo(r + bulge, (t + b) / 2f, r, b - r3);
+        platePath.quadTo(r, b, r - r3, b);
+        platePath.quadTo((l + r) / 2f, b + bulge, l + r4, b);
+        platePath.quadTo(l, b, l, b - r4);
+        platePath.quadTo(l - bulge, (t + b) / 2f, l, t + r1);
+        platePath.quadTo(l, t, l + r1, t);
+        platePath.close();
     }
 
     /**
-     * 浅色透明玻璃板（落影 → 厚底 → 板体渐变 → 顶部高光 / 底部内阴影 / 内反射 →
-     * 左上镜面高光 → 亮边）。板体是回顾页的视觉主体，清澈水纹叠加其上。
+     * 玻璃板：本轮复审把板体改成透明底——磨砂填充 / 厚底 / 落影 / 冷调焦散水纹 / 内部玻璃光斑
+     * 全部移除，回顾页的淡蓝渐变背景从日历区域直接透出；板体只剩一道极淡墨线（定边界）与 1px 亮边。
      */
     private void drawPlate(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
-        if (w <= 0 || h <= 0 || plateShader == null) return;
-        final float density = getResources().getDisplayMetrics().density;
-        // 1) 外落影（5 层柔影：范围更大、alpha 更低，浅色物体要靠柔影才有悬浮感）
-        for (int i = 0; i < 5; i++) {
-            float ex = (0.6f + i * 1.0f) * density;
-            float dy = (1.6f + i * 1.9f) * density;
-            plateShadowPaint.setColor(withAlpha(colorInk, 30 - i * 5));
-            plateTemp.set(plateRect.left - ex, plateRect.top + dy * 0.45f,
-                    plateRect.right + ex, plateRect.bottom + dy);
-            canvas.drawRoundRect(plateTemp, plateRadiusPx + ex, plateRadiusPx + ex, plateShadowPaint);
-        }
-        // 2) 厚底（浅一档的暖白，做出板体厚度）
-        platePaint.setShader(null);
-        platePaint.setColor(withAlpha(blend(colorPaper, colorInk, 0.10f), 236));
-        plateTemp.set(plateRect.left, plateRect.top + dp(2.6f), plateRect.right, plateRect.bottom + dp(2.6f));
-        canvas.drawRoundRect(plateTemp, plateRadiusPx, plateRadiusPx, platePaint);
-        // 3) 板体渐变
-        platePaint.setShader(plateShader);
-        platePaint.setAlpha(255);
-        canvas.drawPath(platePath, platePaint);
-        platePaint.setShader(null);
-        // 4) 顶部高光 + 底部内阴影 + 内反射 + 镜面高光（裁剪在板内）
-        int save = canvas.save();
-        canvas.clipPath(platePath);
-        platePaint.setShader(plateGlossShader);
-        platePaint.setAlpha(255);
-        canvas.drawRect(plateRect.left, plateRect.top, plateRect.right,
-                plateRect.top + plateRect.height() * 0.44f, platePaint);
-        platePaint.setShader(plateInnerShader);
-        platePaint.setAlpha(255);
-        canvas.drawRect(plateRect.left, plateRect.bottom - plateRect.height() * 0.30f,
-                plateRect.right, plateRect.bottom, platePaint);
-        platePaint.setShader(null);
-        // 内反射：底部内阴影之上的一道亮线（浅色玻璃的边光）
-        platePaint.setColor(withAlpha(colorOnPrimary, 128));
-        plateTemp.set(plateRect.left + plateRadiusPx * 0.5f, plateRect.bottom - dp(3.0f),
-                plateRect.right - plateRadiusPx * 0.5f, plateRect.bottom - dp(1.4f));
-        canvas.drawRoundRect(plateTemp, dp(0.8f), dp(0.8f), platePaint);
-        if (plateSpecShader != null) {
-            canvas.save();
-            canvas.translate(plateRect.left + plateRect.width() * 0.28f,
-                    plateRect.top + plateRect.height() * 0.14f);
-            canvas.scale(plateRect.width() * 0.30f, plateRect.height() * 0.13f);
-            plateSpecPaint.setShader(plateSpecShader);
-            plateSpecPaint.setAlpha(132);
-            canvas.drawCircle(0f, 0f, 1f, plateSpecPaint);
-            canvas.restore();
-        }
-        canvas.restoreToCount(save);
-        // 5) 亮边：先一道极淡的墨线在浅背景上定边界，再叠白色亮边（左上最亮 → 右下柔）
+        if (w <= 0 || h <= 0 || plateRimShader == null) return;
         plateRimPaint.setShader(null);
-        plateRimPaint.setColor(withAlpha(colorInk, 30));
-        plateRimPaint.setStrokeWidth(dp(2.8f));
+        plateRimPaint.setColor(withAlpha(colorInk, 24));
+        plateRimPaint.setStrokeWidth(dp(1.8f));
         canvas.drawPath(platePath, plateRimPaint);
         plateRimPaint.setShader(plateRimShader);
-        plateRimPaint.setStrokeWidth(dp(1.4f));
+        plateRimPaint.setStrokeWidth(dp(1f));
         plateRimPaint.setAlpha(255);
         canvas.drawPath(platePath, plateRimPaint);
         plateRimPaint.setShader(null);
     }
 
-    /** 板体渐变 / 高光 / 内阴影 / 亮边 / 镜面高光的 shader 重建（仅尺寸变化时）。 */
+    /** 板体亮边 shader 重建（仅尺寸变化时）。 */
     private void buildPlateShaders(int w, int h) {
         plateRadiusPx = dp(PLATE_RADIUS_DP);
-        // 板体四周留出落影空间（视图内自洽，不被父容器裁切）
         float insetX = dp(PLATE_INSET_X_DP);
         float insetTop = dp(PLATE_INSET_TOP_DP);
         float insetBottom = dp(PLATE_INSET_BOTTOM_DP);
         plateRect.set(insetX, insetTop, w - insetX, h - insetBottom);
-        platePath.reset();
-        platePath.addRoundRect(plateRect, plateRadiusPx, plateRadiusPx, Path.Direction.CW);
-        // 半透明白玻璃：顶部近白偏亮、中段微冷、底部沉一档，页面背景可微微透出
-        int top = blend(colorPaper, colorOnPrimary, 0.34f);
-        int mid = blend(colorPaper, colorIndigo, 0.075f);
-        int bottom = blend(colorPaper, colorMutedInk, 0.15f);
-        plateShader = new LinearGradient(0f, plateRect.top, 0f, plateRect.bottom,
-                new int[]{ withAlpha(top, 236), withAlpha(mid, 222), withAlpha(bottom, 210) },
-                new float[]{ 0f, 0.46f, 1f }, Shader.TileMode.CLAMP);
-        plateGlossShader = new LinearGradient(0f, plateRect.top, 0f, plateRect.top + plateRect.height() * 0.46f,
-                new int[]{ withAlpha(colorOnPrimary, 152), withAlpha(colorOnPrimary, 52), withAlpha(colorOnPrimary, 0) },
-                new float[]{ 0f, 0.42f, 1f }, Shader.TileMode.CLAMP);
-        plateInnerShader = new LinearGradient(0f, plateRect.bottom - plateRect.height() * 0.32f, 0f, plateRect.bottom,
-                new int[]{ withAlpha(colorInk, 0), withAlpha(colorInk, 38) },
-                new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
+        buildOrganicPlatePath();
+        // 亮边：左上最亮 → 右下柔
         plateRimShader = new LinearGradient(plateRect.left, plateRect.top, plateRect.right, plateRect.bottom,
                 new int[]{ withAlpha(colorOnPrimary, 255), withAlpha(colorOnPrimary, 148), withAlpha(colorOnPrimary, 214) },
                 new float[]{ 0f, 0.5f, 1f }, Shader.TileMode.CLAMP);
-        plateSpecShader = new RadialGradient(0f, 0f, 1f,
-                new int[]{ withAlpha(colorOnPrimary, 236), withAlpha(colorOnPrimary, 78), withAlpha(colorOnPrimary, 0) },
-                new float[]{ 0f, 0.55f, 1f }, Shader.TileMode.CLAMP);
     }
 
     private View makeRippleRing(Context context) {
@@ -598,33 +591,216 @@ public class GlassCalendarView extends LinearLayout {
         return ring;
     }
 
-    private void drawDecorGlow(Canvas canvas) {
-        int w = getWidth();
-        int h = getHeight();
-        if (w <= 0 || h <= 0) return;
-        // 与焦散同一圆角裁剪路径：光斑只作圆角面板内柔和光晕，不再溢出成矩形硬边色块
-        causticRect.set(plateRect);
-        causticClip.reset();
-        causticClip.addRoundRect(causticRect, plateRadiusPx, plateRadiusPx, Path.Direction.CW);
+    // ---------------- 本轮改造 §B：花园层（植物 / 小动物 / 漂浮装饰） ----------------
+
+    /**
+     * 装载 108×72 视口的插画：按内容高度换算等比 bounds。
+     * contentUnits 是内容在视口内的实际高度（用于把 bounds 尺寸与内容尺寸对应起来）。
+     */
+    private Drawable loadVector(int resId, float contentHeightDp, float contentUnits) {
+        Drawable d = ContextCompat.getDrawable(getContext(), resId);
+        if (d == null) return null;
+        float unit = contentHeightDp / Math.max(1f, contentUnits);
+        d.setBounds(0, 0, dpi(108f * unit), dpi(72f * unit));
+        return d;
+    }
+
+    /** 装载 24×24 视口的小装饰：bounds 直接取目标边长（内容基本铺满视口）。 */
+    private Drawable loadVectorSmall(int resId, float sizeDp) {
+        Drawable d = ContextCompat.getDrawable(getContext(), resId);
+        if (d == null) return null;
+        int px = dpi(sizeDp);
+        d.setBounds(0, 0, px, px);
+        return d;
+    }
+
+    /** 往返三角波（0→1→0）：小动物折返轨迹，与帧率无关。 */
+    private static float triangle(float t) {
+        float m = t % 2f;
+        if (m < 0f) m += 2f;
+        return m <= 1f ? m : 2f - m;
+    }
+
+    /**
+     * 花园层绘制：小动物行走 / 弧线飞舞 + 缓慢上浮的叶片 / 气泡 / 星屑。
+     * 全部裁剪在有机板路径内，并位于日期格之下（不遮挡日期数字与记录数字）。
+     */
+    private void drawGarden(Canvas canvas) {
+        if (platePath.isEmpty()) return;
         int save = canvas.save();
-        canvas.clipPath(causticClip);
-        if (warmGlowShader != null) {
-            decorPaint.setShader(warmGlowShader);
-            decorPaint.setAlpha(42);
-            canvas.drawCircle(plateRect.left + plateRect.width() * 0.82f,
-                    plateRect.top + plateRect.height() * 0.12f,
-                    Math.max(1f, plateRect.width() * 0.44f), decorPaint);
-        }
-        if (coolGlowShader != null) {
-            decorPaint.setShader(coolGlowShader);
-            decorPaint.setAlpha(78);
-            canvas.drawCircle(plateRect.left + plateRect.width() * 0.14f,
-                    plateRect.top + plateRect.height() * 0.86f,
-                    Math.max(1f, plateRect.width() * 0.40f), decorPaint);
-        }
-        decorPaint.setAlpha(255);
-        decorPaint.setShader(null);
+        canvas.clipPath(platePath);
+        drawFloaters(canvas);
+        drawWalkers(canvas);
+        drawFlyers(canvas);
         canvas.restoreToCount(save);
+    }
+
+    /** 漂浮装饰：叶片 / 气泡 / 星屑缓慢上浮并淡出，带轻微横向视差。 */
+    private void drawFloaters(Canvas canvas) {
+        float top = plateRect.top + plateRect.height() * 0.16f;
+        float bottom = plateRect.bottom - dp(4f);
+        float span = Math.max(1f, bottom - top);
+        for (int i = 0; i < FLOATERS; i++) {
+            Drawable d = floaterDrawables[i];
+            if (d == null) continue;
+            float t = (gardenTimeSec * floaterSpeed[i] + floaterPhase[i]) % 1f;
+            if (t < 0f) t += 1f;
+            float y = bottom - t * span;
+            float x = plateRect.left + floaterX[i] * plateRect.width()
+                    + (float) Math.sin(gardenTimeSec * 0.45f + floaterPhase[i] * 6.28f) * dp(2.4f);
+            // 两端隐去、中段最清晰
+            float fade = (float) Math.sin(Math.PI * t);
+            d.setAlpha(Math.max(0, Math.min(255, Math.round(62f + 96f * fade))));
+            float half = floaterSize[i] * getResources().getDisplayMetrics().density / 2f;
+            canvas.save();
+            canvas.translate(x - half, y - half);
+            canvas.rotate((float) Math.sin(gardenTimeSec * 0.6f + floaterPhase[i] * 5f) * 12f);
+            d.draw(canvas);
+            canvas.restore();
+        }
+    }
+
+    /** 小动物行走：纸兔沿板体底部的花园带缓慢走过，到边后折返（每隔一段时间换位）。 */
+    private void drawWalkers(Canvas canvas) {
+        for (int i = 0; i < WALKERS; i++) {
+            Drawable d = walkerDrawables[i];
+            if (d == null) continue;
+            float t = gardenTimeSec * walkerSpeed[i] + walkerPhase[i];
+            float x = plateRect.left + triangle(t) * plateRect.width();
+            float dir = (t % 2f) <= 1f ? 1f : -1f;
+            float bob = (float) Math.sin(gardenTimeSec * 2.4f + i * 1.3f) * dp(0.9f);
+            float unit = d.getBounds().width() / 108f;
+            canvas.save();
+            canvas.translate(x, plateRect.bottom - dp(2.5f) + bob);
+            if (dir < 0f) canvas.scale(-1f, 1f);
+            canvas.translate(-36f * unit, -66f * unit);
+            d.draw(canvas);
+            canvas.restore();
+        }
+    }
+
+    /** 小动物飞舞：蝴蝶沿弧线缓慢飞行并轻微上下浮动，到边后折返（朝向随之翻转）。 */
+    private void drawFlyers(Canvas canvas) {
+        for (int i = 0; i < FLYERS; i++) {
+            Drawable d = flyerDrawables[i];
+            if (d == null) continue;
+            float t = gardenTimeSec * flyerSpeed[i] + flyerPhase[i];
+            float xNorm = triangle(t);
+            float dir = (t % 2f) <= 1f ? 1f : -1f;
+            float x = plateRect.left + xNorm * plateRect.width();
+            float baseY = plateRect.bottom - plateRect.height() * 0.20f;
+            float arc = (float) Math.sin(Math.PI * xNorm);
+            float y = baseY - arc * plateRect.height() * 0.15f
+                    + (float) Math.sin(gardenTimeSec * 2.6f + i * 1.7f) * dp(2.2f);
+            float size = d.getBounds().width();
+            canvas.save();
+            canvas.translate(x - size / 2f, y - size / 2f);
+            canvas.scale(dir, 1f, size / 2f, size / 2f);
+            d.draw(canvas);
+            canvas.restore();
+        }
+    }
+
+    /**
+     * 花园动画 ticker：统一驱动植物生长 / 摆动、小动物移动与漂浮装饰上浮。
+     * 系统关闭动画时（Motion.animationsEnabled）不启动 ticker，全部静态落位。
+     */
+    private void startGarden() {
+        if (gardenAnimator != null) return;
+        if (!Motion.animationsEnabled(getContext())) return;
+        if (gardenStartMs == 0L) gardenStartMs = SystemClock.uptimeMillis();
+        gardenAnimator = ValueAnimator.ofFloat(0f, 1f);
+        gardenAnimator.setDuration(GARDEN_TICK_MS);
+        gardenAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        gardenAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                gardenTimeSec = (SystemClock.uptimeMillis() - gardenStartMs) / 1000f;
+                tickGarden();
+            }
+        });
+        gardenAnimator.start();
+    }
+
+    private void stopGarden() {
+        if (gardenAnimator == null) return;
+        gardenAnimator.cancel();
+        gardenAnimator = null;
+    }
+
+    /** 每帧推进：植物生长 / 摆动（动物与漂浮装饰的位置直接由时间推导）。 */
+    private void tickGarden() {
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                DayCellView cell = cells[r][c];
+                if (cell != null) cell.tickPlant(gardenTimeSec, true);
+            }
+        }
+        invalidate();
+    }
+
+    /** 页面滚动时暂停 / 恢复花园动画（降频），可见性变化同样走这里。 */
+    public void setAnimationsPaused(boolean paused) {
+        if (gardenPaused == paused) return;
+        gardenPaused = paused;
+        updateGardenVisibility();
+    }
+
+    /** 只有「已挂载 + 可见 + 未暂停 + 系统允许动画」时才跑花园 ticker。 */
+    private void updateGardenVisibility() {
+        boolean visible = isAttachedToWindow() && getWindowVisibility() == VISIBLE
+                && getVisibility() == VISIBLE && isShown() && !gardenPaused;
+        if (visible) {
+            startGarden();
+            startSheen();
+        } else {
+            stopGarden();
+            stopSheen();
+        }
+    }
+
+    /**
+     * 有记录日期格的淡蓝扫光 ticker（9s 往返一次）：只推进相位并刷新「有记录」的日期格，
+     * 不整页重绘；系统关闭动画时不启动，格子停在相位 0 的静态渐变上。
+     */
+    private void startSheen() {
+        if (sheenAnimator != null) return;
+        if (!Motion.animationsEnabled(getContext())) return;
+        sheenAnimator = ValueAnimator.ofFloat(0f, 1f);
+        sheenAnimator.setDuration(RECORD_SHEEN_MS);
+        sheenAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        sheenAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        sheenAnimator.setInterpolator(new LinearInterpolator());
+        sheenAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                recordSheenPhase = (Float) animation.getAnimatedValue();
+                invalidateRecordCells();
+            }
+        });
+        sheenAnimator.start();
+    }
+
+    private void stopSheen() {
+        if (sheenAnimator == null) return;
+        sheenAnimator.cancel();
+        sheenAnimator = null;
+    }
+
+    /** 只刷新「有记录」的日期格（扫光只出现在这些格子里）。 */
+    private void invalidateRecordCells() {
+        for (int r = 0; r < ROWS; r++) {
+            for (int c = 0; c < COLS; c++) {
+                DayCellView cell = cells[r][c];
+                if (cell != null && cell.recordFlag) cell.invalidate();
+            }
+        }
+    }
+
+    /** 相位归一到 [0, 1)：各列按列号错开，扫光在有记录的一行里连成一道横波。 */
+    private static float wrap01(float value) {
+        float m = value % 1f;
+        return m < 0f ? m + 1f : m;
     }
 
     // ---------------- 生命周期 / 可见性 / ticker ----------------
@@ -633,14 +809,15 @@ public class GlassCalendarView extends LinearLayout {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         startTodayPulse();
-        updateCausticVisibility();
+        updateGardenVisibility();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         cancelTodayPulse();
         removeCallbacks(tiltRelease);
-        if (netCaustic != null) netCaustic.setVisible(false, false);
+        stopGarden();
+        stopSheen();
         for (int r = 0; r < ROWS; r++) {
             for (int c = 0; c < COLS; c++) {
                 cells[r][c].animate().cancel();
@@ -654,7 +831,7 @@ public class GlassCalendarView extends LinearLayout {
     @Override
     protected void onVisibilityChanged(View changedView, int visibility) {
         super.onVisibilityChanged(changedView, visibility);
-        updateCausticVisibility();
+        updateGardenVisibility();
         if (visibility == VISIBLE) {
             if (isAttachedToWindow()) startTodayPulse();
         } else {
@@ -665,18 +842,12 @@ public class GlassCalendarView extends LinearLayout {
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        updateCausticVisibility();
+        updateGardenVisibility();
         if (visibility == VISIBLE) {
             if (isAttachedToWindow()) startTodayPulse();
         } else {
             cancelTodayPulse();
         }
-    }
-
-    private void updateCausticVisibility() {
-        boolean visible = isAttachedToWindow() && getWindowVisibility() == VISIBLE
-                && getVisibility() == VISIBLE && isShown();
-        if (netCaustic != null) netCaustic.setVisible(visible, false);
     }
 
     /** 今天圆点呼吸光环（2.2s 往返）；系统关闭动画时固定在中点静止显示 */
@@ -1314,7 +1485,7 @@ public class GlassCalendarView extends LinearLayout {
             if (w <= 0 || h <= 0) return;
             float inset = dp(1f);
             blockRect.set(inset, inset, w - inset, h - inset);
-            radiusPx = dp(CELL_BLOCK_RADIUS_DP);
+            radiusPx = dp(SELECT_BLOCK_RADIUS_DP);
             blockPath.reset();
             blockPath.addRoundRect(blockRect, radiusPx, radiusPx, Path.Direction.CW);
             // 浅色板上的选中日：更亮更实的白色磨砂玻璃块
@@ -1607,6 +1778,13 @@ public class GlassCalendarView extends LinearLayout {
         private boolean selectedFlag;
         private int dayCount;
 
+        /** 本轮改造 §B2：植株形态（0 无 / 1 小苗 / 2 番茄园）、生长进度、摆动角度与相位 */
+        private int plantType;
+        private float plantGrow;
+        private float plantSway;
+        private float plantPhase;
+        private float plantStartSec;
+
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint countPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint shapePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1616,6 +1794,14 @@ public class GlassCalendarView extends LinearLayout {
         private LinearGradient fillShader;
         private LinearGradient glossShader;
         private LinearGradient shadeShader;
+        /** 有记录日期格：淡蓝渐变填充 + 一道缓慢横扫的高光（本轮复审 §B2） */
+        private LinearGradient recordShader;
+        private LinearGradient sheenShader;
+        private final Matrix sheenMatrix = new Matrix();
+        private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float sheenBandPx;
+        /** 扫光相位错开量（按列） */
+        private float sheenPhaseOffset;
         private final Paint.FontMetrics fontMetrics = new Paint.FontMetrics();
         private float blockRadius;
 
@@ -1637,27 +1823,38 @@ public class GlassCalendarView extends LinearLayout {
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
             if (w <= 0 || h <= 0) return;
-            float bw = Math.max(1f, w - dp(7f));
-            float bh = Math.min(h - dp(4f), dp(35f));
+            float bw = Math.max(1f, w - dp(9f));
+            float bh = Math.min(h - dp(6f), dp(33f));
             float left = (w - bw) / 2f;
             float top = (h - bh) / 2f;
             blockRect.set(left, top, left + bw, top + bh);
-            blockRadius = dp(CELL_BLOCK_RADIUS_DP);
+            // 轻量玻璃胶囊：圆角取高度一半（不再是实心白方块）
+            blockRadius = blockRect.height() / 2f;
             blockPath.reset();
             blockPath.addRoundRect(blockRect, blockRadius, blockRadius, Path.Direction.CW);
-            // 浅色板上的日期格：白色磨砂小方块（半透明白，底下水纹微微透出）
+            // 轻量玻璃胶囊：半透明浅玻璃（板面水纹微微透出；数字仍是 ink，对比度 >= 4.5）
             int fillTop = blend(colorCard, colorOnPrimary, 1f);
-            int fillBottom = blend(colorCard, colorPaper, 0.26f);
+            int fillBottom = blend(colorCard, colorPaper, 0.30f);
             fillShader = new LinearGradient(0f, blockRect.top, 0f, blockRect.bottom,
-                    new int[]{ withAlpha(fillTop, 228), withAlpha(colorCard, 210), withAlpha(fillBottom, 200) },
+                    new int[]{ withAlpha(fillTop, 162), withAlpha(colorCard, 126), withAlpha(fillBottom, 110) },
                     new float[]{ 0f, 0.48f, 1f }, Shader.TileMode.CLAMP);
             glossShader = new LinearGradient(0f, blockRect.top, 0f,
                     blockRect.top + bh * 0.52f,
-                    new int[]{ withAlpha(colorOnPrimary, 152), withAlpha(colorOnPrimary, 46), withAlpha(colorOnPrimary, 0) },
+                    new int[]{ withAlpha(colorOnPrimary, 118), withAlpha(colorOnPrimary, 32), withAlpha(colorOnPrimary, 0) },
                     new float[]{ 0f, 0.45f, 1f }, Shader.TileMode.CLAMP);
             shadeShader = new LinearGradient(0f, blockRect.bottom - bh * 0.26f, 0f, blockRect.bottom,
-                    new int[]{ withAlpha(colorInk, 0), withAlpha(colorInk, 30) },
+                    new int[]{ withAlpha(colorInk, 0), withAlpha(colorInk, 22) },
                     new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
+            // 有记录日期格的淡蓝渐变（浅蓝 → 更浅蓝，对角铺开）
+            recordShader = new LinearGradient(blockRect.left, blockRect.top,
+                    blockRect.right, blockRect.bottom,
+                    new int[]{ colorBlueSoft, colorBlueTint },
+                    new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
+            // 横扫高光：一道柔白光带，靠 matrix 平移做缓慢扫过（不重建 shader）
+            sheenBandPx = bw * 0.9f;
+            sheenShader = new LinearGradient(0f, 0f, sheenBandPx, 0f,
+                    new int[]{ withAlpha(colorOnPrimary, 0), withAlpha(colorOnPrimary, 124), withAlpha(colorOnPrimary, 0) },
+                    new float[]{ 0f, 0.5f, 1f }, Shader.TileMode.CLAMP);
         }
 
         void bindEmpty() {
@@ -1666,6 +1863,9 @@ public class GlassCalendarView extends LinearLayout {
             recordFlag = false;
             selectedFlag = false;
             dayCount = 0;
+            plantType = 0;
+            plantGrow = 0f;
+            plantSway = 0f;
             setClickable(false);
             setFocusable(false);
             setSelected(false);
@@ -1680,6 +1880,8 @@ public class GlassCalendarView extends LinearLayout {
             recordFlag = isRecord;
             selectedFlag = isSelected;
             dayCount = Math.max(0, count);
+            // 本轮改造 §B2：有番茄记录的日期长出小苗 / 植株
+            bindPlant(dayCount);
             setClickable(true);
             setFocusable(true);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -1693,6 +1895,69 @@ public class GlassCalendarView extends LinearLayout {
             selectedFlag = date.equals(latest);
             setSelected(selectedFlag);
             invalidate();
+        }
+
+        /**
+         * 按当日番茄数绑定植株：1~2 颗为小苗，≥3 颗为番茄园；生长进度从 0 起
+         * （系统关闭动画时直接落位为满株）。
+         */
+        void bindPlant(int count) {
+            if (count <= 0) {
+                plantType = 0;
+                plantGrow = 0f;
+                plantSway = 0f;
+                return;
+            }
+            plantType = count >= 3 ? 2 : 1;
+            plantPhase = (date == null ? 0 : date.getDayOfMonth()) * 0.41f;
+            plantStartSec = gardenTimeSec;
+            plantGrow = Motion.animationsEnabled(getContext()) ? 0f : 1f;
+            plantSway = 0f;
+        }
+
+        /** 父级花园 ticker 驱动：更新植株生长进度与摆动角度（不分配对象）。 */
+        void tickPlant(float timeSec, boolean animationsOn) {
+            if (plantType == 0) return;
+            if (!animationsOn) {
+                if (plantGrow != 1f) {
+                    plantGrow = 1f;
+                    invalidate();
+                }
+                return;
+            }
+            float t = (timeSec - plantStartSec) / (PLANT_GROW_MS / 1000f);
+            if (t < 0f) t = 0f;
+            if (t > 1f) t = 1f;
+            float grow = 1f - (1f - t) * (1f - t) * (1f - t);   // 缓出：像真的在长
+            float sway = (float) Math.sin(2.0 * Math.PI * (timeSec / PLANT_SWAY_PERIOD_S + plantPhase))
+                    * PLANT_SWAY_DEG;
+            if (grow != plantGrow || sway != plantSway) {
+                plantGrow = grow;
+                plantSway = sway;
+                invalidate();
+            }
+        }
+
+        /**
+         * 植株绘制：贴着日期格左下角向上生长（数字在文字层、最后绘制，始终清晰可读）。
+         * 复用 deco_sprout / deco_tomato_garden 矢量，只做画布变换，不重建路径。
+         */
+        private void drawPlant(Canvas canvas) {
+            if (plantType == 0 || plantGrow <= 0.02f) return;
+            Drawable d = plantType == 1 ? sproutDrawable : gardenDrawable;
+            if (d == null) return;
+            float contentLeft = plantType == 1 ? 28f : 14f;
+            float contentBottom = plantType == 1 ? 66f : 68f;
+            float unit = d.getBounds().width() / 108f;
+            float baseX = blockRect.left + dp(2.5f);
+            float baseY = blockRect.bottom - dp(1.5f);
+            canvas.save();
+            canvas.translate(baseX, baseY);
+            canvas.rotate(plantSway);
+            canvas.scale(plantGrow, plantGrow);
+            canvas.translate(-contentLeft * unit, -contentBottom * unit);
+            d.draw(canvas);
+            canvas.restore();
         }
 
         private String buildDescription(LocalDate d, boolean isToday, boolean isRecord) {
@@ -1758,7 +2023,7 @@ public class GlassCalendarView extends LinearLayout {
                 }
                 if (recordFlag && !selectedFlag) {
                     shapePaint.setShader(null);
-                    shapePaint.setColor(withAlpha(colorIndigo, 30));
+                    shapePaint.setColor(withAlpha(colorBlueSoft, 150));
                     float grow = dp(1.0f);
                     canvas.drawRoundRect(blockRect.left - grow, blockRect.top - grow,
                             blockRect.right + grow, blockRect.bottom + grow,
@@ -1767,11 +2032,11 @@ public class GlassCalendarView extends LinearLayout {
                 if (!selectedFlag) {
                     // 柔影：外圈环境影 + 内圈短影（浅色板上靠阴影分层，不靠描边）
                     shapePaint.setShader(null);
-                    shapePaint.setColor(withAlpha(colorInk, 22));
+                    shapePaint.setColor(withAlpha(colorInk, 12));
                     canvas.drawRoundRect(blockRect.left - dp(0.6f), blockRect.top + dp(2.0f),
                             blockRect.right + dp(0.6f), blockRect.bottom + dp(2.2f),
                             blockRadius + dp(0.8f), blockRadius + dp(0.8f), shapePaint);
-                    shapePaint.setColor(withAlpha(colorInk, 58));
+                    shapePaint.setColor(withAlpha(colorInk, 30));
                     canvas.drawRoundRect(blockRect.left, blockRect.top + dp(1.2f),
                             blockRect.right, blockRect.bottom + dp(1.4f),
                             blockRadius, blockRadius, shapePaint);
@@ -1781,8 +2046,23 @@ public class GlassCalendarView extends LinearLayout {
                     canvas.drawRoundRect(blockRect, blockRadius, blockRadius, shapePaint);
                     shapePaint.setShader(null);
                     if (recordFlag) {
-                        shapePaint.setColor(withAlpha(colorIndigoSoft, 140));
+                        // 淡蓝渐变填充（浅蓝 → 更浅蓝），替代原来的 indigo_soft 冷调染色
+                        shapePaint.setShader(recordShader);
+                        shapePaint.setAlpha(205);
                         canvas.drawRoundRect(blockRect, blockRadius, blockRadius, shapePaint);
+                        shapePaint.setShader(null);
+                        shapePaint.setAlpha(255);
+                        // 缓慢横扫的高光（9s 往返），只落在格内底色上，数字画在其后仍清晰
+                        if (sheenShader != null) {
+                            float phase = wrap01(recordSheenPhase + sheenPhaseOffset);
+                            float offset = -sheenBandPx + phase * (blockRect.width() + sheenBandPx);
+                            sheenMatrix.setTranslate(offset, 0f);
+                            sheenShader.setLocalMatrix(sheenMatrix);
+                            sheenPaint.setShader(sheenShader);
+                            sheenPaint.setAlpha(255);
+                            canvas.drawRoundRect(blockRect, blockRadius, blockRadius, sheenPaint);
+                            sheenPaint.setShader(null);
+                        }
                     }
                     if (todayFlag) {
                         shapePaint.setColor(withAlpha(colorTomato, 18));
@@ -1810,12 +2090,15 @@ public class GlassCalendarView extends LinearLayout {
                     strokePaint.setStrokeWidth(dp(1f));
                     canvas.drawRoundRect(blockRect, blockRadius, blockRadius, strokePaint);
                     if (recordFlag) {
-                        strokePaint.setColor(withAlpha(colorIndigo, 52));
+                        strokePaint.setColor(withAlpha(colorRecordEdge, 190));
                         strokePaint.setStrokeWidth(dp(1f));
                         canvas.drawRoundRect(blockRect, blockRadius, blockRadius, strokePaint);
                     }
                 }
             }
+
+            // 本轮改造 §B2：植株画在数字之下（数字后画，始终清晰）
+            drawPlant(canvas);
 
             textPaint.setTypeface((selectedFlag || todayFlag) ? nunitoExtra : nunitoBold);
             textPaint.setColor(selectedFlag ? colorInk : (todayFlag ? colorTomatoText : colorInk));

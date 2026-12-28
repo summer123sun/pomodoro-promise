@@ -28,7 +28,7 @@
             android:paddingStart="@dimen/page_padding"
             android:paddingTop="10dp"
             android:paddingEnd="@dimen/page_padding"
-            android:paddingBottom="104dp">
+            android:paddingBottom="@dimen/nav_content_bottom">
 
             <!-- 日历卡：单月日历（#431）+ 水波焦散 + 票根式当日摘要 -->
             <LinearLayout
@@ -448,6 +448,90 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingTop="12dp" />
+            </LinearLayout>
+
+            <!-- AI 复盘卡：把近 7 日统计摘要交给模型，换一份四段复盘（背景由 ReviewFragment 设玻璃面板） -->
+            <LinearLayout
+                android:id="@+id/card_ai"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_tile_indigo"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_sparkle"
+                        android:tint="@color/stat_text" />
+
+                    <TextView
+                        style="@style/PP.CardTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:text="@string/ai_review_section" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_ai_status"
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/ai_content_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tv_ai_generated_at"
+                    style="@style/PP.Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ai_generate"
+                        style="@style/PP.Button.Pill"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/ai_review_generate" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ai_open_settings"
+                        style="@style/PP.Button.Text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/ai_review_open_settings"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

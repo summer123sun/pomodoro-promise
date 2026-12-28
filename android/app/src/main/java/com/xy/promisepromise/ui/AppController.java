@@ -9,11 +9,16 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.account.Profile;
 import com.xy.promisepromise.account.ProfileStore;
 import com.xy.promisepromise.engine.RuleException;
+import com.xy.promisepromise.engine.Rules;
+import com.xy.promisepromise.engine.SystemClock;
 import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.json.JsonWriter;
 import com.xy.promisepromise.local.LocalEngine;
+import com.xy.promisepromise.local.LocalStore;
+import com.xy.promisepromise.local.ProfileMigration;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.J;
 import com.xy.promisepromise.model.RecordRow;
@@ -109,7 +114,13 @@ public class AppController {
         this.appContext = context.getApplicationContext();
         this.prefs = new Prefs(this.appContext);
         this.profileStore = new ProfileStore(this.appContext);
-        this.engine = new LocalEngine(this.appContext);
+        LocalStore localStore = new LocalStore(this.appContext);
+        // 档案分区：升级后首次运行把旧版键空间（state_json 与全部既有 meta 键）归入默认档案，
+        // 此后业务状态、清单、记录与对等同步账本都按档案分区读写，档案之间互不可见。
+        String scopeId = ProfileMigration.migrate(this.profileStore, localStore,
+                Rules.isoFromMs(System.currentTimeMillis()));
+        localStore.setScope(scopeId);
+        this.engine = new LocalEngine(new SystemClock(), localStore);
         PomodoroService.bindController(this);
         sharedInstance = this;
     }
@@ -166,6 +177,146 @@ public class AppController {
 
     public ProfileStore profileStore() {
         return profileStore;
+    }
+
+    /**
+     * 本机状态仓库（按档案分区）。
+     * 扩展元数据（对等账本、AI 复盘结果等）都从这里读写，
+     * 因此天然跟随当前档案分区：切换档案后读到的是本档案自己的数据。
+     */
+    public LocalStore localStore() {
+        return engine.store();
+    }
+
+    // ---------------- 档案（设备内多档案） ----------------
+
+    /** 当前档案（设备内多档案的当前使用者）。 */
+    public Profile currentProfile() {
+        return profileStore.current();
+    }
+
+    /** 设备上的全部档案。 */
+    public List<Profile> profiles() {
+        return profileStore.profiles();
+    }
+
+    /** 当前档案是否有正在运行的番茄钟（切换档案前需要提示，避免计时状态落到别的档案）。 */
+    public boolean isTimerRunning() {
+        return state != null && state.timer != null && state.timer.isRunning();
+    }
+
+    /**
+     * 切换档案：当前档案状态先落盘，再加载目标档案状态并全局刷新。
+     * 业务状态与对等同步账本按档案分区存放，切换后目标档案看不到原档案的记录，
+     * 原档案的数据也不会被覆盖。
+     */
+    public void switchProfile(final String profileId, final DoneCallback callback) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isTimerRunning()) {
+                    postProfileDone(callback, false, appContext.getString(R.string.account_switch_running_message));
+                    return;
+                }
+                try {
+                    Profile target = profileStore.findById(profileId);
+                    if (target == null) {
+                        postProfileDone(callback, false, appContext.getString(R.string.account_profile_missing));
+                        return;
+                    }
+                    synchronized (LocalStore.LOCK) {
+                        // 当前档案状态落盘（触发惰性日切与惰性结算）
+                        engine.request("GET", "/api/state", null);
+                        engine.switchProfile(target.id);
+                        profileStore.switchTo(target.id, Rules.isoFromMs(System.currentTimeMillis()));
+                        Map<String, Object> res = engine.request("GET", "/api/state", null);
+                        applyState(res);
+                    }
+                    // 前台服务跟随档案：目标档案没有运行中的计时时收起来
+                    if (prefs.backgroundRing() && state != null && state.timer.isRunning()) {
+                        PomodoroService.start(appContext);
+                    } else {
+                        PomodoroService.stop(appContext);
+                    }
+                    refreshReview();
+                    postProfileDone(callback, true,
+                            appContext.getString(R.string.account_profile_switched, target.nickname));
+                } catch (RuleException e) {
+                    postProfileDone(callback, false, e.getMessage() == null ? "" : e.getMessage());
+                }
+            }
+        });
+    }
+
+    /** 新建档案（空数据起步）并切换过去。 */
+    public void createProfile(final String nickname, final String avatarKey, final DoneCallback callback) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (isTimerRunning()) {
+                    postProfileDone(callback, false, appContext.getString(R.string.account_switch_running_message));
+                    return;
+                }
+                try {
+                    final Profile created = profileStore.createProfile(nickname, avatarKey,
+                            Rules.isoFromMs(System.currentTimeMillis()));
+                    synchronized (LocalStore.LOCK) {
+                        engine.request("GET", "/api/state", null);
+                        engine.switchProfile(created.id);
+                        Map<String, Object> res = engine.request("GET", "/api/state", null);
+                        applyState(res);
+                    }
+                    PomodoroService.stop(appContext);
+                    refreshReview();
+                    postProfileDone(callback, true,
+                            appContext.getString(R.string.account_profile_created, created.nickname));
+                } catch (RuleException e) {
+                    postProfileDone(callback, false, e.getMessage() == null ? "" : e.getMessage());
+                }
+            }
+        });
+    }
+
+    /** 重命名 / 改头像（档案 id 与创建时间不变）。 */
+    public void updateProfile(final String profileId, final String nickname, final String avatarKey,
+                              final DoneCallback callback) {
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                Profile target = profileStore.findById(profileId);
+                if (target == null) {
+                    postProfileDone(callback, false, appContext.getString(R.string.account_profile_missing));
+                    return;
+                }
+                boolean ok = profileStore.updateProfile(profileId, nickname, avatarKey,
+                        Rules.isoFromMs(System.currentTimeMillis()));
+                postProfileDone(callback, ok, appContext.getString(
+                        ok ? R.string.account_profile_renamed : R.string.account_profile_update_failed,
+                        target.nickname));
+            }
+        });
+    }
+
+    /** 档案操作的统一回调（主线程）。 */
+    private void postProfileDone(final DoneCallback callback, final boolean ok, final String message) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                notifyChanged();
+                if (callback != null) {
+                    callback.onDone(ok, message);
+                } else if (!ok) {
+                    for (Listener l : new ArrayList<Listener>(listeners)) {
+                        l.onError(message);
+                    }
+                }
+            }
+        });
+    }
+
+    /** 同步范围文案：只同步当前档案的数据。 */
+    public String syncScopeText() {
+        return appContext.getString(R.string.sync_scope_current, currentProfile().nickname);
     }
 
     /** 显示用剩余秒数：running 时用 endsAt 与本机时间插值，paused 时用引擎给的 remainingSeconds。 */

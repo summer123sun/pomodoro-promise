@@ -3,4 +3,6 @@
 <resources>
     <item name="tag_press_scale" type="id" />
     <item name="tag_press_squash" type="id" />
+    <!-- Motion.sheenLoop：标记视图上正在循环的扫光任务，切屏时用它停掉旧屏的呼吸高光 -->
+    <item name="tag_sheen_loop" type="id" />
 </resources>

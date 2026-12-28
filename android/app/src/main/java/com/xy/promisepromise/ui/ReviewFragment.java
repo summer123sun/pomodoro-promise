@@ -1,6 +1,7 @@
 package com.xy.promisepromise.ui;
 
 import android.animation.ValueAnimator;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -37,14 +38,15 @@ import java.util.Set;
 
 /**
  * 回顾视图（PLAN-9 §4.3 / 步骤 C；PLAN-18 §2 L1「水光月镜」升级）：
- *  - 冷调水光背景（ReviewBackdropDrawable：冷渐变 + 柔光水团 + 流动焦散带 + 上浮气泡 + 星芒，滚动视差）；
- *  - 日历卡（GlassCalendarView #431 自绘浅色透明玻璃板 + 清澈水纹：亮边 / 柔落影 / 周期扫光，轻浮 + 轻 3D 倾斜）；
+ *  - 淡蓝渐变背景（ReviewBackdropDrawable：淡蓝多段渐变 + 淡蓝柔光团 + 缓慢横扫高光 + 番茄园叶影 + 星芒，滚动视差）；
+ *  - 日历卡（GlassCalendarView #431 自绘透明板体：只剩极淡墨线 + 1px 亮边，有记录的日期格为淡蓝渐变并带缓慢扫光，
+ *    轻浮 + 轻 3D 倾斜）；
  *  - 选中日摘要 3D 立体玻璃票根（切日 3D 翻牌淡入 + 数字滚动）；
- *  - 三项统计悬浮玻璃小块（错峰轻浮 + 按压回弹）；节奏与余量深色水光玻璃板（低 α 焦散 + 印章入场增强）；
+ *  - 三项统计悬浮玻璃小块（错峰轻浮 + 按压回弹）；节奏与余量深色玻璃板（底色偏淡蓝紫渐变 + 印章入场增强）；
  *  - 每日记录玻璃条（立体 + 按压回弹 + 入场错峰）；今日回顾四步 3D 果冻按键 + 液态玻璃滑块；
  *  - 保留全部既有 id 与业务请求链路（sendStage / render / AppController.Listener）。
  */
-public class ReviewFragment extends Fragment implements AppController.Listener {
+public class ReviewFragment extends Fragment implements AppController.Listener, AiReviewCard.Host {
 
     private static final String[] STAGES = { "tracked", "recorded", "processed", "visualized" };
     private static final int[] STAGE_LABEL_RES = {
@@ -82,7 +84,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private View ropeCard;
     private View cardRecords;
     private View stagesCard;
+    private View cardAi;
+    /** AI 复盘卡（统计摘要 → 模型四段复盘） */
+    private AiReviewCard aiCard;
     private GlassCalendarView calendar;
+    /** 本轮改造 §B5：滚动停止后恢复日历花园动画（滚动期间暂停，降低滚动时的重绘压力）。 */
+    private final Runnable resumeCalendar = new Runnable() {
+        @Override
+        public void run() {
+            if (calendar != null) calendar.setAnimationsPaused(false);
+        }
+    };
     private TextView daySummary;
     private View daySummaryTicket;
     private OdometerTextView summaryDay;
@@ -97,6 +109,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private GlassPanelDrawable ropePanel;
     private GlassPanelDrawable recordsPanel;
     private GlassPanelDrawable stagesPanel;
+    private GlassPanelDrawable aiPanel;
     private GlassPanelDrawable tabsTrayPanel;
     private View[] statChips;
     private PressTarget[] fixedPressTargets;
@@ -140,6 +153,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         ropeCard = v.findViewById(R.id.rope_card);
         cardRecords = v.findViewById(R.id.card_records);
         stagesCard = v.findViewById(R.id.review_stages);
+        cardAi = v.findViewById(R.id.card_ai);
         calendar = v.findViewById(R.id.glass_calendar);
         daySummary = v.findViewById(R.id.tv_day_summary);
         daySummaryTicket = v.findViewById(R.id.day_summary_ticket);
@@ -154,6 +168,12 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
                 @Override
                 public void onScrollChange(View view, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
                     if (backdrop != null) backdrop.setScrollOffset(scrollY);
+                    // 本轮改造 §B5：滚动期间暂停日历花园动画，滚动停止 160ms 后恢复
+                    if (calendar != null) {
+                        calendar.setAnimationsPaused(true);
+                        view.removeCallbacks(resumeCalendar);
+                        view.postDelayed(resumeCalendar, 160L);
+                    }
                 }
             });
             reviewScroll.setOnTouchListener(new View.OnTouchListener() {
@@ -197,6 +217,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         }
         stageIndicator.bind(stageTabs, stageButtons);
 
+        // AI 复盘卡：控制器负责渲染结果与调用模型，页面只提供「打开设置」入口
+        aiCard = new AiReviewCard(cardAi, this);
+
         if (calendar != null) {
             calendar.setOnDaySelectedListener(new GlassCalendarView.OnDaySelectedListener() {
                 @Override
@@ -228,7 +251,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         int card = ContextCompat.getColor(ctx, R.color.card);
         int paper = ContextCompat.getColor(ctx, R.color.paper);
         int indigo = ContextCompat.getColor(ctx, R.color.indigo);
-        int indigoSoft = ContextCompat.getColor(ctx, R.color.indigo_soft);
+        int blueSoft = ContextCompat.getColor(ctx, R.color.blue_soft);
         int statText = ContextCompat.getColor(ctx, R.color.stat_text);
         int tomato = ContextCompat.getColor(ctx, R.color.tomato);
         int deep = ContextCompat.getColor(ctx, R.color.deep);
@@ -264,7 +287,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
                 GlassPanelDrawable chipPanel = new GlassPanelDrawable(ctx)
                         .setCornerRadiusDp(18f)
                         .setFillColor(card, 178)
-                        .setAccentColor(i == 1 ? statText : indigo)
+                        .setAccentColor(i == 1 ? statText : blueSoft)
                         .setCausticEnabled(false)
                         .setLipDp(2.6f)
                         .setShadowStrength(0.55f)
@@ -280,7 +303,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             ropePanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(26f)
                     .setDark(true)
-                    .setFillColor(deep, 242)
+                    .setFillColor(blend(deep, statText, 0.36f), 242)
                     .setAccentColor(indigo)
                     .setCausticEnabled(false)
                     .setLipDp(4.5f)
@@ -296,7 +319,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             recordsPanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(24f)
                     .setFillColor(card, 186)
-                    .setAccentColor(indigo)
+                    .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
                     .setLipDp(4f)
                     .setShadowStrength(0.75f)
@@ -310,7 +333,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             stagesPanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(24f)
                     .setFillColor(card, 186)
-                    .setAccentColor(indigo)
+                    .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
                     .setLipDp(4f)
                     .setShadowStrength(0.75f)
@@ -320,11 +343,26 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             stagesCard.setBackground(stagesPanel);
             stagesCard.setElevation(0f);
         }
+        if (cardAi != null) {
+            // AI 复盘卡沿用回顾页玻璃面板语言：accent 用淡蓝（与其它回顾卡一致，星芒图标用 stat_text 区分）
+            aiPanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(24f)
+                    .setFillColor(card, 186)
+                    .setAccentColor(blueSoft)
+                    .setCausticEnabled(false)
+                    .setLipDp(4f)
+                    .setShadowStrength(0.75f)
+                    .setRimStrength(0.82f)
+                    .setSheenEnabled(false)
+                    .setPressable(false);
+            cardAi.setBackground(aiPanel);
+            cardAi.setElevation(0f);
+        }
         if (stageTabs != null) {
             tabsTrayPanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(18f)
                     .setFillColor(card, 150)
-                    .setAccentColor(indigo)
+                    .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
                     .setLipDp(2.5f)
                     .setShadowStrength(0.45f)
@@ -607,6 +645,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         if (ropePanel != null) ropePanel.setVisible(true, false);
         controller = ((MainActivity) requireActivity()).controller();
         controller.addListener(this);
+        if (aiCard != null) aiCard.attach(controller);
         controller.refreshReview();
         render();
         if (entered) startAmbient();
@@ -640,6 +679,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         if (reviewScroll != null) {
             reviewScroll.setOnScrollChangeListener(null);
             reviewScroll.setOnTouchListener(null);
+            reviewScroll.removeCallbacks(resumeCalendar);
         }
         if (stageDrawables != null) {
             for (int i = 0; i < stageDrawables.length; i++) {
@@ -648,6 +688,11 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         }
         rowPressTargets.clear();
         fixedPressTargets = null;
+        if (aiCard != null) {
+            aiCard.release();
+            aiCard = null;
+        }
+        cardAi = null;
         statChips = null;
         stageDrawables = null;
         stageButtons = null;
@@ -657,6 +702,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         ropePanel = null;
         recordsPanel = null;
         stagesPanel = null;
+        aiPanel = null;
         tabsTrayPanel = null;
         entered = false;
         lastSummaryIso = null;
@@ -685,6 +731,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         renderStats();
         renderStages();
         renderCalendar(rows);
+        // AI 复盘结果按档案存放：切换档案后这里读到的是本档案自己的分析
+        if (aiCard != null) aiCard.refresh();
     }
 
     private void renderRecords(List<RecordRow> rows) {
@@ -707,7 +755,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         }
         final android.content.Context ctx = requireContext();
         int cardColor = ContextCompat.getColor(ctx, R.color.card);
-        int indigoColor = ContextCompat.getColor(ctx, R.color.indigo);
+        int blueSoftColor = ContextCompat.getColor(ctx, R.color.blue_soft);
         int newIndex = Integer.MAX_VALUE;
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         for (RecordRow row : rows) {
@@ -719,7 +767,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             GlassPanelDrawable rowPanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(14f)
                     .setFillColor(cardColor, 170)
-                    .setAccentColor(indigoColor)
+                    .setAccentColor(blueSoftColor)
                     .setCausticEnabled(false)
                     .setLipDp(2.2f)
                     .setShadowStrength(0.45f)
@@ -970,6 +1018,15 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         return stage;
     }
 
+    /** 两个 token 色通道线性混合（ratio 0 = a，1 = b），均带不透明 alpha。 */
+    private static int blend(int a, int b, float ratio) {
+        float t = Math.max(0f, Math.min(1f, ratio));
+        int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t);
+        int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t);
+        int bl = Math.round(Color.blue(b) - (Color.blue(b) - Color.blue(a)) * t);
+        return Color.argb(255, r, g, bl);
+    }
+
     private static String trim(double v) {
         if (Math.abs(v - Math.rint(v)) < 0.0001) {
             return String.valueOf((long) Math.rint(v));
@@ -980,6 +1037,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private void feedback(String message) {
         if (message == null || message.isEmpty()) return;
         Ui.show(getView(), message);
+    }
+
+    /** AI 复盘卡：打开「AI 分析设置」子页（填模型接口地址、模型名与 API Key）。 */
+    @Override
+    public void openAiSettings() {
+        if (!isAdded()) return;
+        MainActivity activity = (MainActivity) requireActivity();
+        activity.showAiSettings();
     }
 
     /** 可按压目标（非可点击卡片）：view + 面板 Drawable + 按压缩放。 */

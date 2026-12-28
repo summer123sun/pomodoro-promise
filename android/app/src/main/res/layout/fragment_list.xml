@@ -207,124 +207,128 @@
                     </LinearLayout>
 
                     <!-- b) 当前选中任务浮卡（PLAN-13 G2：仅标题 + 番茄图形 + 内外部打断徽章，白卡 + elevation） -->
-                    <LinearLayout
+                    <FrameLayout
                         android:id="@+id/current_card"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_float_card"
                         android:elevation="16dp"
-                        android:orientation="vertical"
                         android:outlineAmbientShadowColor="@color/line_strong"
-                        android:outlineSpotShadowColor="@color/line_strong"
-                        android:paddingStart="18dp"
-                        android:paddingTop="16dp"
-                        android:paddingEnd="18dp"
-                        android:paddingBottom="18dp">
-
-                        <TextView
-                            android:id="@+id/current_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="@font/misans"
-                            android:maxLines="2"
-                            android:textColor="@color/ink"
-                            android:textSize="20sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/current_empty_hint"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:lineSpacingExtra="3dp"
-                            android:text="@string/list_detail_empty"
-                            android:textColor="@color/muted_ink"
-                            android:textSize="14sp" />
-
-                        <com.xy.promisepromise.ui.TomatoTokensView
-                            android:id="@+id/current_tokens"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="6dp"
-                            android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/current_metrics"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:fontFamily="@font/misans"
-                            android:textColor="@color/muted_ink"
-                            android:textSize="13sp"
-                            android:visibility="gone" />
+                        android:outlineSpotShadowColor="@color/line_strong">
 
                         <LinearLayout
-                            android:id="@+id/current_marks"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:orientation="horizontal"
-                            android:visibility="gone">
+                            android:orientation="vertical"
+                            android:paddingStart="18dp"
+                            android:paddingTop="16dp"
+                            android:paddingEnd="18dp"
+                            android:paddingBottom="18dp">
+                            <TextView
+                                android:id="@+id/current_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/misans"
+                                android:maxLines="2"
+                                android:textColor="@color/ink"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/current_empty_hint"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:lineSpacingExtra="3dp"
+                                android:text="@string/list_detail_empty"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="14sp" />
+
+                            <com.xy.promisepromise.ui.TomatoTokensView
+                                android:id="@+id/current_tokens"
+                                android:layout_width="match_parent"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="6dp"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/current_metrics"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:fontFamily="@font/misans"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="13sp"
+                                android:visibility="gone" />
 
                             <LinearLayout
-                                android:id="@+id/badge_inner_marks"
-                                android:layout_width="wrap_content"
-                                android:layout_height="34dp"
-                                android:background="@drawable/bg_tile_tomato"
-                                android:gravity="center_vertical"
+                                android:id="@+id/current_marks"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
                                 android:orientation="horizontal"
-                                android:paddingStart="11dp"
-                                android:paddingEnd="14dp">
+                                android:visibility="gone">
 
-                                <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_inner_thought" />
-
-                                <TextView
-                                    android:id="@+id/tv_inner_marks"
+                                <LinearLayout
+                                    android:id="@+id/badge_inner_marks"
                                     android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:fontFamily="@font/misans"
-                                    android:textColor="@color/tomato_text"
-                                    android:textFontWeight="600"
-                                    android:textSize="13sp" />
-                            </LinearLayout>
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_tile_tomato"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="11dp"
+                                    android:paddingEnd="14dp">
 
-                            <LinearLayout
-                                android:id="@+id/badge_outer_marks"
-                                android:layout_width="wrap_content"
-                                android:layout_height="34dp"
-                                android:layout_marginStart="10dp"
-                                android:background="@drawable/bg_tile_indigo"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:paddingStart="11dp"
-                                android:paddingEnd="14dp">
+                                    <ImageView
+                                        android:layout_width="18dp"
+                                        android:layout_height="18dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_inner_thought" />
 
-                                <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:importantForAccessibility="no"
-                                    android:src="@drawable/ic_outer_bell" />
+                                    <TextView
+                                        android:id="@+id/tv_inner_marks"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:fontFamily="@font/misans"
+                                        android:textColor="@color/tomato_text"
+                                        android:textFontWeight="600"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
 
-                                <TextView
-                                    android:id="@+id/tv_outer_marks"
+                                <LinearLayout
+                                    android:id="@+id/badge_outer_marks"
                                     android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:fontFamily="@font/misans"
-                                    android:textColor="@color/stat_text"
-                                    android:textFontWeight="600"
-                                    android:textSize="13sp" />
+                                    android:layout_height="34dp"
+                                    android:layout_marginStart="10dp"
+                                    android:background="@drawable/bg_tile_indigo"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="11dp"
+                                    android:paddingEnd="14dp">
+
+                                    <ImageView
+                                        android:layout_width="18dp"
+                                        android:layout_height="18dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_outer_bell" />
+
+                                    <TextView
+                                        android:id="@+id/tv_outer_marks"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:fontFamily="@font/misans"
+                                        android:textColor="@color/stat_text"
+                                        android:textFontWeight="600"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
-                    </LinearLayout>
+                    </FrameLayout>
                     <!-- c) 快捷入口三张悬浮小卡：未来任务 / 全部任务 / 计划外紧急 -->
                     <LinearLayout
                         android:id="@+id/entry_cards_row"

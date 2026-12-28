@@ -298,6 +298,12 @@ public class ListFragment extends Fragment implements AppController.Listener {
         Motion.pressSquash(cardActivities);
         Motion.pressSquash(cardUrgent);
 
+        // 本轮 §A：当前任务浮卡挂一层微动装饰（叶片轻摆 + 光点闪烁）。
+        // 装饰层以 index 0 加在卡片容器内，绘制层级落在卡片内容之下，压不住卡片里的文字与数字。
+        GardenDecorView.attach(currentCard,
+                GardenDecorView.mask(GardenDecorView.KIND_LEAF, GardenDecorView.KIND_SPARKLE),
+                GardenDecorView.ANCHOR_BOTTOM_RIGHT, 11, 1, 0.8f);
+
         v.post(new Runnable() {
             @Override
             public void run() {

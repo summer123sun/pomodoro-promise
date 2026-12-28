@@ -138,7 +138,19 @@ public class GlassCalendarView extends LinearLayout {
     private static final float PLATE_INSET_TOP_DP = 6f;
     private static final float PLATE_INSET_BOTTOM_DP = 10f;
     /** 选中日玻璃块抬升高度（dp） */
-    private static final float SELECT_LIFT_DP = 2.6f;
+    private static final float SELECT_LIFT_DP = 4.2f;
+    /** 板体厚度（dp）：玻璃板下缘露出的侧壁高度 */
+    private static final float PLATE_THICKNESS_DP = 5.5f;
+    /** 板体柔落影：叠层数量与单层基础透明度（多层偏移路径近似柔影，不用软件阴影层） */
+    private static final int PLATE_SHADOW_LAYERS = 6;
+    private static final float PLATE_SHADOW_ALPHA = 11f;
+    /** 日期格厚度（dp）：格子下缘露出的侧壁高度 */
+    private static final float CELL_THICKNESS_DP = 1.6f;
+    /** 层间视差幅度（dp）：板体后退，标题 / 星期行 / 日期格依次前移 */
+    private static final float PARALLAX_BOARD_DP = 5.2f;
+    private static final float PARALLAX_HEADER_DP = 1.8f;
+    private static final float PARALLAX_WEEKDAY_DP = 3.0f;
+    private static final float PARALLAX_GRID_DP = 4.4f;
 
     /** 选中块位置模式：直接落位 / 弹簧滑动 + 反馈 / 直接落位 + 反馈（首次出现在当前月） */
     private static final int MODE_DIRECT = 0;
@@ -186,8 +198,19 @@ public class GlassCalendarView extends LinearLayout {
     private final int colorOnDeepMuted;
     /** 玻璃板绘制（板体透明，只剩极淡墨线 + 1px 亮边） */
     private final Paint plateRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 板体落影与侧壁（填充样式） */
+    private final Paint plateShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint plateSidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF plateRect = new RectF();
     private final Path platePath = new Path();
+    /** 标题行 / 星期行（层间视差要用） */
+    private View headerView;
+    private View weekdayRowView;
+    /** 倾角（归一化 -1~1）：驱动层间视差与阴影方向偏移 */
+    private float tiltX;
+    private float tiltY;
+    /** 倾角归零动画 */
+    private ValueAnimator tiltAnimator;
 
     /** 本轮改造 §B：花园层素材与状态（植物 / 小动物 / 漂浮装饰） */
     private final Drawable sproutDrawable;
@@ -227,6 +250,7 @@ public class GlassCalendarView extends LinearLayout {
     private final Runnable tiltRelease = new Runnable() {
         @Override
         public void run() {
+            releaseTilt();
             if (tiltListener != null) tiltListener.onTilt(0f, 0f, false);
         }
     };
@@ -320,9 +344,9 @@ public class GlassCalendarView extends LinearLayout {
         header.setLayoutParams(new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpi(HEADER_HEIGHT_DP)));
 
         monthTitle = new TextView(context);
-        // 浅色玻璃板上的墨色粗体月份标题
-        monthTitle.setTextColor(colorInk);
-        monthTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        // 本轮 §B：标题相对日期数字后退——字号收小一档并改用次级墨色（对比度仍 >= 4.5）
+        monthTitle.setTextColor(colorMutedInk);
+        monthTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
         monthTitle.setTypeface(nunitoExtra);
         monthTitle.setFontFeatureSettings("tnum");
         monthTitle.setLetterSpacing(-0.02f);
@@ -335,6 +359,7 @@ public class GlassCalendarView extends LinearLayout {
         nextButton = makeNavButton(context, R.string.calendar_next_month, 0f);
         header.addView(nextButton);
         addView(header);
+        headerView = header;
 
         // ---- 星期行（#431 .u431-wk） ----
         LinearLayout weekdayRow = new LinearLayout(context);
@@ -345,13 +370,15 @@ public class GlassCalendarView extends LinearLayout {
             TextView tv = new TextView(context);
             tv.setText(i < weekdays.length ? weekdays[i].trim() : "");
             tv.setTextColor(colorMutedInk);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            // 本轮 §B：星期行同样后退——字号收小一档，色相不变（对比度保持 >= 4.5）
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
             tv.setTypeface(Typeface.DEFAULT_BOLD);
             tv.setGravity(Gravity.CENTER);
             tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             weekdayRow.addView(tv);
         }
         addView(weekdayRow);
+        weekdayRowView = weekdayRow;
 
         // ---- 网格容器（#431 .u431-gw：overflow hidden） ----
         gridWrapper = new FrameLayout(context);
@@ -510,10 +537,72 @@ public class GlassCalendarView extends LinearLayout {
     /** 网格底绘：透明板体亮边（板体不再铺底，回顾页背景直接透出） */
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        // 本轮 §B：板体层相对内容层后退（倾角拖动时形成层间视差）
+        int save = canvas.save();
+        canvas.translate(-dp(PARALLAX_BOARD_DP) * tiltX, -dp(PARALLAX_BOARD_DP * 0.55f) * tiltY);
         drawPlate(canvas);
         // 本轮改造 §B：花园层（植物由日期格自己绘制；这里画小动物与漂浮装饰）
         drawGarden(canvas);
+        canvas.restoreToCount(save);
         super.dispatchDraw(canvas);
+    }
+
+    /**
+     * 本轮 §B：层间视差。板体在 dispatchDraw 里向后退，标题 / 星期行 / 日期格按系数依次前移，
+     * 倾角拖动时各层之间出现可见错位（板与内容分层，而不是整块一起转）。
+     */
+    private void applyParallax() {
+        float gridX = dp(PARALLAX_GRID_DP) * tiltX;
+        float gridY = dp(PARALLAX_GRID_DP * 0.55f) * tiltY;
+        if (gridWrapper != null) {
+            gridWrapper.setTranslationX(gridX);
+            gridWrapper.setTranslationY(gridY);
+        }
+        if (weekdayRowView != null) {
+            weekdayRowView.setTranslationX(gridX * PARALLAX_WEEKDAY_DP / PARALLAX_GRID_DP);
+            weekdayRowView.setTranslationY(gridY * PARALLAX_WEEKDAY_DP / PARALLAX_GRID_DP);
+        }
+        if (headerView != null) {
+            headerView.setTranslationX(gridX * PARALLAX_HEADER_DP / PARALLAX_GRID_DP);
+            headerView.setTranslationY(gridY * PARALLAX_HEADER_DP / PARALLAX_GRID_DP);
+        }
+    }
+
+    /** 记录倾角：驱动层间视差与阴影方向偏移。 */
+    private void setTilt(float x, float y) {
+        float nx = clamp(x, -1f, 1f);
+        float ny = clamp(y, -1f, 1f);
+        if (Math.abs(nx - tiltX) < 0.002f && Math.abs(ny - tiltY) < 0.002f) return;
+        tiltX = nx;
+        tiltY = ny;
+        applyParallax();
+        invalidate();
+    }
+
+    /** 松手 / 切月结束后把倾角平滑归零（层间视差随之复位）。 */
+    private void releaseTilt() {
+        if (tiltAnimator != null) {
+            tiltAnimator.removeAllUpdateListeners();
+            tiltAnimator.cancel();
+            tiltAnimator = null;
+        }
+        if (tiltX == 0f && tiltY == 0f) return;
+        final float fromX = tiltX;
+        final float fromY = tiltY;
+        tiltAnimator = ValueAnimator.ofFloat(0f, 1f);
+        tiltAnimator.setDuration(220L);
+        tiltAnimator.setInterpolator(new DecelerateInterpolator());
+        tiltAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                float k = 1f - (Float) animation.getAnimatedValue();
+                tiltX = fromX * k;
+                tiltY = fromY * k;
+                applyParallax();
+                invalidate();
+            }
+        });
+        tiltAnimator.start();
     }
 
     /**
@@ -544,15 +633,47 @@ public class GlassCalendarView extends LinearLayout {
     }
 
     /**
-     * 玻璃板：本轮复审把板体改成透明底——磨砂填充 / 厚底 / 落影 / 冷调焦散水纹 / 内部玻璃光斑
-     * 全部移除，回顾页的淡蓝渐变背景从日历区域直接透出；板体只剩一道极淡墨线（定边界）与 1px 亮边。
+     * 玻璃板：本轮 §B 补回立体感——板体仍是透明底（回顾页的淡蓝渐变背景从日历区域直接透出），
+     * 但补上三样东西：
+     *   ① 柔落影：多层偏移路径叠出渐变边缘，板体像悬浮在页面背景之上（光源固定在左上，倾角变化时影子方向跟着偏）；
+     *   ② 厚度侧壁：板体下缘露出的一条半透明墨色带，读出玻璃板的厚度；
+     *   ③ 顶面边界：极淡墨线（定边界）+ 1px 亮边。
+     * 落影与侧壁都裁剪在板体轮廓之外，板体内部不压暗日期数字。
      */
     private void drawPlate(Canvas canvas) {
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0 || plateRimShader == null) return;
+        float thickness = dp(PLATE_THICKNESS_DP);
+        // 光源固定在左上：倾角越大，板体偏离光源越多，影子偏移与变长
+        float shadowDx = dp(1.2f) + tiltX * dp(3.4f);
+        float shadowDy = dp(2.8f) + tiltY * dp(2.2f);
+
+        int save = canvas.save();
+        // 只保留板体轮廓之外的区域：落影与侧壁都画在板体外沿，不压到内容
+        canvas.clipOutPath(platePath);
+        // 柔落影：多层偏移叠加，越靠近板体越实
+        plateShadowPaint.setStyle(Paint.Style.FILL);
+        for (int i = PLATE_SHADOW_LAYERS - 1; i >= 0; i--) {
+            float k = (i + 1f) / PLATE_SHADOW_LAYERS;
+            plateShadowPaint.setColor(withAlpha(colorInk, (int) (PLATE_SHADOW_ALPHA * (1.2f - k * 0.8f))));
+            canvas.save();
+            canvas.translate(shadowDx * k, shadowDy * k);
+            canvas.drawPath(platePath, plateShadowPaint);
+            canvas.restore();
+        }
+        // 厚度侧壁：板体下缘露出的一条厚度带
+        plateSidePaint.setStyle(Paint.Style.FILL);
+        plateSidePaint.setColor(withAlpha(colorInk, 30));
+        canvas.save();
+        canvas.translate(0f, thickness);
+        canvas.drawPath(platePath, plateSidePaint);
+        canvas.restore();
+        canvas.restoreToCount(save);
+
+        // 顶面：极淡墨线（定边界）+ 1px 亮边
         plateRimPaint.setShader(null);
-        plateRimPaint.setColor(withAlpha(colorInk, 24));
+        plateRimPaint.setColor(withAlpha(colorInk, 26));
         plateRimPaint.setStrokeWidth(dp(1.8f));
         canvas.drawPath(platePath, plateRimPaint);
         plateRimPaint.setShader(plateRimShader);
@@ -969,12 +1090,16 @@ public class GlassCalendarView extends LinearLayout {
                 boolean moved = Math.abs(x - touchDownX) > dp(4f) || Math.abs(y - touchDownY) > dp(4f);
                 if (moved && x >= 0f && x <= getWidth() && y >= 0f && y <= getHeight()) {
                     touchDragging = true;
-                    tiltListener.onTilt(clamp((x - halfW) / halfW, -1f, 1f),
-                            clamp((y - halfH) / halfH, -1f, 1f), true);
+                    float nx = clamp((x - halfW) / halfW, -1f, 1f);
+                    float ny = clamp((y - halfH) / halfH, -1f, 1f);
+                    // 本轮 §B：倾角同时驱动日历自身的层间视差与阴影方向
+                    setTilt(nx, ny);
+                    tiltListener.onTilt(nx, ny, true);
                 }
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 if (touchDragging) {
                     touchDragging = false;
+                    releaseTilt();
                     tiltListener.onTilt(0f, 0f, false);
                 }
             }
@@ -1422,7 +1547,10 @@ public class GlassCalendarView extends LinearLayout {
         render(delta);
         if (tiltListener != null && Motion.animationsEnabled(getContext())) {
             removeCallbacks(tiltRelease);
-            tiltListener.onTilt(delta > 0 ? 0.55f : -0.55f, 0f, true);
+            float tilt = delta > 0 ? 0.55f : -0.55f;
+            // 本轮 §B：切月时的侧倾同样驱动层间视差
+            setTilt(tilt, 0f);
+            tiltListener.onTilt(tilt, 0f, true);
             postDelayed(tiltRelease, 150L);
         }
     }
@@ -1503,15 +1631,25 @@ public class GlassCalendarView extends LinearLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             if (blockRect.isEmpty() || fillShader == null) return;
-            // 抬升影：选中块浮起，投影更实更深
+            // 本轮 §B：选中块浮起更高——环境影 + 厚度侧壁 + 接触影（阴影方向随倾角偏移）
+            float shX = dp(1.0f) + tiltX * dp(2.6f);
+            float shY = dp(2.6f) + tiltY * dp(1.8f);
             shapePaint.setShader(null);
-            shapePaint.setColor(withAlpha(colorInk, 112));
-            canvas.drawRoundRect(blockRect.left - dp(0.9f), blockRect.top + dp(3.0f),
-                    blockRect.right + dp(0.9f), blockRect.bottom + dp(3.2f),
-                    radiusPx + dp(1.2f), radiusPx + dp(1.2f), shapePaint);
-            shapePaint.setColor(withAlpha(colorInk, 56));
-            canvas.drawRoundRect(blockRect.left - dp(0.4f), blockRect.top + dp(1.6f),
-                    blockRect.right + dp(0.4f), blockRect.bottom + dp(1.8f), radiusPx, radiusPx, shapePaint);
+            // 环境影：块体外圈的一圈柔影
+            shapePaint.setColor(withAlpha(colorInk, 30));
+            canvas.drawRoundRect(blockRect.left - dp(1.8f), blockRect.top + shY - dp(1.4f),
+                    blockRect.right + dp(1.8f), blockRect.bottom + shY + dp(1.6f),
+                    radiusPx + dp(1.8f), radiusPx + dp(1.8f), shapePaint);
+            // 厚度侧壁：块体下缘的厚度带
+            shapePaint.setColor(withAlpha(colorInk, 46));
+            canvas.drawRoundRect(blockRect.left + dp(0.8f), blockRect.bottom - dp(2.4f),
+                    blockRect.right - dp(0.8f), blockRect.bottom + shY * 0.5f + dp(0.6f),
+                    radiusPx * 0.85f, radiusPx * 0.85f, shapePaint);
+            // 接触影：贴地的一段
+            shapePaint.setColor(withAlpha(colorInk, 92));
+            canvas.drawRoundRect(blockRect.left + dp(2.4f), blockRect.bottom + shY * 0.5f,
+                    blockRect.right - dp(2.4f), blockRect.bottom + shY * 0.5f + dp(1.5f),
+                    dp(1.2f), dp(1.2f), shapePaint);
             // 玻璃块填充
             shapePaint.setShader(fillShader);
             shapePaint.setAlpha(255);
@@ -2007,7 +2145,9 @@ public class GlassCalendarView extends LinearLayout {
             float h = getHeight();
             float cx = w / 2f;
             float cy = h / 2f;
-            float numCy = cy - dp(3f);
+            // 本轮 §B：选中格的日号跟随浮起的玻璃块（块面抬升 SELECT_LIFT_DP，数字同步上移）
+            float lift = selectedFlag ? dp(SELECT_LIFT_DP - 3f) : 0f;
+            float numCy = cy - dp(3f) - lift;
             boolean pressedNow = isPressed();
             boolean hasBlock = fillShader != null && !blockRect.isEmpty();
 
@@ -2030,16 +2170,25 @@ public class GlassCalendarView extends LinearLayout {
                             blockRadius + grow, blockRadius + grow, shapePaint);
                 }
                 if (!selectedFlag) {
-                    // 柔影：外圈环境影 + 内圈短影（浅色板上靠阴影分层，不靠描边）
+                    // 本轮 §B：立体感——环境影 + 厚度侧壁 + 接触影（阴影方向随倾角偏移）
+                    float shX = dp(0.8f) + tiltX * dp(2.2f);
+                    float shY = dp(1.9f) + tiltY * dp(1.6f);
                     shapePaint.setShader(null);
-                    shapePaint.setColor(withAlpha(colorInk, 12));
-                    canvas.drawRoundRect(blockRect.left - dp(0.6f), blockRect.top + dp(2.0f),
-                            blockRect.right + dp(0.6f), blockRect.bottom + dp(2.2f),
-                            blockRadius + dp(0.8f), blockRadius + dp(0.8f), shapePaint);
-                    shapePaint.setColor(withAlpha(colorInk, 30));
-                    canvas.drawRoundRect(blockRect.left, blockRect.top + dp(1.2f),
-                            blockRect.right, blockRect.bottom + dp(1.4f),
-                            blockRadius, blockRadius, shapePaint);
+                    // 环境影：格子四周的一圈柔影
+                    shapePaint.setColor(withAlpha(colorInk, 11));
+                    canvas.drawRoundRect(blockRect.left - dp(1.1f), blockRect.top + shY - dp(0.8f),
+                            blockRect.right + dp(1.1f), blockRect.bottom + shY + dp(0.9f),
+                            blockRadius + dp(1.1f), blockRadius + dp(1.1f), shapePaint);
+                    // 厚度侧壁：格子下缘露出的一条厚度带
+                    shapePaint.setColor(withAlpha(colorInk, 18));
+                    canvas.drawRoundRect(blockRect.left + dp(0.4f), blockRect.bottom - dp(CELL_THICKNESS_DP),
+                            blockRect.right - dp(0.4f), blockRect.bottom + shY * 0.55f,
+                            blockRadius * 0.9f, blockRadius * 0.9f, shapePaint);
+                    // 接触影：贴地的一小段
+                    shapePaint.setColor(withAlpha(colorInk, 26));
+                    canvas.drawRoundRect(blockRect.left + dp(2.0f), blockRect.bottom + shY * 0.55f - dp(0.1f),
+                            blockRect.right - dp(2.0f), blockRect.bottom + shY * 0.55f + dp(0.7f),
+                            dp(1f), dp(1f), shapePaint);
                     // 半透明玻璃填充
                     shapePaint.setShader(fillShader);
                     shapePaint.setAlpha(255);
@@ -2117,7 +2266,7 @@ public class GlassCalendarView extends LinearLayout {
             if (dayCount > 0) {
                 // 有记录：日号下方小号当日番茄数（Nunito 700）
                 countPaint.setColor(selectedFlag ? colorInk : (todayFlag ? colorTomatoText : colorStatText));
-                canvas.drawText(String.valueOf(dayCount), cx, cy + dp(13f), countPaint);
+                canvas.drawText(String.valueOf(dayCount), cx, cy + dp(13f) - lift, countPaint);
             }
         }
     }

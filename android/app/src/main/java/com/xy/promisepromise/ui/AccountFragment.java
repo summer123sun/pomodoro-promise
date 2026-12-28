@@ -56,6 +56,11 @@ public class AccountFragment extends Fragment implements AppController.Listener 
             }
         });
         ((TextView) v.findViewById(R.id.tv_subpage_title)).setText(R.string.account_title);
+        // 本轮 §A：头像分组白卡挂一层微动装饰（浆果 + 叶片），装饰层落在卡片内容之下。
+        // 落位取卡片右上角：卡片正文居中排布，右上角是空白区，装饰不会压在文字与数字上。
+        GardenDecorView.attach(v.findViewById(R.id.account_card),
+                GardenDecorView.mask(GardenDecorView.KIND_BERRY, GardenDecorView.KIND_LEAF),
+                GardenDecorView.ANCHOR_TOP_RIGHT, 51, 1, 0.8f);
         tvAvatarBig = v.findViewById(R.id.tv_avatar_big);
         tvNickname = v.findViewById(R.id.tv_nickname);
         tvJoined = v.findViewById(R.id.tv_joined);

@@ -28,57 +28,61 @@
                 layout="@layout/view_subpage_header" />
 
             <!-- 头像分组白卡 -->
-            <LinearLayout
+            <FrameLayout
                 android:id="@+id/account_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_group_card"
                 android:elevation="@dimen/elevation_card"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
                 android:outlineAmbientShadowColor="@color/glass_shadow"
-                android:outlineSpotShadowColor="@color/glass_shadow"
-                android:padding="20dp">
+                android:outlineSpotShadowColor="@color/glass_shadow">
 
-                <TextView
-                    android:id="@+id/tv_avatar_big"
-                    android:layout_width="72dp"
-                    android:layout_height="72dp"
-                    android:background="@drawable/bg_avatar"
-                    android:gravity="center"
-                    android:textSize="26sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_nickname"
-                    style="@style/PP.ScreenTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:textSize="22sp" />
-
-                <TextView
-                    android:id="@+id/tv_joined"
-                    style="@style/PP.Muted"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp" />
-
-                <TextView
-                    android:id="@+id/tv_pomodoros"
-                    style="@style/PP.Muted"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_edit_account"
-                    style="@style/PP.Button.Pill"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/account_edit" />
-            </LinearLayout>
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+                    <TextView
+                        android:id="@+id/tv_avatar_big"
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:background="@drawable/bg_avatar"
+                        android:gravity="center"
+                        android:textSize="26sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_nickname"
+                        style="@style/PP.ScreenTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/tv_joined"
+                        style="@style/PP.Muted"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+
+                    <TextView
+                        android:id="@+id/tv_pomodoros"
+                        style="@style/PP.Muted"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_edit_account"
+                        style="@style/PP.Button.Pill"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/account_edit" />
+                </LinearLayout>
+            </FrameLayout>
 
             <!-- 档案分组白卡：设备内多档案，切换后各档案数据互不可见 -->
             <LinearLayout

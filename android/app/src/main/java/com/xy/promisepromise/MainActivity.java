@@ -7,7 +7,6 @@ import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -39,7 +38,6 @@ import com.xy.promisepromise.ui.AiSettingsFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.Motion;
-import com.xy.promisepromise.ui.NavCapsuleDrawable;
 import com.xy.promisepromise.ui.OnboardingActivity;
 import com.xy.promisepromise.ui.ReviewFragment;
 import com.xy.promisepromise.ui.SettingsFragment;
@@ -52,11 +50,11 @@ import com.xy.promisepromise.ui.TodayFragment;
  * 持有全局 AppController（状态仓库 + 本地账号 + 后台线程 + 计时轮询）。
  * 首次启动先进入引导页；通知权限延后到首次开始计时前再申请。
  *
- * 本轮改造 §A（承接 SPEC §20.2）：底部导航为一条悬浮的连续分段玻璃条（nav_shell + 透明
- * BottomNavigationView nav，四个导航项各持一段、由 ui/NavCapsuleDrawable 按 setSegment 拼成一条）；
- * 通栏 Dock 与圆形玻璃珠指示器已移除。系统栏 inset 只作用于 root 的左右 / 上 padding 与
- * nav_shell 的底部 margin；container 不再预留底部 padding（那会截断页面背景并露出 root 平色带），
- * 底部空间改由四页滚动内容承担。
+ * 本轮改造 §C：底部导航整条完全透明——玻璃胶囊（ui/NavCapsuleDrawable）已整体下线，
+ * nav_shell 与 nav 均无底色 / 无描边，图标与标签共用同一颜色 @color/ink（无 selector 状态差异，
+ * 点击与选中都不变色）；选中态只由标签的极小上浮位移做非颜色提示。
+ * 系统栏 inset 只作用于 root 的左右 / 上 padding 与 nav_shell 的底部 margin；
+ * container 不再预留底部 padding（那会截断页面背景并露出 root 平色带），底部空间改由四页滚动内容承担。
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -83,6 +81,8 @@ public class MainActivity extends AppCompatActivity {
     private static final float NAV_FLOAT_PERIOD_S = 5.2f;
     /** 导航项按压缩放（作用在图标上） */
     private static final float NAV_PRESS_SCALE = 0.90f;
+    /** 选中项的极小上浮位移（dp）：唯一的非颜色选中提示 */
+    private static final int NAV_SELECTED_LIFT_DP = 2;
 
     /** 选中图标待机动效：摆动角度（度）与周期（ms），只作用 rotation / rotationX / rotationY */
     private static final float NAV_IDLE_LEAF_DEG = 6f;          // 清单（叶）：左右摆动
@@ -102,8 +102,7 @@ public class MainActivity extends AppCompatActivity {
     private BottomNavigationView nav;
     private int currentItemId = R.id.nav_list;
 
-    /** 本轮改造 §A2：底栏为 4 枚彼此独立的玻璃胶囊（无通栏 Dock、无圆形玻璃珠指示器），
-     *  这里只缓存 4 个导航项视图与其图标视图。 */
+    /** 本轮改造 §C：底栏为一条完全透明的裸图标条，这里只缓存 4 个导航项视图与各自的图标视图。 */
     private final View[] navItemViews = new View[TAB_IDS.length];
     private final View[] navIconViews = new View[TAB_IDS.length];
     private ValueAnimator navFloatAnim;
@@ -141,8 +140,8 @@ public class MainActivity extends AppCompatActivity {
         containerView = findViewById(R.id.container);
         navShell = findViewById(R.id.nav_shell);
         nav = findViewById(R.id.nav);
-        // 本轮改造 §A2：去掉整条通栏 Dock（用户反馈「导航栏在一个方框上面，不要方框」），
-        // nav_shell 只作为悬浮定位容器（背景透明），4 枚玻璃胶囊由各导航项自己的背景绘制。
+        // 本轮改造 §C：底栏完全透明——nav_shell 只作为定位容器（无背景、无描边、无 elevation），
+        // 玻璃胶囊（ui/NavCapsuleDrawable）已整体下线，导航项也不再挂任何背景。
         navShell.setBackground(null);
         navShell.setElevation(0f);
         // 底栏已由 nav_shell 的底部 margin 避开系统导航条；屏蔽 BottomNavigationView 自带的
@@ -435,10 +434,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 本轮改造 §A2 / §A3：绑定 4 个导航项——每项挂一枚独立玻璃胶囊（NavCapsuleDrawable：
-     * 磨砂态 / 虹彩选中态），并给导航项加左右间隙与上下留白，让 4 枚胶囊彼此独立悬浮。
+     * 本轮改造 §C：绑定 4 个导航项——不挂任何背景（底栏整条透明，玻璃胶囊已下线），
+     * 只缓存图标与标签视图。
      * 按压 0.90 + 弹簧回弹作用在图标上（OnTouchListener 返回 false 不拦截点击），
-     * 避免与胶囊选中态的缩放 / 上抬抢同一组属性。
+     * 按压不产生任何颜色变化（itemRippleColor 已设为透明）。
      */
     private void bindNavItems() {
         if (nav == null) return;
@@ -448,11 +447,6 @@ public class MainActivity extends AppCompatActivity {
             if (item == null) continue;
             navItemViews[i] = item;
             navIconViews[i] = findIconView(item);
-            // 连续分段玻璃条的一段（未选中为磨砂态，选中态由 applyNavSelection 切换）：
-            // 段位置决定哪一侧是胶囊圆角、哪一侧与相邻段贴合，四段拼成一整条玻璃条
-            NavCapsuleDrawable capsule = new NavCapsuleDrawable(item.getContext());
-            capsule.setSegment(i, TAB_IDS.length);
-            item.setBackground(capsule);
             final View icon = navIconViews[i];
             item.setOnTouchListener(new View.OnTouchListener() {
                 @Override
@@ -500,21 +494,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 本轮改造 §A4：选中段切换为虹彩玻璃态（白色图标 + 白色标签），未选中段为磨砂态。
-     * 四段已经拼成一整条连续的玻璃条，因此选中段不再上抬 / 放大——那会把接缝拉开、
-     * 破坏「连接成一条」的观感；选中强调改由段内虹彩渐变与外发光呼吸承担。
-     * 图标的按压与待机动效不受影响（见 bindNavItems 与 updateNavIdle）。
+     * 本轮改造 §C：选中态不做任何颜色变化（图标与标签共用 @color/ink，无 selector 状态差异），
+     * 只给选中项一个极小的上浮位移作为非颜色提示：
+     *   选中：整项（图标 + 标签）上浮 2dp；未选中：回到原位。
+     * 位移作用在导航项本身，图标内部的按压缩放与待机动效（见 bindNavItems 与 updateNavIdle）不受影响。
      */
     private void applyNavSelection(int itemId) {
         if (nav == null) return;
         for (int i = 0; i < TAB_IDS.length; i++) {
             View item = navItemViews[i];
             if (item == null) continue;
-            boolean selected = TAB_IDS[i] == itemId;
-            Drawable background = item.getBackground();
-            if (background instanceof NavCapsuleDrawable) {
-                ((NavCapsuleDrawable) background).setSelected(selected);
-            }
+            item.setTranslationY(TAB_IDS[i] == itemId ? -dp(NAV_SELECTED_LIFT_DP) : 0f);
         }
     }
 

@@ -16,15 +16,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- 悬浮底栏：4 枚彼此独立的玻璃胶囊（无通栏 Dock、无圆形玻璃珠指示器）。
-         每枚胶囊的玻璃体由 MainActivity 给导航项挂 NavCapsuleDrawable（磨砂态 / 虹彩选中态）。 -->
+    <!-- 悬浮底栏（本轮 §C）：整条完全透明——不挂玻璃胶囊、不挂通栏 Dock、无任何底色或描边，
+         只保留 4 枚图标与文字；图标与文字用同一颜色（@color/ink），选中态不做变色，
+         仅由 MainActivity 给选中项标签一个极小的上浮位移作为非颜色提示。
+         按压反馈只保留图标 0.90 缩放（itemRippleColor 设为透明，避免按压时出现色块）。 -->
     <FrameLayout
         android:id="@+id/nav_shell"
         android:layout_width="match_parent"
         android:layout_height="@dimen/nav_height"
         android:layout_gravity="bottom"
-        android:layout_marginStart="@dimen/nav_margin"
-        android:layout_marginEnd="@dimen/nav_margin"
+        android:layout_marginStart="0dp"
+        android:layout_marginEnd="0dp"
         android:layout_marginBottom="14dp"
         android:background="@android:color/transparent"
         android:elevation="0dp">
@@ -38,12 +40,13 @@
             app:elevation="0dp"
             app:itemActiveIndicatorStyle="@style/PP.NavActiveIndicator"
             app:itemIconSize="22dp"
-            app:itemIconTint="@color/nav_item_tint"
+            app:itemIconTint="@color/ink"
             app:itemPaddingBottom="5dp"
             app:itemPaddingTop="6dp"
             app:itemTextAppearanceActive="@style/PP.NavLabel"
             app:itemTextAppearanceInactive="@style/PP.NavLabel"
-            app:itemTextColor="@color/nav_label_tint"
+            app:itemRippleColor="@android:color/transparent"
+            app:itemTextColor="@color/ink"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/menu_bottom_nav" />
     </FrameLayout>

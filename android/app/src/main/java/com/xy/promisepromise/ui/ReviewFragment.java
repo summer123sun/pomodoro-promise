@@ -93,8 +93,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         @Override
         public void run() {
             if (calendar != null) calendar.setAnimationsPaused(false);
+            for (int i = 0; i < cardDecors.size(); i++) {
+                GardenDecorView decor = cardDecors.get(i);
+                if (decor != null) decor.setAnimationsPaused(false);
+            }
         }
     };
+    /** 本轮 §A：回顾页卡片上的微动装饰层（滚动期间与日历一起暂停）。 */
+    private final List<GardenDecorView> cardDecors = new ArrayList<>();
     private TextView daySummary;
     private View daySummaryTicket;
     private OdometerTextView summaryDay;
@@ -126,6 +132,30 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
 
     /** 已经播过进场动画的记录日期（避免刷新时反复重播，SPEC §15.5） */
     private final Set<String> animatedDates = new LinkedHashSet<String>();
+
+    /**
+     * 本轮 §A：给回顾页卡片挂微动装饰层（植物 / 动物 / 光点）。
+     * 装饰层以 index 0 加在卡片容器内，绘制层级落在卡片内容之下，因此压不住卡片里的文字与数字；
+     * 落位用固定种子，同一张卡片每次进入的装饰位置一致。
+     */
+    private void applyCardDecor(View root) {
+        addCardDecor(root.findViewById(R.id.day_summary_ticket),
+                GardenDecorView.mask(GardenDecorView.KIND_SPARKLE),
+                GardenDecorView.ANCHOR_BOTTOM_RIGHT, 21, 1, 0.65f);
+        // 记录表卡是整版数据表（四列 + 多行票根），四角都被内容占满，因此不在该卡挂装饰
+        addCardDecor(root.findViewById(R.id.review_stages),
+                GardenDecorView.mask(GardenDecorView.KIND_SPARKLE, GardenDecorView.KIND_LEAF),
+                GardenDecorView.ANCHOR_TOP_RIGHT, 31, 1, 0.75f);
+        addCardDecor(root.findViewById(R.id.card_ai),
+                GardenDecorView.mask(GardenDecorView.KIND_BUBBLE, GardenDecorView.KIND_LEAF),
+                GardenDecorView.ANCHOR_TOP_RIGHT, 41, 1, 0.75f);
+    }
+
+    /** 挂一层卡片微动装饰；容器不是叠放容器时跳过（装饰层需要铺满卡片且不占布局流）。 */
+    private void addCardDecor(View host, int kinds, int anchor, int seed, int count, float intensity) {
+        GardenDecorView decor = GardenDecorView.attach(host, kinds, anchor, seed, count, intensity);
+        if (decor != null) cardDecors.add(decor);
+    }
 
     @Nullable
     @Override
@@ -174,6 +204,11 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                         view.removeCallbacks(resumeCalendar);
                         view.postDelayed(resumeCalendar, 160L);
                     }
+                    // 本轮 §A：滚动期间同样暂停卡片微动装饰，滚动停止后随日历一起恢复
+                    for (int i = 0; i < cardDecors.size(); i++) {
+                        GardenDecorView decor = cardDecors.get(i);
+                        if (decor != null) decor.setAnimationsPaused(true);
+                    }
                 }
             });
             reviewScroll.setOnTouchListener(new View.OnTouchListener() {
@@ -192,6 +227,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 statChips[i] = group.getChildAt(i);
             }
         }
+        applyCardDecor(v);
         applyTicketBackgrounds();
         stageButtons = new AppCompatButton[STAGES.length];
         stageDrawables = new JellyButtonDrawable[STAGES.length];
@@ -688,6 +724,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
         rowPressTargets.clear();
         fixedPressTargets = null;
+        cardDecors.clear();
         if (aiCard != null) {
             aiCard.release();
             aiCard = null;

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_tomato_garden：任务票根存根区装饰插画（PLAN-12 F1）。填充 / 描边全部使用 @color 引用，不出现硬编码色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="72dp"
+    android:viewportWidth="108"
+    android:viewportHeight="72">
+    <path android:fillColor="@color/ok" android:pathData="M14,58 C20,46 28,42 36,44 C32,54 24,60 14,58 Z" />
+    <path android:fillColor="@color/teal" android:pathData="M22,64 C28,54 38,52 46,54 C42,62 32,68 22,64 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M16,56 C30,48 38,38 52,32" />
+    <path android:fillColor="@color/tomato" android:pathData="M74,30 C85,30 91,39 91,48 C91,58 84,65 74,65 C64,65 57,58 57,48 C57,39 63,30 74,30 Z" />
+    <path android:fillColor="@color/tomato_dark" android:pathData="M62,55 C64,60 68,63 74,63 C80,63 85,60 87,55 C82,59 66,59 62,55 Z" />
+    <path android:fillColor="@color/tile_tomato" android:pathData="M66,41 C67,37 71,34 75,34 C73,37 70,39 69,42 Z" />
+    <path android:fillColor="@color/ok_text" android:pathData="M74,31 L67,24 L74,26 L79,21 L78,29 L85,30 L78,34 L74,39 L71,33 Z" />
+    <path android:fillColor="@color/ok_text" android:pathData="M74,28 C74,22 77,18 82,16 C80,21 79,25 78,29 Z" />
+    <path android:fillColor="@color/amber" android:pathData="M98,42 C101,42 103,44 103,47 C103,50 101,52 98,52 C95,52 93,50 93,47 C93,44 95,42 98,42 Z" />
+</vector>

@@ -18,6 +18,8 @@ import com.xy.promisepromise.R;
  */
 public class AboutFragment extends Fragment {
 
+    private boolean entered;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -40,5 +42,31 @@ public class AboutFragment extends Fragment {
                 R.string.about_build_fmt, BuildConfig.BUILD_TIME));
         ((TextView) v.findViewById(R.id.about_package)).setText(getString(
                 R.string.about_package_fmt, BuildConfig.APPLICATION_ID));
+        v.post(new Runnable() {
+            @Override
+            public void run() {
+                if (getView() == null || !isAdded()) return;
+                playEntrance();
+            }
+        });
+    }
+
+    /** 页面进入：返回标题 + 版本玻璃卡 + 四张说明卡错峰 3D 上浮，版本卡高光扫过一次（尊重系统动画开关）。 */
+    private void playEntrance() {
+        if (entered || getView() == null) return;
+        entered = true;
+        final View versionCard = getView().findViewById(R.id.about_version_card);
+        Motion.enterStagger(70L, getView().findViewById(R.id.about_header), versionCard,
+                getView().findViewById(R.id.card_source), getView().findViewById(R.id.card_account),
+                getView().findViewById(R.id.card_sync), getView().findViewById(R.id.card_license));
+        if (versionCard != null) {
+            versionCard.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (getView() == null) return;
+                    Motion.sheen(versionCard, 24f);
+                }
+            }, 140L);
+        }
     }
 }

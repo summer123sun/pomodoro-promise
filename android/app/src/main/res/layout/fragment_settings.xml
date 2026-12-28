@@ -1,258 +1,714 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- 设置页（重设计 v2：纸色体系 + 单层卡片 + 框上植物 / 动物装饰）：
+     ① 去「框上叠框」：分组卡（row_account / card_prefs / card_data / card_about）本身是唯一一层卡片，
+        组内每一行改为「分组里平铺的行」——行不再有自己的卡片背景，行间用 1dp 发丝线（@color/line）分隔；
+        分组卡改用项目既有的存根式白卡 bg_group_card（22dp 圆角 + card 实底 + 细边 + 6dp 投影），与其它页面一致。
+     ② 去琥珀配色：根背景由 SettingsBackdropDrawable 提供（header_start → header_end → paper 暖纸渐变 +
+        极淡植物色光斑 + 纸纹 + 叶片剪影），与其它页面纸色体系统一。
+     ③ 框上植物 / 动物：每张分组卡的右上角骑着一枚小装饰（账号=幼芽 / 偏好=叶片 / 数据=果实 / 关于=小鸟），
+        由 SettingsFragment 用单一 ambient ticker 驱动持续微动（生长 / 轻摆 / 呼吸 / 浮动），不遮挡文字与点击。
+     ④ 行首图标底由 SettingsFragment 换成纸感圆徽章（GlassBadgeDrawable），XML 内 bg_tile_* 仅作静态回退。
+     保留全部旧 id：row_account、row_timer、row_sync、row_export、row_import、row_about、tv_avatar、
+     tv_account_name、tv_timer_summary、tv_sync_summary、tv_about_version、sw_background_ring、card_prefs、
+     card_data、card_about、settings_scroll、badge_account、iv_icon_timer、iv_icon_sync、iv_icon_bell、
+     iv_icon_export、iv_icon_import、iv_icon_about、iv_chevron_account、iv_chevron_timer、iv_chevron_sync、
+     iv_chevron_export、iv_chevron_import、iv_chevron_about、row_background_ring。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/paper"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
 
-    <LinearLayout
+    <ScrollView
+        android:id="@+id/settings_scroll"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
-        <TextView
-            style="@style/PP.ScreenTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/settings_title" />
-
-        <TextView
-            style="@style/PP.Muted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="@string/settings_hint" />
-
-        <!-- 账号行：进入本地账号页 -->
         <LinearLayout
-            android:id="@+id/row_account"
-            style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/page_padding"
+            android:paddingTop="14dp"
+            android:paddingEnd="@dimen/page_padding"
+            android:paddingBottom="104dp">
 
-            <TextView
-                android:id="@+id/tv_avatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_avatar"
-                android:gravity="center"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
+            <!-- 账号卡：独立一张卡（卡内只有一行，不构成叠框）；右上角骑一枚幼芽装饰 -->
+            <FrameLayout
+                android:id="@+id/row_account"
+                android:foreground="@drawable/bg_press_ripple_22"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tv_account_name"
-                    style="@style/PP.BodyLarge"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <TextView
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_account_hint" />
-            </LinearLayout>
-
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginStart="4dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_chevron_right"
-                app:tint="@color/muted" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <!-- 计时设置行 -->
-            <LinearLayout
-                android:id="@+id/row_timer"
-                style="@style/PP.ListRow"
-                android:background="?attr/selectableItemBackground"
+                android:background="@drawable/bg_group_card"
                 android:clickable="true"
-                android:focusable="true">
-
-                <TextView
-                    style="@style/PP.RowLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/settings_timer_title" />
-
-                <TextView
-                    android:id="@+id/tv_timer_summary"
-                    style="@style/PP.RowValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="4dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/muted" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/line" />
-
-            <!-- 局域网同步行：进入同步子页 -->
-            <LinearLayout
-                android:id="@+id/row_sync"
-                style="@style/PP.ListRow"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
-
-                <TextView
-                    style="@style/PP.RowLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/settings_sync_title" />
-
-                <TextView
-                    android:id="@+id/tv_sync_summary"
-                    style="@style/PP.RowValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="4dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/muted" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/settings_section_data" />
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/row_export"
-                style="@style/PP.ListRow"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
+                android:clipChildren="false"
+                android:elevation="@dimen/elevation_card"
                 android:focusable="true"
-                android:orientation="vertical">
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow">
 
-                <TextView
-                    style="@style/PP.RowLabel"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/settings_export" />
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="14dp">
 
-                <TextView
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_export_hint" />
-            </LinearLayout>
+                    <TextView
+                        style="@style/PP.Overline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/settings_section_account"
+                        android:letterSpacing="0.02"
+                        android:textSize="12sp"
+                        android:textFontWeight="600" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/line" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-            <LinearLayout
-                android:id="@+id/row_import"
-                style="@style/PP.ListRow"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="vertical">
+                        <FrameLayout
+                            android:id="@+id/badge_account"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="4dp">
 
-                <TextView
-                    style="@style/PP.RowLabel"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_import" />
+                            <TextView
+                                android:id="@+id/tv_avatar"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@drawable/bg_avatar"
+                                android:gravity="center"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </FrameLayout>
 
-                <TextView
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_import_hint" />
-            </LinearLayout>
-        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/settings_section_about" />
+                            <TextView
+                                android:id="@+id/tv_account_name"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:fontFamily="@font/misans"
+                                android:maxLines="1"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
 
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_account_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/row_about"
-                style="@style/PP.ListRow"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+                        <ImageView
+                            android:id="@+id/iv_chevron_account"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+                </LinearLayout>
 
-                <TextView
-                    style="@style/PP.RowLabel"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/settings_about" />
-
-                <TextView
-                    android:id="@+id/tv_about_version"
-                    style="@style/PP.RowValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginStart="4dp"
+                <ImageView
+                    android:id="@+id/deco_account"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-13dp"
+                    android:layout_marginEnd="-9dp"
+                    android:contentDescription="@null"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/muted" />
-            </LinearLayout>
+                    android:src="@drawable/deco_settings_sprout" />
+            </FrameLayout>
+
+            <!-- 分组卡：计时设置 / 局域网同步 / 后台响铃（组内平铺的行，无行卡） -->
+            <FrameLayout
+                android:id="@+id/card_prefs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_group_card"
+                android:clipChildren="false"
+                android:elevation="@dimen/elevation_card"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        style="@style/PP.Overline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="56dp"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/settings_section_prefs"
+                        android:letterSpacing="0.02"
+                        android:textSize="12sp"
+                        android:textFontWeight="600" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/row_timer"
+                        android:foreground="@drawable/bg_settings_row_press"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp">
+
+                        <ImageView
+                            android:id="@+id/iv_icon_timer"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_tomato"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_nav_today"
+                            android:tint="@color/tomato_text" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/settings_timer_title"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_timer_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_timer_summary"
+                            style="@style/PP.RowValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:maxWidth="140dp" />
+
+                        <ImageView
+                            android:id="@+id/iv_chevron_timer"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/row_sync"
+                        android:foreground="@drawable/bg_settings_row_press"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp">
+
+                        <ImageView
+                            android:id="@+id/iv_icon_sync"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_indigo"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_sync"
+                            android:tint="@color/stat_text" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/settings_sync_title"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_sync_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_sync_summary"
+                            style="@style/PP.RowValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:ellipsize="end"
+                            android:maxWidth="112dp"
+                            android:singleLine="true" />
+
+                        <ImageView
+                            android:id="@+id/iv_chevron_sync"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/row_background_ring"
+                        android:foreground="@drawable/bg_settings_row_press"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp">
+
+                        <ImageView
+                            android:id="@+id/iv_icon_bell"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_amber"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_bell"
+                            android:tint="@color/warn_text" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/settings_background_ring"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_background_ring_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/sw_background_ring"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/deco_prefs"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-13dp"
+                    android:layout_marginEnd="-9dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/deco_settings_leaf" />
+            </FrameLayout>
+
+            <!-- 分组卡：导出 / 导入 -->
+            <FrameLayout
+                android:id="@+id/card_data"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_group_card"
+                android:clipChildren="false"
+                android:elevation="@dimen/elevation_card"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        style="@style/PP.Overline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="56dp"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/settings_section_data"
+                        android:letterSpacing="0.02"
+                        android:textSize="12sp"
+                        android:textFontWeight="600" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/row_export"
+                        android:foreground="@drawable/bg_settings_row_press"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp">
+
+                        <ImageView
+                            android:id="@+id/iv_icon_export"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_teal"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_export"
+                            android:tint="@color/ok_text" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/settings_export"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_export_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/iv_chevron_export"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/row_import"
+                        android:foreground="@drawable/bg_settings_row_press"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp">
+
+                        <ImageView
+                            android:id="@+id/iv_icon_import"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_indigo"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_import"
+                            android:tint="@color/stat_text" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/settings_import"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_import_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/iv_chevron_import"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="8dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/deco_data"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-13dp"
+                    android:layout_marginEnd="-9dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/deco_settings_berry" />
+            </FrameLayout>
+
+            <!-- 分组卡：关于 -->
+            <FrameLayout
+                android:id="@+id/card_about"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_group_card"
+                android:clipChildren="false"
+                android:elevation="@dimen/elevation_card"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        style="@style/PP.Overline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="56dp"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/settings_section_about"
+                        android:letterSpacing="0.02"
+                        android:textSize="12sp"
+                        android:textFontWeight="600" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="64dp"
+                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/line" />
+
+                    <LinearLayout
+                        android:id="@+id/row_about"
+                        android:foreground="@drawable/bg_settings_row_press"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingTop="10dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="10dp">
+
+                        <ImageView
+                            android:id="@+id/iv_icon_about"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_tomato"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_info"
+                            android:tint="@color/tomato_text" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/settings_about"
+                                android:textColor="@color/ink"
+                                android:textFontWeight="600"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                style="@style/PP.Muted"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/settings_about_hint"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_about_version"
+                            style="@style/PP.RowValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:ellipsize="end"
+                            android:maxWidth="112dp"
+                            android:singleLine="true" />
+
+                        <ImageView
+                            android:id="@+id/iv_chevron_about"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/deco_about"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-13dp"
+                    android:layout_marginEnd="-9dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/deco_settings_bird" />
+            </FrameLayout>
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</FrameLayout>

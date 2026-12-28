@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 编辑昵称与头像弹窗（PLAN-9 步骤 C）：玻璃圆角输入 + 头像色胶囊选项；保留 id et_nickname / avatar_tomato / avatar_ok / avatar_ink，
+     不改 Dialog 逻辑。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,18 +11,20 @@
         android:id="@+id/et_nickname"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:background="@drawable/bg_input"
+        android:background="@drawable/bg_glass_input"
         android:hint="@string/account_nickname_hint"
         android:importantForAutofill="no"
         android:inputType="text"
         android:maxLength="20"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
         android:singleLine="true"
+        android:textColor="@color/ink"
+        android:textColorHint="@color/muted"
         android:textSize="15sp" />
 
     <TextView
-        style="@style/PP.Muted"
+        style="@style/PP.Overline"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
@@ -30,6 +34,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:baselineAligned="false"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton

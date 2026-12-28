@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_settings_berry：设置页数据分组卡右上角装饰（番茄果实）。填充 / 描边全部使用 @color token。
+     由 SettingsFragment 驱动「果实呼吸」：scale 0.95→1.05 缓慢起伏（周期约 3.6s）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@color/tomato" android:pathData="M14,9.5 C17.9,9.5 21,12.6 21,16.5 C21,20.4 17.9,23.5 14,23.5 C10.1,23.5 7,20.4 7,16.5 C7,12.6 10.1,9.5 14,9.5 Z" />
+    <path android:fillColor="@color/ok_text" android:pathData="M13.4,9.6 C11.6,6.4 8,5 4.8,5.8 C5.8,9.2 8.8,11 12.4,11 C12.6,10.6 13,10.1 13.4,9.6 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M14,9.6 C14,6.8 14.8,4.8 16.8,3.4" />
+    <path android:fillColor="@color/tile_amber" android:pathData="M9,23.5 C10.2,23.5 11,22.7 11,21.6 C11,20.5 10.2,19.7 9,19.7 C7.8,19.7 7,20.5 7,21.6 C7,22.7 7.8,23.5 9,23.5 Z" />
+</vector>

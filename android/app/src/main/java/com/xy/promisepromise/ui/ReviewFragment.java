@@ -1,19 +1,25 @@
 package com.xy.promisepromise.ui;
 
-import android.content.res.ColorStateList;
+import android.animation.ValueAnimator;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.button.MaterialButton;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
 import com.xy.promisepromise.model.AppState;
@@ -21,6 +27,8 @@ import com.xy.promisepromise.model.DrumBufferRope;
 import com.xy.promisepromise.model.RecordRow;
 import com.xy.promisepromise.model.Stats;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,8 +36,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 回顾视图：记录表四列（日期 / 番茄钟数 / 预估误差 / 重估次数）、
- * 三项统计、鼓-缓冲区-绳子仪表、每日回顾四步步骤条。
+ * 回顾视图（PLAN-9 §4.3 / 步骤 C；PLAN-18 §2 L1「水光月镜」升级）：
+ *  - 冷调水光背景（ReviewBackdropDrawable：冷渐变 + 柔光水团 + 流动焦散带 + 上浮气泡 + 星芒，滚动视差）；
+ *  - 日历卡（GlassCalendarView #431 自绘浅色透明玻璃板 + 清澈水纹：亮边 / 柔落影 / 周期扫光，轻浮 + 轻 3D 倾斜）；
+ *  - 选中日摘要 3D 立体玻璃票根（切日 3D 翻牌淡入 + 数字滚动）；
+ *  - 三项统计悬浮玻璃小块（错峰轻浮 + 按压回弹）；节奏与余量深色水光玻璃板（低 α 焦散 + 印章入场增强）；
+ *  - 每日记录玻璃条（立体 + 按压回弹 + 入场错峰）；今日回顾四步 3D 果冻按键 + 液态玻璃滑块；
+ *  - 保留全部既有 id 与业务请求链路（sendStage / render / AppController.Listener）。
  */
 public class ReviewFragment extends Fragment implements AppController.Listener {
 
@@ -41,15 +54,62 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private static final int[] STAGE_BUTTON_IDS = {
             R.id.btn_tracked, R.id.btn_recorded, R.id.btn_processed, R.id.btn_visualized
     };
+    private static final float[] CHIP_FLOAT_PERIOD_S = { 5.2f, 6.0f, 5.6f };
+    private static final float[] CHIP_FLOAT_PHASE = { 0f, 2.1f, 4.2f };
+    private static final float CHIP_FLOAT_DP = 1.35f;
+    private static final float CARD_FLOAT_DP = 2.5f;
+    private static final float CARD_FLOAT_PERIOD_S = 6f;
+    private static final float MAX_TILT_DEG = 4f;
 
     private AppController controller;
     private LinearLayout recordContainer;
-    private TextView statAvgDaily;
-    private TextView statAvgPerActivity;
-    private TextView statAvgLead;
+    private OdometerTextView statAvgDaily;
+    private OdometerTextView statAvgPerActivity;
+    private OdometerTextView statAvgLead;
+    private TextView statAvgDailyLabel;
+    private TextView statAvgPerActivityLabel;
+    private TextView statAvgLeadLabel;
     private TextView rope;
     private TextView reviewStatus;
-    private MaterialButton[] stageButtons;
+    private AppCompatButton[] stageButtons;
+    private JellyButtonDrawable[] stageDrawables;
+    private TabsIndicatorView stageIndicator;
+    private LinearLayout stageTabs;
+
+    private View reviewScroll;
+    private View cardCalendar;
+    private View statsRow;
+    private View ropeCard;
+    private View cardRecords;
+    private View stagesCard;
+    private GlassCalendarView calendar;
+    private TextView daySummary;
+    private View daySummaryTicket;
+    private OdometerTextView summaryDay;
+    private TextView summaryWeekday;
+    /** 上一次渲染摘要的日期（变化时播淡入 + 4dp 上移；首次不播） */
+    private String lastSummaryIso;
+    private boolean entered;
+
+    private ReviewBackdropDrawable backdrop;
+    private GlassPanelDrawable calendarPanel;
+    private GlassPanelDrawable ticketPanel;
+    private GlassPanelDrawable ropePanel;
+    private GlassPanelDrawable recordsPanel;
+    private GlassPanelDrawable stagesPanel;
+    private GlassPanelDrawable tabsTrayPanel;
+    private View[] statChips;
+    private PressTarget[] fixedPressTargets;
+    private final List<PressTarget> rowPressTargets = new ArrayList<PressTarget>();
+
+    private ValueAnimator ambientAnim;
+    private long ambientBaseMs;
+    private float ambientSecBase;
+    private float ambientSeconds;
+    private PressTarget activePress;
+    private float pressDownRawX;
+    private float pressDownRawY;
+    private final int[] locScratch = new int[2];
 
     /** 已经播过进场动画的记录日期（避免刷新时反复重播，SPEC §15.5） */
     private final Set<String> animatedDates = new LinkedHashSet<String>();
@@ -67,14 +127,67 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         statAvgDaily = v.findViewById(R.id.stat_avg_daily);
         statAvgPerActivity = v.findViewById(R.id.stat_avg_per_activity);
         statAvgLead = v.findViewById(R.id.stat_avg_lead);
+        statAvgDailyLabel = v.findViewById(R.id.stat_avg_daily_label);
+        statAvgPerActivityLabel = v.findViewById(R.id.stat_avg_per_activity_label);
+        statAvgLeadLabel = v.findViewById(R.id.stat_avg_lead_label);
         rope = v.findViewById(R.id.rope);
         reviewStatus = v.findViewById(R.id.review_status);
-        stageButtons = new MaterialButton[STAGES.length];
+        stageIndicator = v.findViewById(R.id.stage_indicator);
+        stageTabs = v.findViewById(R.id.stage_tabs);
+        reviewScroll = v.findViewById(R.id.review_scroll);
+        cardCalendar = v.findViewById(R.id.card_calendar);
+        statsRow = v.findViewById(R.id.review_stats);
+        ropeCard = v.findViewById(R.id.rope_card);
+        cardRecords = v.findViewById(R.id.card_records);
+        stagesCard = v.findViewById(R.id.review_stages);
+        calendar = v.findViewById(R.id.glass_calendar);
+        daySummary = v.findViewById(R.id.tv_day_summary);
+        daySummaryTicket = v.findViewById(R.id.day_summary_ticket);
+        summaryDay = v.findViewById(R.id.tv_summary_day);
+        summaryWeekday = v.findViewById(R.id.tv_summary_weekday);
+
+        // 页面水光冷调背景 + 滚动视差 / 按压反馈监听
+        backdrop = new ReviewBackdropDrawable(requireContext());
+        v.setBackground(backdrop);
+        if (reviewScroll != null) {
+            reviewScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+                @Override
+                public void onScrollChange(View view, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {
+                    if (backdrop != null) backdrop.setScrollOffset(scrollY);
+                }
+            });
+            reviewScroll.setOnTouchListener(new View.OnTouchListener() {
+                @Override
+                public boolean onTouch(View view, MotionEvent event) {
+                    return handleScrollPressTouch(event);
+                }
+            });
+        }
+
+        if (statsRow instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) statsRow;
+            int count = group.getChildCount();
+            statChips = new View[count];
+            for (int i = 0; i < count; i++) {
+                statChips[i] = group.getChildAt(i);
+            }
+        }
+        applyTicketBackgrounds();
+        stageButtons = new AppCompatButton[STAGES.length];
+        stageDrawables = new JellyButtonDrawable[STAGES.length];
 
         for (int i = 0; i < STAGES.length; i++) {
             final String stage = STAGES[i];
-            MaterialButton button = v.findViewById(STAGE_BUTTON_IDS[i]);
+            AppCompatButton button = v.findViewById(STAGE_BUTTON_IDS[i]);
             stageButtons[i] = button;
+            JellyButtonDrawable jelly = new JellyButtonDrawable(requireContext());
+            stageDrawables[i] = jelly;
+            button.setBackgroundTintList(null);
+            button.setBackground(jelly);
+            button.setElevation(0f);
+            button.setStateListAnimator(null);
+            button.setGravity(Gravity.CENTER);
+            attachScaleBounce(button, 0.94f);
             button.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
@@ -82,23 +195,473 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
                 }
             });
         }
+        stageIndicator.bind(stageTabs, stageButtons);
+
+        if (calendar != null) {
+            calendar.setOnDaySelectedListener(new GlassCalendarView.OnDaySelectedListener() {
+                @Override
+                public void onDaySelected(LocalDate date) {
+                    renderDaySummary(date);
+                }
+            });
+            calendar.setOnTiltListener(new GlassCalendarView.OnTiltListener() {
+                @Override
+                public void onTilt(float xNorm, float yNorm, boolean dragging) {
+                    applyCardTilt(xNorm, yNorm, dragging);
+                }
+            });
+        }
+
+        v.post(new Runnable() {
+            @Override
+            public void run() {
+                if (getView() == null || !isAdded()) return;
+                playEntrance();
+            }
+        });
+    }
+
+    /** PLAN-18 §2 L1：回顾页各卡片改液态水光玻璃面板 / 深色水光玻璃 / 立体票根（全部保留既有 id 与 padding）。 */
+    private void applyTicketBackgrounds() {
+        if (getContext() == null) return;
+        final android.content.Context ctx = requireContext();
+        int card = ContextCompat.getColor(ctx, R.color.card);
+        int paper = ContextCompat.getColor(ctx, R.color.paper);
+        int indigo = ContextCompat.getColor(ctx, R.color.indigo);
+        int indigoSoft = ContextCompat.getColor(ctx, R.color.indigo_soft);
+        int statText = ContextCompat.getColor(ctx, R.color.stat_text);
+        int tomato = ContextCompat.getColor(ctx, R.color.tomato);
+        int deep = ContextCompat.getColor(ctx, R.color.deep);
+
+        if (cardCalendar != null) {
+            // 浅色透明玻璃板：日历由 GlassCalendarView 自绘（外层卡片不再叠面板）
+            calendarPanel = null;
+            cardCalendar.setBackground(null);
+            cardCalendar.setElevation(0f);
+            cardCalendar.setCameraDistance(8000f * getResources().getDisplayMetrics().density);
+        }
+        if (daySummaryTicket != null) {
+            ticketPanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(20f)
+                    .setFillColor(paper, 224)
+                    .setAccentColor(tomato)
+                    .setCausticEnabled(false)
+                    .setLipDp(4f)
+                    .setShadowStrength(0.8f)
+                    .setRimStrength(0.85f)
+                    .setSheenEnabled(false)
+                    .setPressable(true);
+            daySummaryTicket.setBackground(ticketPanel);
+            daySummaryTicket.setElevation(0f);
+            daySummaryTicket.setCameraDistance(8000f * getResources().getDisplayMetrics().density);
+        }
+        GlassPanelDrawable[] chipPanels = null;
+        if (statChips != null) {
+            chipPanels = new GlassPanelDrawable[statChips.length];
+            for (int i = 0; i < statChips.length; i++) {
+                View chip = statChips[i];
+                if (chip == null) continue;
+                GlassPanelDrawable chipPanel = new GlassPanelDrawable(ctx)
+                        .setCornerRadiusDp(18f)
+                        .setFillColor(card, 178)
+                        .setAccentColor(i == 1 ? statText : indigo)
+                        .setCausticEnabled(false)
+                        .setLipDp(2.6f)
+                        .setShadowStrength(0.55f)
+                        .setRimStrength(0.8f)
+                        .setSheenEnabled(false)
+                        .setPressable(true);
+                chipPanels[i] = chipPanel;
+                chip.setBackground(chipPanel);
+                chip.setElevation(0f);
+            }
+        }
+        if (ropeCard != null) {
+            ropePanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(26f)
+                    .setDark(true)
+                    .setFillColor(deep, 242)
+                    .setAccentColor(indigo)
+                    .setCausticEnabled(false)
+                    .setLipDp(4.5f)
+                    .setShadowStrength(0.85f)
+                    .setRimStrength(0.85f)
+                    .setSheenEnabled(true)
+                    .setSheenPeriodMs(7600L)
+                    .setPressable(false);
+            ropeCard.setBackground(ropePanel);
+            ropeCard.setElevation(0f);
+        }
+        if (cardRecords != null) {
+            recordsPanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(24f)
+                    .setFillColor(card, 186)
+                    .setAccentColor(indigo)
+                    .setCausticEnabled(false)
+                    .setLipDp(4f)
+                    .setShadowStrength(0.75f)
+                    .setRimStrength(0.82f)
+                    .setSheenEnabled(false)
+                    .setPressable(false);
+            cardRecords.setBackground(recordsPanel);
+            cardRecords.setElevation(0f);
+        }
+        if (stagesCard != null) {
+            stagesPanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(24f)
+                    .setFillColor(card, 186)
+                    .setAccentColor(indigo)
+                    .setCausticEnabled(false)
+                    .setLipDp(4f)
+                    .setShadowStrength(0.75f)
+                    .setRimStrength(0.82f)
+                    .setSheenEnabled(false)
+                    .setPressable(false);
+            stagesCard.setBackground(stagesPanel);
+            stagesCard.setElevation(0f);
+        }
+        if (stageTabs != null) {
+            tabsTrayPanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(18f)
+                    .setFillColor(card, 150)
+                    .setAccentColor(indigo)
+                    .setCausticEnabled(false)
+                    .setLipDp(2.5f)
+                    .setShadowStrength(0.45f)
+                    .setRimStrength(0.65f)
+                    .setSheenEnabled(false)
+                    .setPressable(false);
+            stageTabs.setBackground(tabsTrayPanel);
+            stageTabs.setElevation(0f);
+        }
+
+        // 非可点击卡片的按压反馈目标（由 review_scroll 统一命中判定）
+        int fixedCount = (daySummaryTicket != null ? 1 : 0) + (statChips != null ? statChips.length : 0);
+        if (fixedCount > 0) {
+            fixedPressTargets = new PressTarget[fixedCount];
+            int idx = 0;
+            if (daySummaryTicket != null) {
+                fixedPressTargets[idx++] = new PressTarget(daySummaryTicket, ticketPanel, 0.975f);
+            }
+            if (statChips != null) {
+                for (int i = 0; i < statChips.length; i++) {
+                    if (statChips[i] != null && chipPanels != null) {
+                        fixedPressTargets[idx++] = new PressTarget(statChips[i], chipPanels[i], 0.95f);
+                    }
+                }
+            }
+        }
+    }
+
+    /** 页面进入：页头 / 日历板 / 摘要 / 统计 / 票根 / 记录 / 四步错峰 3D 上浮淡入，玻璃面板高光扫过一次（尊重系统动画开关）。 */
+    private void playEntrance() {
+        if (entered || getView() == null) return;
+        entered = true;
+        Motion.enterUp3D(cardCalendar, 40L, 18f, 0.96f, 8f, 460L);
+        Motion.enterUp3D(daySummaryTicket, 140L, 12f, 0.95f, 7f, 420L);
+        if (statChips != null) {
+            for (int i = 0; i < statChips.length; i++) {
+                if (statChips[i] == null) continue;
+                Motion.enterUp3D(statChips[i], 190L + i * 48L, 14f, 0.94f, 7f, 420L);
+            }
+        }
+        Motion.enterUp3D(ropeCard, 330L);
+        Motion.enterUp3D(cardRecords, 380L);
+        Motion.enterUp3D(stagesCard, 430L);
+        if (stageButtons != null) {
+            for (int i = 0; i < stageButtons.length; i++) {
+                Motion.enterUp3D(stageButtons[i], 480L + i * 44L, 10f, 0.92f, 6f, 380L);
+            }
+        }
+        if (cardCalendar != null) {
+            cardCalendar.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (getView() == null) return;
+                    Motion.sheen(cardCalendar, 28f);
+                    if (ropeCard != null) {
+                        Motion.sheen(ropeCard, 26f);
+                    }
+                }
+            }, 120L);
+        }
+        if (getView() != null) {
+            getView().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (getView() == null) return;
+                    startAmbient();
+                }
+            }, 820L);
+        }
+    }
+
+    // ---------------- 轻浮 / 倾斜 / 按压反馈 ----------------
+
+    private void startAmbient() {
+        if (getView() == null || getContext() == null || !Motion.animationsEnabled(requireContext())) {
+            resetAmbientTranslation();
+            return;
+        }
+        if (ambientAnim != null) return;
+        ambientBaseMs = SystemClock.uptimeMillis();
+        ambientSeconds = ambientSecBase;
+        ambientAnim = ValueAnimator.ofFloat(0f, 1f);
+        ambientAnim.setDuration(1000L);
+        ambientAnim.setRepeatCount(ValueAnimator.INFINITE);
+        ambientAnim.setInterpolator(new LinearInterpolator());
+        ambientAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                ambientSeconds = ambientSecBase + (SystemClock.uptimeMillis() - ambientBaseMs) / 1000f;
+                applyAmbient(ambientSeconds);
+            }
+        });
+        ambientAnim.start();
+    }
+
+    private void applyAmbient(float t) {
+        final float density = getResources().getDisplayMetrics().density;
+        if (cardCalendar != null) {
+            cardCalendar.setTranslationY((float) Math.sin(2.0 * Math.PI * t / CARD_FLOAT_PERIOD_S)
+                    * CARD_FLOAT_DP * density);
+        }
+        if (statChips != null) {
+            for (int i = 0; i < statChips.length && i < CHIP_FLOAT_PERIOD_S.length; i++) {
+                View chip = statChips[i];
+                if (chip == null) continue;
+                chip.setTranslationY((float) Math.sin(2.0 * Math.PI * t / CHIP_FLOAT_PERIOD_S[i]
+                        + CHIP_FLOAT_PHASE[i]) * CHIP_FLOAT_DP * density);
+            }
+        }
+    }
+
+    private void stopAmbient() {
+        if (ambientAnim != null) {
+            ambientSecBase = ambientSeconds;
+            ambientAnim.cancel();
+            ambientAnim = null;
+        }
+        resetAmbientTranslation();
+    }
+
+    private void resetAmbientTranslation() {
+        if (cardCalendar != null) cardCalendar.setTranslationY(0f);
+        if (statChips != null) {
+            for (int i = 0; i < statChips.length; i++) {
+                if (statChips[i] != null) statChips[i].setTranslationY(0f);
+            }
+        }
+    }
+
+    /** 拖动 / 切月时日历玻璃板轻 3D 倾斜（rotationX/Y ≤ 4°，松手弹簧回弹；纯视觉）。 */
+    private void applyCardTilt(float xNorm, float yNorm, boolean dragging) {
+        if (cardCalendar == null || getContext() == null) return;
+        if (!Motion.animationsEnabled(requireContext())) return;
+        final float density = getResources().getDisplayMetrics().density;
+        cardCalendar.setCameraDistance(8000f * density);
+        cardCalendar.animate().cancel();
+        if (dragging) {
+            cardCalendar.setRotationY(clampNorm(xNorm) * MAX_TILT_DEG);
+            cardCalendar.setRotationX(clampNorm(-yNorm) * MAX_TILT_DEG);
+        } else {
+            cardCalendar.animate()
+                    .rotationX(0f)
+                    .rotationY(0f)
+                    .setDuration(380L)
+                    .setInterpolator(Motion.springInterpolator())
+                    .start();
+        }
+    }
+
+    private static float clampNorm(float value) {
+        return Math.max(-1f, Math.min(1f, value));
+    }
+
+    /** 非可点击卡片的按压反弹：由 review_scroll 的触摸流做命中判定（不影响滚动与可点击子控件）。 */
+    private boolean handleScrollPressTouch(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            pressDownRawX = event.getRawX();
+            pressDownRawY = event.getRawY();
+            releaseActivePress();
+            PressTarget target = findPressTarget(pressDownRawX, pressDownRawY);
+            if (target != null) {
+                activePress = target;
+                applyPressVisual(target, true);
+            }
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (activePress != null) {
+                float dx = event.getRawX() - pressDownRawX;
+                float dy = event.getRawY() - pressDownRawY;
+                float slop = 14f * getResources().getDisplayMetrics().density;
+                if (dx * dx + dy * dy > slop * slop) releaseActivePress();
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                || action == MotionEvent.ACTION_POINTER_UP) {
+            releaseActivePress();
+        }
+        return false;
+    }
+
+    private PressTarget findPressTarget(float rawX, float rawY) {
+        for (int i = rowPressTargets.size() - 1; i >= 0; i--) {
+            PressTarget target = rowPressTargets.get(i);
+            if (target != null && containsPoint(target.view, rawX, rawY)) return target;
+        }
+        if (fixedPressTargets != null) {
+            for (int i = fixedPressTargets.length - 1; i >= 0; i--) {
+                PressTarget target = fixedPressTargets[i];
+                if (target != null && containsPoint(target.view, rawX, rawY)) return target;
+            }
+        }
+        return null;
+    }
+
+    private boolean containsPoint(View view, float rawX, float rawY) {
+        if (view == null || view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0) {
+            return false;
+        }
+        view.getLocationOnScreen(locScratch);
+        return rawX >= locScratch[0] && rawX <= locScratch[0] + view.getWidth()
+                && rawY >= locScratch[1] && rawY <= locScratch[1] + view.getHeight();
+    }
+
+    private void applyPressVisual(PressTarget target, boolean down) {
+        View view = target.view;
+        if (view == null) return;
+        boolean anim = getContext() != null && Motion.animationsEnabled(requireContext());
+        if (down) {
+            if (anim) {
+                view.animate().cancel();
+                view.animate()
+                        .scaleX(target.scale)
+                        .scaleY(target.scale)
+                        .setDuration(110L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+            }
+            if (target.panel != null) target.panel.setPressedState(true);
+        } else {
+            if (anim) {
+                view.animate().cancel();
+                view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(380L)
+                        .setInterpolator(Motion.springInterpolator())
+                        .start();
+            } else {
+                view.setScaleX(1f);
+                view.setScaleY(1f);
+            }
+            if (target.panel != null) target.panel.setPressedState(false);
+        }
+    }
+
+    private void releaseActivePress() {
+        if (activePress != null) {
+            applyPressVisual(activePress, false);
+            activePress = null;
+        }
+    }
+
+    /** 可点击按键的按压缩放回弹（不拦截点击；尊重动画开关）。 */
+    private void attachScaleBounce(final View view, final float pressedScale) {
+        if (view == null) return;
+        view.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (!v.isEnabled()) return false;
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    if (Motion.animationsEnabled(v.getContext())) {
+                        v.animate().cancel();
+                        v.animate().scaleX(pressedScale).scaleY(pressedScale)
+                                .setDuration(100L)
+                                .setInterpolator(new DecelerateInterpolator())
+                                .start();
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    if (Motion.animationsEnabled(v.getContext())) {
+                        v.animate().cancel();
+                        v.animate().scaleX(1f).scaleY(1f)
+                                .setDuration(400L)
+                                .setInterpolator(Motion.springInterpolator())
+                                .start();
+                    } else {
+                        v.setScaleX(1f);
+                        v.setScaleY(1f);
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     @Override
     public void onStart() {
         super.onStart();
+        if (backdrop != null) backdrop.setVisible(true, false);
+        if (calendarPanel != null) calendarPanel.setVisible(true, false);
+        if (ropePanel != null) ropePanel.setVisible(true, false);
         controller = ((MainActivity) requireActivity()).controller();
         controller.addListener(this);
         controller.refreshReview();
         render();
+        if (entered) startAmbient();
     }
 
     @Override
     public void onStop() {
         super.onStop();
+        stopAmbient();
+        if (backdrop != null) backdrop.setVisible(false, false);
+        if (calendarPanel != null) calendarPanel.stop();
+        if (ropePanel != null) ropePanel.stop();
+        if (stageDrawables != null) {
+            for (int i = 0; i < stageDrawables.length; i++) {
+                if (stageDrawables[i] != null) stageDrawables[i].stop();
+            }
+        }
         if (controller != null) {
             controller.removeListener(this);
         }
+    }
+
+    @Override
+    public void onDestroyView() {
+        stopAmbient();
+        releaseActivePress();
+        if (backdrop != null) {
+            backdrop.stop();
+            backdrop.setVisible(false, false);
+        }
+        if (reviewScroll != null) {
+            reviewScroll.setOnScrollChangeListener(null);
+            reviewScroll.setOnTouchListener(null);
+        }
+        if (stageDrawables != null) {
+            for (int i = 0; i < stageDrawables.length; i++) {
+                if (stageDrawables[i] != null) stageDrawables[i].stop();
+            }
+        }
+        rowPressTargets.clear();
+        fixedPressTargets = null;
+        statChips = null;
+        stageDrawables = null;
+        stageButtons = null;
+        backdrop = null;
+        calendarPanel = null;
+        ticketPanel = null;
+        ropePanel = null;
+        recordsPanel = null;
+        stagesPanel = null;
+        tabsTrayPanel = null;
+        entered = false;
+        lastSummaryIso = null;
+        animatedDates.clear();
+        super.onDestroyView();
     }
 
     @Override
@@ -117,14 +680,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     }
 
     private void render() {
-        renderRecords();
+        List<RecordRow> rows = controller.records();
+        renderRecords(rows);
         renderStats();
         renderStages();
+        renderCalendar(rows);
     }
 
-    private void renderRecords() {
+    private void renderRecords(List<RecordRow> rows) {
         recordContainer.removeAllViews();
-        final List<RecordRow> rows = controller.records();
+        rowPressTargets.clear();
+        releaseActivePress();
         if (rows == null || rows.isEmpty()) {
             EmptyStateView empty = new EmptyStateView(requireContext());
             empty.bind(R.drawable.empty_review,
@@ -139,6 +705,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             recordContainer.addView(empty);
             return;
         }
+        final android.content.Context ctx = requireContext();
+        int cardColor = ContextCompat.getColor(ctx, R.color.card);
+        int indigoColor = ContextCompat.getColor(ctx, R.color.indigo);
         int newIndex = Integer.MAX_VALUE;
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         for (RecordRow row : rows) {
@@ -147,6 +716,19 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             ((TextView) item.findViewById(R.id.col_pomodoros)).setText(String.valueOf(row.pomodoros));
             ((TextView) item.findViewById(R.id.col_error)).setText(String.valueOf(row.estimateError));
             ((TextView) item.findViewById(R.id.col_reestimates)).setText(String.valueOf(row.reestimates));
+            GlassPanelDrawable rowPanel = new GlassPanelDrawable(ctx)
+                    .setCornerRadiusDp(14f)
+                    .setFillColor(cardColor, 170)
+                    .setAccentColor(indigoColor)
+                    .setCausticEnabled(false)
+                    .setLipDp(2.2f)
+                    .setShadowStrength(0.45f)
+                    .setRimStrength(0.72f)
+                    .setSheenEnabled(false)
+                    .setPressable(true);
+            item.setBackground(rowPanel);
+            item.setElevation(0f);
+            rowPressTargets.add(new PressTarget(item, rowPanel, 0.975f));
             recordContainer.addView(item);
             if (!animatedDates.contains(row.date)) {
                 animatedDates.add(row.date);
@@ -154,11 +736,15 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             }
         }
         if (newIndex < recordContainer.getChildCount()) {
-            Motion.staggerIn(recordContainer, newIndex);
+            int count = recordContainer.getChildCount();
+            for (int i = newIndex; i < count; i++) {
+                View child = recordContainer.getChildAt(i);
+                Motion.enterUp3D(child, (i - newIndex) * 55L, 14f, 0.94f, 7f, 420L);
+            }
         }
     }
 
-    /** 滚动到「每日回顾」四阶段分区（空状态的主行动按钮） */
+    /** 滚动到「今日回顾」四阶段分区（空状态的主行动按钮） */
     private void scrollToStages() {
         View scroll = requireView().findViewById(R.id.review_scroll);
         View stages = requireView().findViewById(R.id.review_stages);
@@ -169,31 +755,180 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private void renderStats() {
         Stats s = controller.stats();
         if (s == null) {
-            statAvgDaily.setText(R.string.review_stat_pending);
-            statAvgPerActivity.setText(R.string.review_stat_per_activity_pending);
-            statAvgLead.setText(R.string.review_stat_lead_pending);
+            applyStat(statAvgDaily, statAvgDailyLabel, getString(R.string.review_stat_pending));
+            applyStat(statAvgPerActivity, statAvgPerActivityLabel,
+                    getString(R.string.review_stat_per_activity_pending));
+            applyStat(statAvgLead, statAvgLeadLabel, getString(R.string.review_stat_lead_pending));
             rope.setText(R.string.review_rope_pending);
             return;
         }
-        statAvgDaily.setText(getString(R.string.review_stat_daily, trim(s.avgDailyPomodoros)));
-        statAvgPerActivity.setText(getString(R.string.review_stat_per_activity, trim(s.avgPomodorosPerActivity)));
-        statAvgLead.setText(getString(R.string.review_stat_lead, trim(s.avgLeadTimeDays)));
+        applyStat(statAvgDaily, statAvgDailyLabel,
+                getString(R.string.review_stat_daily, trim(s.avgDailyPomodoros)));
+        applyStat(statAvgPerActivity, statAvgPerActivityLabel,
+                getString(R.string.review_stat_per_activity, trim(s.avgPomodorosPerActivity)));
+        applyStat(statAvgLead, statAvgLeadLabel,
+                getString(R.string.review_stat_lead, trim(s.avgLeadTimeDays)));
 
         DrumBufferRope r = s.drumBufferRope;
         rope.setText(getString(R.string.review_rope_fmt, trim(r.drum), r.buffer,
-                Math.round(r.target), r.bufferDays, r.statusLabel(), r.todayPomodoros));
+                Math.round(r.target), r.bufferDays, ropeStatus(r.status), r.todayPomodoros));
+    }
+
+    /**
+     * 状态词 UI 本地化（PLAN-9 §4.3 / SPEC §20.7）：只改显示文案，不改 DrumBufferRope 的 status key 与 statusLabel 语义。
+     */
+    private String ropeStatus(String status) {
+        if (DrumBufferRope.SURPLUS.equals(status)) return getString(R.string.review_status_surplus);
+        if (DrumBufferRope.SCARCE.equals(status)) return getString(R.string.review_status_scarce);
+        return getString(R.string.review_status_balanced);
+    }
+
+    /** 刷新日历数据（有记录日期标记 + 今天）并同步当日摘要 */
+    private void renderCalendar(List<RecordRow> rows) {
+        if (calendar == null) return;
+        AppState state = controller.state();
+        String todayIso = (state != null && state.today != null && !state.today.date.isEmpty())
+                ? state.today.date : null;
+        Map<String, Integer> counts = new LinkedHashMap<String, Integer>();
+        if (rows != null) {
+            for (RecordRow row : rows) {
+                if (row != null && row.date != null && !row.date.isEmpty()) {
+                    counts.put(row.date, row.pomodoros);
+                }
+            }
+        }
+        calendar.setDayCounts(counts);
+        calendar.setRecords(rows, todayIso);
+        renderDaySummary(calendar.getSelectedDate());
+    }
+
+    /** 当日摘要：番茄数 / 预估偏差 / 追加预估次数 / 回顾四步完成情况；无记录显示空态文案。 */
+    private void renderDaySummary(LocalDate date) {
+        if (daySummary == null || date == null || controller == null) return;
+        String iso = date.toString();
+        RecordRow found = null;
+        List<RecordRow> rows = controller.records();
+        if (rows != null) {
+            for (RecordRow row : rows) {
+                if (row != null && iso.equals(row.date)) {
+                    found = row;
+                    break;
+                }
+            }
+        }
+        boolean first = lastSummaryIso == null;
+        boolean changed = !first && !lastSummaryIso.equals(iso);
+        lastSummaryIso = iso;
+        boolean anim = changed && getContext() != null && Motion.animationsEnabled(requireContext());
+        if (summaryDay != null) {
+            summaryDay.setNumber(String.valueOf(date.getDayOfMonth()), anim);
+        }
+        if (summaryWeekday != null) summaryWeekday.setText(weekdayLabel(date));
+        String text;
+        if (found == null) {
+            text = getString(R.string.review_ticket_empty);
+            daySummary.setContentDescription(getString(R.string.review_day_empty_fmt, iso));
+        } else {
+            int done = stagesDone(found);
+            text = getString(R.string.review_ticket_pomodoros_fmt, found.pomodoros, done);
+            daySummary.setContentDescription(getString(R.string.review_day_summary_fmt, iso, found.pomodoros,
+                    found.estimateError, found.reestimates, done));
+        }
+        daySummary.setText(text);
+        // 选中日期切换：摘要文字淡入 + 4dp 上移 + 票根 3D 翻牌淡入（一次；尊重系统动画开关）
+        if (anim) {
+            float offset = 4f * getResources().getDisplayMetrics().density;
+            daySummary.animate().cancel();
+            daySummary.setAlpha(0f);
+            daySummary.setTranslationY(offset);
+            daySummary.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(260L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        } else if (first) {
+            daySummary.setAlpha(1f);
+            daySummary.setTranslationY(0f);
+        }
+        if (daySummaryTicket != null) {
+            if (changed) {
+                daySummaryTicket.animate().cancel();
+                if (anim) {
+                    float density = getResources().getDisplayMetrics().density;
+                    daySummaryTicket.setCameraDistance(8000f * density);
+                    daySummaryTicket.setRotationY(24f);
+                    daySummaryTicket.setAlpha(0.35f);
+                    daySummaryTicket.animate()
+                            .rotationY(0f)
+                            .alpha(1f)
+                            .setDuration(340L)
+                            .setInterpolator(Motion.springInterpolator())
+                            .start();
+                } else {
+                    daySummaryTicket.setRotationY(0f);
+                    daySummaryTicket.setAlpha(1f);
+                }
+            } else if (first) {
+                daySummaryTicket.setRotationY(0f);
+                daySummaryTicket.setAlpha(1f);
+            }
+        }
+    }
+
+    /** 选中日摘要左侧的星期标签（沿用 calendar_weekdays 顺序，周日=0）。 */
+    private String weekdayLabel(LocalDate date) {
+        String[] weekdays = getResources().getString(R.string.calendar_weekdays).split(",");
+        int wd = date.getDayOfWeek().getValue() % 7;
+        String wdName = (wd >= 0 && wd < weekdays.length) ? weekdays[wd].trim() : "";
+        return getString(R.string.review_ticket_weekday_fmt, wdName);
+    }
+
+    private int stagesDone(RecordRow row) {
+        int done = 0;
+        for (String stage : STAGES) {
+            if (row.stageDone(stage)) done++;
+        }
+        return done;
+    }
+
+    /** lucian #426 三格统计：把「标签：数值」拆成小标注 + 大号无衬线滚动数字。 */
+    private void applyStat(OdometerTextView valueView, TextView labelView, String full) {
+        String label = "";
+        String value = full == null ? "" : full;
+        int split = value.indexOf('：');
+        if (split < 0) split = value.indexOf(':');
+        if (split >= 0) {
+            label = value.substring(0, split);
+            value = value.substring(split + 1).trim();
+        }
+        labelView.setText(label);
+        valueView.setContentDescription(full);
+        valueView.setNumber(value, true);
     }
 
     private void renderStages() {
         RecordRow today = controller.todayRecord();
         int done = 0;
+        int activeIndex = -1;
         for (int i = 0; i < STAGES.length; i++) {
             boolean finished = today != null && today.stageDone(STAGES[i]);
-            if (finished) done++;
-            MaterialButton button = stageButtons[i];
+            if (finished) {
+                done++;
+                activeIndex = i;
+            }
+            AppCompatButton button = stageButtons[i];
             String label = getString(STAGE_LABEL_RES[i]);
-            button.setText(finished ? getString(R.string.review_stage_done, label) : label);
+            int num = i + 1;
+            button.setText(finished
+                    ? getString(R.string.review_stage_numbered_done, num, label)
+                    : getString(R.string.review_stage_numbered, num, label));
+            button.setSelected(finished);
             styleStageButton(button, finished);
+        }
+        // lucian #416：下划线滑块移到最后完成的步骤（尚未完成则隐藏）
+        if (stageIndicator != null) {
+            stageIndicator.setActive(activeIndex, true);
         }
         if (done == STAGES.length) {
             reviewStatus.setText(R.string.review_status_done);
@@ -204,19 +939,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         }
     }
 
-    /** 已完成步骤：番茄淡底 + 番茄描边 + 墨色文字（彩色只做记号，不做正文色） */
-    private void styleStageButton(MaterialButton button, boolean finished) {
+    /** 编辑风步骤：完成 = 墨色加粗（并同步果冻按键选中态），未完成 = 次要文字 */
+    private void styleStageButton(AppCompatButton button, boolean finished) {
         if (finished) {
-            button.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.tomato_soft)));
             button.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink));
-            button.setStrokeColor(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.tomato)));
+            button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         } else {
-            button.setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
-            button.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink));
-            button.setStrokeColor(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.line_strong)));
+            button.setTextColor(ContextCompat.getColor(requireContext(), R.color.muted_ink));
+            button.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
         }
     }
 
@@ -250,5 +980,18 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private void feedback(String message) {
         if (message == null || message.isEmpty()) return;
         Ui.show(getView(), message);
+    }
+
+    /** 可按压目标（非可点击卡片）：view + 面板 Drawable + 按压缩放。 */
+    private static final class PressTarget {
+        final View view;
+        final GlassPanelDrawable panel;
+        final float scale;
+
+        PressTarget(View view, GlassPanelDrawable panel, float scale) {
+            this.view = view;
+            this.panel = panel;
+            this.scale = scale;
+        }
     }
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_settings_sprout：设置页账号卡右上角装饰（幼芽）。填充 / 描边全部使用 @color token，无硬编码色值。
+     由 SettingsFragment 驱动「小芽生长感」：scale 0.93→1.0 缓慢起伏（周期约 5.4s）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="1.7" android:strokeLineCap="round" android:pathData="M12,21.5 C12,16 12,12 12,8" />
+    <path android:fillColor="@color/ok" android:pathData="M12,13.5 C8.4,13.5 5.5,10.8 5.2,6.4 C9.2,6.6 12,9.4 12,13.5 Z" />
+    <path android:fillColor="@color/teal" android:pathData="M12,11.2 C15.6,11.2 18.5,8.5 18.8,4.1 C14.8,4.3 12,7.1 12,11.2 Z" />
+    <path android:fillColor="@color/tomato" android:pathData="M12,21.5 C10.6,20.4 10.6,18.8 12,18.8 C13.4,18.8 13.4,20.4 12,21.5 Z" />
+</vector>

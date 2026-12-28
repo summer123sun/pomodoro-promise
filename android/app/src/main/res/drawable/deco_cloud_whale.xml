@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_cloud_whale：任务票根存根区装饰插画（PLAN-12 F1）。填充 / 描边全部使用 @color 引用，不出现硬编码色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="72dp"
+    android:viewportWidth="108"
+    android:viewportHeight="72">
+    <path android:fillColor="@color/card" android:strokeColor="@color/line_strong" android:strokeWidth="1.5" android:pathData="M12,22 C12,16 17,12 22,14 C25,9 33,9 36,14 C42,12 47,16 47,22 Z" />
+    <path android:fillColor="@color/card" android:strokeColor="@color/line_strong" android:strokeWidth="1.5" android:pathData="M64,15 C64,10 68,7 72,9 C75,5 81,6 82,10 C87,9 90,12 90,16 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/indigo" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M70,34 C70,26 66,22 62,20 M70,34 C72,26 76,22 80,20" />
+    <path android:fillColor="@color/indigo" android:pathData="M60,15 C62,15 63,16.5 63,18 C63,19.5 62,21 60,21 C58,21 57,19.5 57,18 C57,16.5 58,15 60,15 Z" />
+    <path android:fillColor="@color/indigo" android:pathData="M82,14 C84,14 85,15.5 85,17 C85,18.5 84,20 82,20 C80,20 79,18.5 79,17 C79,15.5 80,14 82,14 Z" />
+    <path android:fillColor="@color/stat_text" android:pathData="M18,48 C24,34 44,30 62,36 C72,40 80,46 92,44 L98,34 C102,42 100,52 94,56 L98,64 C88,62 82,58 78,54 C64,60 40,62 26,56 C20,54 16,52 18,48 Z" />
+    <path android:fillColor="@color/indigo_soft" android:pathData="M30,53 C44,59 62,59 76,53 C68,61 44,64 30,57 Z" />
+    <path android:fillColor="@color/card" android:pathData="M41,41 C42.5,41 43,42.2 43,43.2 C43,44.2 42.5,45.2 41,45.2 C39.5,45.2 39,44.2 39,43.2 C39,42.2 39.5,41 41,41 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/deep" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M48,48 C52,51 57,51 60,48" />
+</vector>

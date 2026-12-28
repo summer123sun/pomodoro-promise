@@ -1160,3 +1160,1165 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 | §13.2 依赖白名单 | 维持不变 | 阶段0~4 零新增 |
 | §15.7 视觉 token 取值与实测口径 | 维持不变（基准载体由 Web `public/styles.css` 改为两端冻结色板：Android `values/values-night/colors.xml` 与 Windows `Theme/Colors*.xaml`） | `tools/contrast-check.js` |
 | §0~§17 原文与历史快照文档（`docs/LIFECYCLE/01~05`、`docs/PLAN/`、`docs/RELEASE-NOTES.md` §1~§8） | 保留不回改 | 本节仅追加 |
+
+## 19. Android 视觉方向重做（2026-12-25 追加）
+
+> **追加声明**：本节只**追加**内容，`§0~§18` 一字未改；自证命令 `git diff --numstat docs/SPEC.md` 的**删除列恒为 0**。
+> **与 §15 的关系**：凡本节与 §15 冲突处（§15.1 色板取值、§15.4 今日页空状态），**以本节为准**；本节未提及处，仍以 §15 为准。
+> **批准来源**：用户 2026-12-25 决定更换色板，并批准三处同步（Android `values/colors.xml` + `values-night/colors.xml`、Windows `Theme/Colors*.xaml`、`tools/contrast-check.js`）；视觉参考为 awwwards minimal 获奖站 Sebastian Fritze（https://sebastianfritze.com/ ，https://www.awwwards.com/sites/sebastian-fritze ）。
+
+### 19.1 §15.1 色板取值替换（token 名称与语义不变）
+
+以 Sebastian Fritze 站实测值为浅色基准（背景 `#F4EFE6`、墨字 `#1F1C18`、次要字 `#6B6358`、细线 `#D8CFBF`），深色为对应暗色衍生：
+
+| token | 语义 | 浅色 | 深色 | 使用约束 |
+|---|---|---|---|---|
+| `tomato` | 主色标记 | `#B5432A` | `#D08462` | **非文字**标记（进度环 / 图标 / 选中指示）；浅色主题下**不作按钮底色** |
+| `tomato-dark` | 主色深 | `#9C3820` | `#C96A4A` | 浅色主题下的**主按钮底色**（深色主按钮用 `tomato`） |
+| `tomato-soft` | 主色淡底 | `#1AB5432A` | `#29D08462` | 选中态底色 |
+| `on-primary` | 主按钮文字 | `#F7F2E8` | `#1A120E` | 只能配 `tomato-dark`（浅）/ `tomato`（深）使用 |
+| `paper` | 页面底色 | `#F4EFE6` | `#16130F` | |
+| `card` | 卡片底色 | `#FBF7EF` | `#201C17` | |
+| `ink` | 正文 | `#1F1C18` | `#F4EFE6` | **正文文字唯一色** |
+| `muted` | 次要文字 | `#6B6358` | `#A79F92` | 13sp / 12px 说明文字 |
+| `line` | 分隔线 / 装饰边 | `#D8CFBF` | `#38322A` | **装饰性**，不承载信息 |
+| `line-strong` | 交互控件边框 | `#8A8175` | `#9A9184` | 输入框等**需要被识别出边界**的控件 |
+| `ok` | 成功标记 | `#3F7D58` | `#5DA97A` | **非文字**标记 |
+| `warn` | 警告标记 | `#B26A1F` | `#E0A24A` | **非文字**标记 |
+| `danger` | 危险 / 错误 | `#C0392B` | `#FF6B5E` | 可作文字（实测合格），也可作标记 |
+
+- 色板语义不变：**文字用墨、彩色做记号**——正文只允许 `ink` / `muted`（错误文案可用 `danger`）；`tomato` / `ok` / `warn` 只做非文字标记；`on-primary` 只配主按钮底（浅 `tomato-dark` / 深 `tomato`）。
+- Android：保留现有 13 个 color 名，`ic_launcher_background` 保持 `#E4572E` 不改；不新增 `tomato_light` 等 token。
+- Windows 专用键同步（只换色，不动结构）：`SubtleColor` / `SubtleBrush` 浅 `#EDE6DA`、深 `#26221C`；`CapsuleColor` / `CapsuleBrush` 浅 `#EDE6DA`、深 `#26221C`；`CapsuleLineColor` / `CapsuleLineBrush` 浅 `#D8CFBF`、深 `#3A342C`；`ShadowColor` 与 `AppFont` 不动。每个 `*Color` 与同名 `*Brush` 取值一致（含 `DangerColor` / `DangerBrush`、`TomatoSoftBrush`）。
+- 三处同步：Android 色板、Windows 两文件（键名完全一致）、`tools/contrast-check.js`（12 token 两端对齐检查 + 全部 18 行配对保留：16 实测 + 2 装饰豁免；阈值不变）。
+
+### 19.2 对比度实测（`node tools/contrast-check.js` 实际输出）
+
+| 前景 | 背景 | 用途 | 阈值 | 浅色 | 深色 | 结论 |
+|---|---|---|---|---|---|---|
+| `ink` | `paper` | 正文 on 页面底 | 4.5 | 14.82 | 16.17 | 通过 |
+| `ink` | `card` | 正文 on 卡片底 | 4.5 | 15.88 | 14.79 | 通过 |
+| `muted` | `paper` | 次要文字 on 页面底 | 4.5 | 5.16 | 7.07 | 通过 |
+| `muted` | `card` | 次要文字 on 卡片底 | 4.5 | 5.53 | 6.47 | 通过 |
+| `danger` | `paper` | 错误文字 on 页面底 | 4.5 | 4.75 | 6.63 | 通过 |
+| `danger` | `card` | 错误文字 on 卡片底 | 4.5 | 5.09 | 6.06 | 通过 |
+| `on_primary` | `tomato_dark` | 浅色主按钮文字 on tomato-dark | 4.5 | 6.27 | 6.30 | 通过 |
+| `on_primary` | `tomato` | 深色主按钮文字 on tomato | 4.5 | 6.27 | 6.30 | 通过 |
+| `line_strong` | `paper` | 输入框边框 on 页面底 | 3.0 | 3.35 | 5.96 | 通过 |
+| `line_strong` | `card` | 输入框边框 on 卡片底 | 3.0 | 3.59 | 5.45 | 通过 |
+| `tomato` | `paper` | 砖红标记 on 页面底 | 3.0 | 4.82 | 6.31 | 通过 |
+| `tomato` | `card` | 砖红标记 on 卡片底 | 3.0 | 5.17 | 5.77 | 通过 |
+| `ok` | `paper` | 成功标记 on 页面底 | 3.0 | 4.28 | 6.54 | 通过 |
+| `ok` | `card` | 成功标记 on 卡片底 | 3.0 | 4.59 | 5.99 | 通过 |
+| `warn` | `paper` | 警告标记 on 页面底 | 3.0 | 3.69 | 8.32 | 通过 |
+| `warn` | `card` | 警告标记 on 卡片底 | 3.0 | 3.95 | 7.61 | 通过 |
+| `line` | `paper` | 分隔线 on 页面底（装饰，不承载信息） | 不适用 | 1.35 | 1.46 | 不适用（装饰性） |
+| `card` | `paper` | 卡片底 on 页面底（非交互容器） | 不适用 | 1.07 | 1.09 | 不适用（装饰性） |
+
+- 结论：对比度未达标 **0** 项；token 不一致 **0** 项；脚本退出码 0。
+- 口径沿用 §15.7：WCAG 2.1，正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记与非文字图形 ≥ 3:1；脚本直接读取两端色板文件计算，结论不得手写。
+
+### 19.3 §15.4 偏离：今日页精简，空状态重新分布
+
+- 今日页精简为「**日期 + 计时环 + 主按钮**」：不再有今日页空状态；空状态集中在**清单 / 回顾 / 设置**三个页面（图形化空状态 + 引导语 + 主行动按钮的要求不变）。
+- 原今日页的其余操作——当前活动、完成 / 撤销、内部 / 外部中断、重估、放弃、事务钟、今日待办、计划外紧急——**迁移至清单页**；R15「移动端可完成全部操作」保持不变（只迁位置，不改规则语义）。
+
+### 19.4 未改动的条款
+
+- §15.2 间距与栅格（卡片圆角 12、1px `line` 描边、`elevation` 1–2dp、等宽数字）继续有效。
+- §15.5 过渡动效数值（150ms / 8dp / stagger 20ms / 切页 120ms 淡入 / 便签 180ms，尊重系统「移除动画」）继续有效。
+- §15.6 无障碍（`contentDescription`、语义化朗读、AutomationProperties / 键盘可达、触控焦点、触控目标 ≥ 48dp）继续有效。
+- §15.7 对比度实测量口径（标准 / 脚本 / 不得手写）继续有效。
+- 不新增图片资源 / 依赖；不改规则引擎与同步协议语义。
+
+## 20. Liquid Glass 3D UI 设计规范（2026-12-25 追加）
+
+> **追加声明**：本节只**追加**内容，`§0~§19` 一字未改；自证命令 `git diff --numstat docs/SPEC.md` 的**删除列恒为 0**。
+> **与 §15 / §19 的关系**：本节是 PLAN-8（Liquid Glass 3D UI 改版）的设计契约。§20.1~§20.3 由阶段 1 落地；凡与 §15 / §19 冲突处（色板取值、圆角 / 描边 / 阴影、字阶、动效时长、渐变与胶囊禁令），**以本节为准**；本节未提及处仍以 §15 / §19 为准。§20.4~§20.7 留给后续阶段（页面顺序、多账号、AI 接口）追加。
+> **批准来源**：用户 2026-12-25 确认视觉方向为 Liquid Glass + 3D Skeuomorphism + Soft UI + Layered Cards + Spatial UI（参考图见 `参考界面图/`），并批准执行 PLAN-8 阶段 1（设计系统 + 公共组件 + 悬浮玻璃底栏 + 计时页样板）。
+
+### 20.1 设计语言与 token
+
+**设计语言**：Liquid Glass 3D UI——暖棕渐变头部、奶油白顶部圆角面板、3D 层叠卡堆（前景白卡 + 粉彩扇形背景卡）、悬浮玻璃胶囊底栏、彩色图标块；玻璃材质用「半透明底 + 白色低透明描边 + 柔和阴影 + 层叠渐变」表达（不依赖 RenderEffect 真实模糊）。继续遵守 §15 底线：零新增第三方依赖、不新增位图与字体（只允许 XML drawable 与 vector）。
+
+**核心 12 token（覆盖 §19.1 的取值；名称与语义不变；Android / Windows / contrast-check 三处同步）**
+
+| token | 浅色 | 深色 | 用途 |
+|---|---|---|---|
+| `tomato` | `#B5432A` | `#D08462` | 番茄红：进度环 / 品牌标记 |
+| `tomato_dark` | `#9C3820` | `#C96A4A` | 主按钮底 |
+| `tomato_soft` | `#1AB5432A` | `#29D08462` | 主色淡底 |
+| `on_primary` | `#FFF8F1` | `#1A120E` | 主按钮文字 / Material onPrimary |
+| `paper` | `#F6F0E8` | `#141218` | 页面底 |
+| `card` | `#FFFFFF` | `#221D2A` | 白卡 / 奶油面板 |
+| `ink` | `#221A16` | `#F6F1EA` | 正文 / 卡片标题 |
+| `muted` | `#6B5F57` | `#B7ADB8` | 次要文字 |
+| `line` | `#EADFD2` | `#3A3343` | 发丝线 / 虚线（装饰） |
+| `line_strong` | `#8A7A6B` | `#9A9184` | 输入框 / 强边界 |
+| `ok` | `#2F7D5B` | `#5DA97A` | 成功标记 |
+| `warn` | `#A85B12` | `#E0A24A` | 警告标记 |
+| `danger` | `#B3261E` | `#FF6B5E` | 错误 / 危险 |
+
+`ic_launcher_background` 保持 `#E4572E`。
+
+**新增共享 14 token**（Android `values/colors.xml` + `values-night/colors.xml`；Windows `Theme/Colors.xaml` + `Colors.Dark.xaml` 的 `<Pascal>Color` 与同名 `<Pascal>Brush` 同值；`tools/contrast-check.js` MAP 对齐）
+
+| token | 浅色 | 深色 | 用途 | Windows 键前缀 |
+|---|---|---|---|---|
+| `indigo` | `#4F46E5` | `#A5B4FC` | 选中态、底栏指示器、AI 强调 | `Indigo` |
+| `indigo_soft` | `#E7E4FF` | `#2A2550` | 靛蓝淡底（图标块 / 选中胶囊 / 环轨道） | `IndigoSoft` |
+| `amber` | `#B45309` | `#FBBF24` | 琥珀强调 / 图标 / 图表 | `Amber` |
+| `teal` | `#0F766E` | `#5EEAD4` | 青绿强调 / 图标 / 图表 | `Teal` |
+| `deep` | `#2E2A5C` | `#3B3470` | 深蓝紫强调卡渐变起点 | `Deep` |
+| `deep_2` | `#3F3888` | `#4A4390` | 深蓝紫强调卡渐变终点 | `Deep2` |
+| `on_deep` | `#FFF8F1` | `#FFF8F1` | 深底 / 暖棕头部上的浅色文字 | `OnDeep` |
+| `on_deep_muted` | `#D6D1F2` | `#D6D1F2` | 深底次文字 | `OnDeepMuted` |
+| `tile_tomato` | `#FBE3DA` | `#3A2620` | 番茄色图标块 / 背景卡 | `TileTomato` |
+| `tile_indigo` | `#E3E0FD` | `#2A2648` | 靛蓝图标块 | `TileIndigo` |
+| `tile_amber` | `#FCEBCB` | `#3A2F1C` | 琥珀图标块 | `TileAmber` |
+| `tile_teal` | `#D5F0EA` | `#183A36` | 青绿图标块 / 背景卡 | `TileTeal` |
+| `header_start` | `#6E3A28` | `#3A2433` | 页面头部渐变起点 | `HeaderStart` |
+| `header_end` | `#95573A` | `#5A3348` | 页面头部渐变终点 | `HeaderEnd` |
+
+**Android 独有材质 token**（不进 Windows 与 contrast-check；浅 / 深）
+
+| token | 浅色 | 深色 | 用途 |
+|---|---|---|---|
+| `glass_fill` | `#CCFFFFFF` | `#1FFFFFFF` | 玻璃圆按钮填充 |
+| `glass_stroke` | `#F2FFFFFF` | `#33FFFFFF` | 玻璃 / 白卡 1dp 描边 |
+| `glass_highlight` | `#66FFFFFF` | `#1AFFFFFF` | 玻璃顶部高光 |
+| `glass_shadow` | `#33000000` | `#66000000` | 阴影色（outlineAmbient / SpotShadowColor） |
+| `sheet_strip` | `#F3EEE8` | `#1B1722` | 面板拖拽把手 |
+| `nav_glass` | `#F2FFFFFF` | `#F2221D2A` | 悬浮底栏 / 头部玻璃胶囊底 |
+
+**圆角 / 间距 / 阴影**
+- 圆角：主视觉卡 28dp（`radius_lg`）；卡片 24dp（`card_radius`）；内嵌小卡 20dp（`radius_sm`）；输入框与次级按钮 16dp；主按钮 / 胶囊 28dp（`radius_pill`）；图标块 14dp；悬浮底栏胶囊 34dp；玻璃圆按钮 50%。
+- 间距：页面左右 20dp（`page_padding`）；卡片内 20dp；卡间距 14~16dp；分区上 24dp；底栏高 68dp（`nav_height`）、左右外边距 16dp（`nav_margin`）、底栏距底 14dp；页面容器底部为底栏预留 104dp。
+- 阴影：卡片 6dp（`elevation_card` / `card_elevation`）；玻璃 / 面板 10dp（`elevation_glass`）；悬浮底栏 12dp（`elevation_nav`）；配 `outlineAmbientShadowColor` / `outlineSpotShadowColor = @color/glass_shadow`。
+
+**字阶（系统 `sans-serif`，无衬线；数字用 `tnum`）**
+- Display / Hero 44sp bold（`PP.Display`；`PP.Display.Hero` 为 `on_deep` 白字）；ScreenTitle 28sp bold；统计数字 22~26sp bold tnum（`PP.Display.Stat`）；卡片标题 20sp bold；SectionTitle 15sp bold；Body 15~16sp；Muted 13sp；Caption 12sp；Overline 11sp 字距 0.08（`PP.Overline`）；底栏标签 11sp 字距 0.08（`PP.NavLabel`）。保留全部既有 `PP.*` 样式名，仅更新取值。
+
+**渐变**
+- 页面背景 `bg_page_gradient`：`header_start → header_end（30%）→ paper`（angle 270，垂直向下）。
+- 深蓝紫强调卡 `bg_deep_card`：`deep → deep_2`（angle 315，28dp 圆角）。
+- 主按钮渐变 `bg_primary_gradient`：`tomato_dark → tomato`（28dp 胶囊圆角；样板主按钮实际走 `PP.Button.Primary` 的纯色 `tomato_dark` + `cornerRadius 28dp`，避免 MaterialButton 背景兼容问题）。
+
+**玻璃材质**
+- `bg_glass_capsule`：34dp 圆角 + `nav_glass` + 1dp `glass_stroke`（悬浮底栏、头部徽章）。
+- `bg_glass_circle`：oval + `glass_fill` + 1dp `glass_stroke`（玻璃圆按钮）。
+- `bg_glass_input`：16dp 圆角 + `card` + 1dp `glass_stroke`（玻璃输入框）。
+- `bg_card`：24dp 圆角 + `card` 实底 + 1dp `glass_stroke`（白卡微玻璃边）。
+- 玻璃底上的文字按底取色：近白底（浅色 `nav_glass #F2FFFFFF`）与深底（深色 `nav_glass #F2221D2A`）上的徽章文字统一用 `ink`（随主题翻转，深浅两套均高对比）；暖棕渐变头部上的标题 / 日期用 `on_deep`。
+
+**与对比度脚本的对应**
+- `tools/contrast-check.js`：原 MAP 12 项、原 PAIRS 18 行、阈值（text ≥ 4.5 / graphic ≥ 3 / decorative 豁免）与 `on_primary` 特判逻辑一字不改；追加 14 个共享 token 对齐（Windows 键名 `<Pascal>Color`）与 16 行配对：
+  - text：`indigo/paper`、`indigo/card`、`on_deep/deep`、`on_deep/deep_2`、`on_deep_muted/deep`、`on_deep_muted/deep_2`、`on_deep/header_start`、`on_deep/header_end`；
+  - graphic：`amber/paper`、`amber/card`、`teal/paper`、`teal/card`、`tomato/tile_tomato`、`indigo/tile_indigo`、`amber/tile_amber`、`teal/tile_teal`。
+- Android 独有材质 token 不进脚本；Windows 的 `Color` 与同名 `Brush` 必须同值（脚本只读 `Color`，实现侧逐项核对）。
+- 实测（2026-12-25 阶段 1）：34 行配对全部通过（最低 `on_deep / header_end` 浅色 5.39），token 不一致 0 项，脚本退出码 0。
+
+### 20.2 组件与动效
+
+**公共 drawable（`res/drawable/`，只增 / 改，无位图）**：`bg_card`、`bg_page_gradient`、`bg_sheet_top`、`bg_glass_circle`、`bg_glass_capsule`、`bg_deep_card`、`bg_primary_gradient`、`bg_tile_tomato/indigo/amber/teal`、`bg_glass_input`、`bg_pill_soft`、`bg_nav_indicator`、`bg_dot`、`bg_dashed_line`；vector：`ic_focus`、`ic_plus`、`ic_sparkle`（24dp，`fillColor=@color/ink`，实际着色由 tint 控制）。
+
+**CardStackView（`ui/CardStackView.java`，新增）**
+- 继承 `FrameLayout`，零依赖；不承载业务，只展示 `CardItem`（id / title / subtitle / caption / meta / tileBgRes / iconRes / iconTintRes / completed）并回调 `OnCardSelectedListener.onCardSelected(id)`。
+- 视觉：前景白卡 `item_timer_card.xml`（24dp 圆角、6dp 阴影、18dp 内边距；48dp 彩色图标块 + 20sp bold 标题 + 13sp muted 副标题 + 虚线分隔 + 13sp 小字 + 28sp bold tnum 进度大字）；背后 2~3 张粉彩扇形卡（`indigo_soft` / `tile_tomato` / `tile_teal`，旋转 -10° / +9° / +2°，左右偏移 -26 / +26 / +8dp，缩放 0.88 / 0.90 / 0.94）。
+- 交互：前景卡可左右拖动（仅 `items.size > 1 && !locked`）；`translationX` 跟手、旋转 = `translationX / width × 8°`；松手位移 > 22% 卡宽或速度 > 550dp/s 时飞出（200ms）并回调相邻卡片 id（循环，左滑 = 后一张、右滑 = 前一张），否则 320ms 弹性回位；按压有 0.97 缩放反馈；拖动时 `requestDisallowInterceptTouchEvent` 让横向拖动不与 ScrollView 竖向滚动冲突。
+- 锁定：计时中（running / paused）`locked = true` 不可拖动；页面在回调后不自行改本地状态，等 controller 回调 `render` 重新 `setCards`。数据签名比较避免每秒 render 重建导致闪烁。
+- 空状态：`setEmptyState(title, sub, tileBgRes, iconRes)` → 单张白色引导卡（不可滑动）。
+- 无障碍：前景卡 `contentDescription` 含「当前活动：标题，预估 …，还有 N 项」；背景扇形卡 `importantForAccessibility=no`。
+
+**TimerRingView（`ui/TimerRingView.java`，升级，保留类名与接口）**
+- 轨道 10dp 圆头粗环（`indigo_soft`）；进度 10dp 圆头弧（`tomato`）；进度末端（< 99.5%）一枚 `on_primary` 柔和高光圆点。
+- 倒计时文字：`Typeface.create("sans-serif", Typeface.BOLD)` 44sp、`tnum`、`ink`；类型标签 11sp 字距 0.08 `muted`；状态标签 12sp `muted`。
+- 保留：`setProgress(int,int,String)` / `setProgress(int,int,String,String)`、`ValueAnimator` 连续插值（`Motion.RING = 400ms`）、`setContentDescription("剩余 …")`、`onInitializeAccessibilityNodeInfo`。
+
+**悬浮玻璃底栏（`activity_main.xml` + `MainActivity.java`）**
+- 根 `FrameLayout id=root`（`paper` 底）；`container` 全屏、底部 padding = 104dp + 系统底部 inset；`nav_shell` 悬浮胶囊（高 68dp、左右 16dp、底 14dp + 系统底部 inset、`bg_glass_capsule`、elevation 12dp、padding 6dp）；透明 `BottomNavigationView id=nav`（`app:elevation=0dp`、`nav_item_tint` 选中 indigo / 未选 muted、`PP.NavLabel`、`PP.NavActiveIndicator` 隐藏 Material 默认指示）。
+- 自绘指示器 `nav_indicator`（`bg_nav_indicator`）：`itemWidth = nav.getWidth()/4`；宽 = `itemWidth - 12dp`；`translationX = index * itemWidth + 6dp`；切换时 320ms + `springInterpolator` 滑动；首次布局 / 尺寸变化 / 系统关闭动画时直接落位。保留 `root / container / nav / nav_today / nav_list / nav_review / nav_settings` id；保留 `selectTab / showTab` 的 Fragment 映射与返回栈逻辑。
+- 系统栏：`root` 左右 / 上 padding = bars + cutout；保留 `forceDarkAllowed=false`、透明状态栏、`light_system_bars` 机制。
+
+**Motion（`ui/Motion.java`，扩展；保留既有常量与方法）**
+- 新增常量：`ENTER = 420ms`、`PRESS = 160ms`、`NAV = 320ms`；`springInterpolator()` = `PathInterpolator(0.34, 1.56, 0.64, 1)`。
+- `enterUp(view, delayMs)`：淡入 + 20dp 上浮 + 0.96 → 1 弹性缩放（区块错峰入场：头部 0ms / 卡堆 80ms / 面板 160ms，仅播一次）。
+- `pressScale(view)`：按下 0.16s 缩到 0.96，松开 / 取消弹性回弹 1.0；`onTouch` 返回 false 不拦截点击；用 `R.id.tag_press_scale` tag 防重复绑定。
+- 切页保留 120ms 淡入（`fade_in / fade_out`）；**所有动效（含 CardStackView、底栏指示器、环形插值）一律尊重系统「移除动画」开关（`ANIMATOR_DURATION_SCALE == 0` 时直接落位、不播）。**
+
+**计时页样板（`fragment_today.xml` + `TodayFragment.java`）**
+- 根 `FrameLayout` + `bg_page_gradient` → `ScrollView`（fillViewport、clipToPadding=false）→ 垂直 `LinearLayout`：暖棕渐变头部（`tv_timer_hero`「计时」`PP.Display.Hero` + `tv_date_overline` + `tv_date` on_deep + 玻璃胶囊 `tv_header_count`「今日番茄 N」）→ `CardStackView id=card_stack`（高 300dp）→ 奶油白面板 `timer_sheet`（`bg_sheet_top`、把手、三格统计 `tv_stat_today/voided/remaining`、`TimerRingView id=ring` 240dp、`tv_current_title`、`btn_primary`、`tv_swipe_hint`）。
+- 保留 id：`ring`、`btn_primary`、`tv_date`、`tv_date_overline`、`tv_current_title`；保留三态主按钮逻辑（运行→暂停 / 暂停→继续 / 空闲无当前活动→Toast + 跳清单 / 空闲有活动→开始番茄钟）、通知权限请求、`PlayPauseDrawable` 变形图标与 `onNotice` Toast。
+- 统计口径：今日番茄 = `today.pomodorosCompleted`；作废 = `timer.voidedCount`；预估剩余 = 所有未完成已承诺活动的 `reservedBoxes() - usedSlots()` 之和。
+- 卡堆：按 `today.committed` 顺序，图标块颜色按索引循环 `tile_amber / tile_indigo / tile_tomato / tile_teal`（配 `amber / indigo / tomato / teal` 着色），图标循环 `ic_focus / ic_sparkle / ic_plus`；副标题 = 「预估 N 个番茄」（已完成追加「· 已完成」）；进度大字 = `usedSlots / reservedBoxes`；空列表显示引导卡。
+- 滑动切换：锁定条件与清单页 pick 一致（`timer.isRunning() || timer.isPaused()`）；回调直接 `POST /api/today/pick`，body `{ "activityId": id }`（与 `ListFragment` 现有 pick 调用一致）；不自行改本地状态。
+
+### 20.3 对 §15 的偏离
+
+| 项 | §15 / §19 原条款 | 本节实现 | 依据 |
+|---|---|---|---|
+| 圆角 | §15.2 卡片圆角 12 | 卡片 24dp、主视觉卡 28dp、内嵌 20dp、图标块 14dp、按钮 16dp、主按钮 / 胶囊 28dp、底栏 34dp | PLAN-8 §2.2 新设计 token |
+| 描边 | §15.2 1px `line` 描边 | 白卡 / 玻璃 1dp `glass_stroke`（微玻璃边） | PLAN-8 §2.2 玻璃材质 |
+| 阴影 | §15.2 elevation 1~2dp | 卡片 6dp、面板 / 玻璃 10dp、悬浮底栏 12dp，配 `glass_shadow` 阴影色 | PLAN-8 §2.2 柔和阴影 |
+| 字阶 | §15.2 分区标题 14sp / 衬线编辑风（§19 前序实现） | 无衬线系统字阶：Hero 44 / ScreenTitle 28 / Section 15 / 卡片标题 20，数字 `tnum` | PLAN-8 §2.2 字阶 |
+| 动效 | §15.5 动效数值（150 / 20 / 180 / 120ms 淡入） | 新增区块入场 420ms（20dp 上浮 + 0.96→1 弹性）、按压 160ms、底栏指示器 320ms；切页仍 120ms 淡入、画 X / 填格仍 150ms、列表 stagger 仍 20ms / 180ms | PLAN-8 §3 / §4；§15.5 未列项保持不变 |
+| 禁令 | §15.9 不做花哨渐变、过度圆角胶囊 | 允许暖棕头部渐变、深蓝紫卡渐变、主按钮渐变预留、胶囊主按钮、悬浮胶囊底栏、3D 层叠卡堆、多彩图标块 | PLAN-8 §1 用户明确改向 Liquid Glass 3D UI |
+| 色板 | §19.1 12 核心 token 取值；不新增 token | 12 核心 token 换值为 §20.1 新值；新增 14 共享 token + 6 Android 材质 token | PLAN-8 §2.1；三处同步，对比度实测通过 |
+| 今日页 | §19.3 今日页 = 日期 + 计时环 + 主按钮 | 计时页样板 = 渐变头部（计时 / 日期 / 今日番茄徽章）+ 3D 卡堆 + 面板（三格统计 / 计时环 / 主按钮 / 滑动提示）；主按钮三态语义不变 | PLAN-8 §4（阶段 1 样板） |
+
+**明确保留（不得被本节覆盖）**
+
+- 深色机制：`Theme.Material3.DayNight.NoActionBar` + `values-night` 覆盖、`forceDarkAllowed=false`、透明状态栏 + `light_system_bars` 图标反转；颜色一律走主题 token，不硬编码。
+- 无障碍：`contentDescription`、自绘控件 `onInitializeAccessibilityNodeInfo` 语义化朗读（计时环「剩余 …」）、触控目标 ≥ 48dp。
+- 对比度门禁：`tools/contrast-check.js` 全部 34 行配对 + 26 token 两端对齐，结论以脚本实测为准，不得手写；阈值 text ≥ 4.5 / graphic ≥ 3 不变。
+- 环形进度：`ValueAnimator` 连续插值不跳变（`Motion.RING`）；数字 `tnum` 不抖动。
+- 系统「移除动画」开关（`ANIMATOR_DURATION_SCALE == 0`）时一律不播动画。
+- 不改规则引擎 R1~R15、同步协议与 golden 夹具语义（§12.1 / §14.7 继续有效）；不改 Windows 端 UI；不新增第三方依赖 / 位图 / 字体。
+- 既有语义 id 保留（`root` / `container` / `nav` / `nav_*` / `ring` / `btn_primary` / `tv_date` / `tv_date_overline` / `tv_current_title` 等）；本轮菜单顺序与默认页保持现状（阶段 2 调换）。
+
+> Liquid Glass 3D UI 设计规范，2026-12-25 由用户批准追加（阶段 1：§20.1~§20.3）
+
+### 20.4 Lucian UX/UI 组件移植
+
+> 用户要求公共组件从 lucian-uxui 库移植现成元素（元素原文取回仓库 `tmp/lucian/round4/lucian-<ID>.html`）。本小节为追加内容，§20.1~§20.3 原文不改；本小节替代 §20.2 中手写的 CardStackView 几何 / 玻璃 drawable 配方 / 底栏指示器 320ms 弹性插值，§20.2 其余内容不变。
+
+**阶段 1 已移植**
+
+| 元素 | 本项目落点 | 用途与关键数值 |
+|---|---|---|
+| #053 Swipeable card stack | `ui/CardStackView.java` | 计时页层叠卡堆：第 d 张后卡 `translationY = d * 14dp`、`scale = 1 - d * 0.05`、`zIndex = 10 - d`、d > 2 隐藏（直向层叠，保留 28dp 圆角与粉彩卡层）；拖动 `translationX = x`、`translationY = y * 0.4`、`rotation = x * 0.07°`（x 以 px 计）；左右提示胶囊「上一项」（indigo）/「下一项」（teal）透明度 = clamp(abs(x) / (卡宽 * 0.3))；松手 `abs(x) > 卡宽 * 0.35` 或 `abs(vx) > 550dp/s` 甩出至 `(dir * 420dp, -40dp, dir * 28°)`（550ms cubic-bezier(.3,.6,.4,1)，alpha → 0），随后回调 `onCardSelected` 并让其余卡 500ms spring（cubic-bezier(.34,1.56,.64,1)）重排；未达阈值 500ms spring 回弹；前景卡按压缩放 0.96 |
+| #001 Liquid glass button | `res/drawable/bg_glass_circle.xml`、`bg_glass_capsule.xml`、`bg_glass_button.xml`、`ui/Motion.java` | 玻璃配方：layer-list = 底层 150° 三段渐变 `glass_g1 → glass_g2(55%) → glass_g3` + 上层顶部高光 `glass_hi → 透明`（约 42% 高）+ 最上 1dp `glass_rim` 描边（`bg_glass_capsule` 另垫 `nav_glass` 磨砂底保证瓦上文字 / 底栏图标对比度）；`Motion.pressSquash(View)`：ACTION_DOWN 120ms Decelerate 到 `scale(1.03, 0.92)`，ACTION_UP / CANCEL 550ms `springInterpolator()` 回 1，1（不拦截点击、`tag_press_squash` 防重复）；计时页主按钮 `btn_primary` 使用 |
+| #474 Glass music player | `res/drawable/bg_glass_card.xml`、`bg_stack_glow.xml` | 磨砂玻璃卡：24dp 圆角 + `glass_fill` 半透明底 + 1dp `glass_line` 描边 + 顶部 `glass_hi` 高光（后续 AI 卡 / 账号卡 / 玻璃面板）；卡堆背后静态径向光晕：`glass_glow_warm` @30% 40%、`glass_glow_rose` @70% 45%、`glass_glow_cool` @50% 75%，由 `CardStackView` 自绘底层（不做呼吸动画、不引入位图） |
+| #039 Sliding pill tabs | `MainActivity.java` + `nav_indicator` | 底栏选中胶囊：宽度 = itemWidth - 12dp，中心对齐选中项（`itemWidth * index + itemWidth / 2`），`translationX = x - width / 2`；滑动中轻微 stretch（scaleX 1 → 1.08 → 1）；阶段 2 清单筛选 tabs 同款 |
+| #041 Notched bottom tab bar | `MainActivity.java` 指示器运动 | 每帧弹簧物理 `a = (target - x) * 0.16 - v * 0.42; v += a; x += v;`，`abs(target - x) <= 0.3` 且 `abs(v) <= 0.3` 时吸附到 target 并结束；首次布局 / 窗口尺寸变化 / 系统关闭动画时直接定位 |
+
+**后续阶段拟移植**：#095（回顾页近 7 日柱状图 `MiniBarChartView`）、#099（进度环）、#048（清单筛选下划线随滑动拉伸）、#403（登录表单）、#062（登录卡片反馈）、#069（头像裁切）、#224 / #235（回顾 AI 卡排版）、#452（AI 追问输入框，预留）。
+
+**移植规则**
+
+- 版权注释：每个移植文件保留元素版权行 `Lucian UX/UI Prompt #ID Title · MIT License · https://lucianlabs.dev/uxui-prompt/#ID`（Java 文件第一行；XML 文件在 `<?xml ...?>` 之后第一行）；既有 #466 / #007 / #416 / #426 / #014 注释保留。
+- 颜色：lucian 原文色值一律映射到 §20.1 的项目 token（提示胶囊用 `tile_indigo / indigo` 与 `tile_teal / teal`，光晕用 `glass_glow_*`），不照抄硬编码十六进制（透明端点如 `#00FFFFFF` / transparent 除外）。Android 独有材质 token（`glass_*` / `nav_glass` / `glass_glow_*`）只进 Android 色板，不进 Windows 色板与 `tools/contrast-check.js`。
+- 动效：尊重系统「移除动画」开关（`ANIMATOR_DURATION_SCALE == 0` 时直接落位 / 直接回调，不播动画）；结构、时长、曲线、位移比例按元素原文移植，框架替换为 Android 属性动画 / Choreographer / XML drawable。
+
+### 20.5 Tomato Focus 色板与导航顺序（步骤 A）
+
+> 用户 2026-12-26 决定（PLAN-9 §1~§2）：配色只用 Tomato Focus 一套；页面顺序改为清单第一（默认），`nav_today` 标题改「计时」。本节为追加内容，§0~§20.4 原文不改；四页布局重构见步骤 B/C 后续小节。
+
+**Tomato Focus 色板（三处同步：Android values / values-night、Windows Theme/Colors.xaml + Colors.Dark.xaml、tools/contrast-check.js）**
+
+核心 12 + tomato_soft（Android 独有颜色 / Windows 仅 Brush）：
+
+| token | 值 | 用途 |
+|---|---|---|
+| `paper` | `#F7F3ED` | 页面背景 |
+| `card` | `#FFFFFF` | 主要卡片 |
+| `ink` | `#292724` | 主要文字 |
+| `muted` | `#96918A` | 次要文字（仅占位 / 装饰 / 大号辅助，不用作小字正文） |
+| `tomato` | `#E76F51` | 专注主色 |
+| `tomato_dark` | `#C95D48` | 专注深色（主按钮实底） |
+| `tomato_soft` | `#26E76F51` | 主色淡底（15% alpha） |
+| `on_primary` | `#FFFFFF` | 主按钮文字（按钮文字 18sp bold，按 WCAG 大字号 3:1 判定） |
+| `line` | `#ECE5DB` | 发丝线 / 虚线（装饰） |
+| `line_strong` | `#938A7E` | 输入框边框 / 强边界（图形 ≥3） |
+| `ok` | `#6D9B78` | 完成状态填充 |
+| `warn` | `#E6A15D` | 提醒填充 |
+| `danger` | `#B8432E` | 错误 / 危险 |
+
+派生可读色 5 token（为满足 4.5:1；不改用户原色）：
+
+| token | 值 | 用途 |
+|---|---|---|
+| `muted_ink` | `#726D66` | 实际次要文字（说明 / 副标题 / 标签） |
+| `tomato_text` | `#B04E38` | 珊瑚强调文字 / 小图标 |
+| `ok_text` | `#48745A` | 完成状态文字 / 图标（浅底） |
+| `warn_text` | `#965E1C` | 提醒文字 / 图标（浅底） |
+| `stat_text` | `#5E5A8F` | 统计强调文字 / 选中导航文字 |
+
+共享 14 token（保持既有 token 名；Windows 键 `<Pascal>Color` + `<Pascal>Brush` 同值）：
+
+| token | 值 | 用途 |
+|---|---|---|
+| `indigo` | `#7887C8` | 统计强调填充 / 柱状图 / 选中指示器 / 图标 |
+| `indigo_soft` | `#E9EBF7` | 统计淡底 / 选中胶囊 / 环轨道 |
+| `amber` | `#E6A15D` | 提醒填充 / 图标底（上放 ink 文字 6.82） |
+| `teal` | `#A8B8A0` | 休息色填充（上放 ink 文字 7.11） |
+| `deep` | `#47527A` | 深蓝灰强调卡渐变起点 |
+| `deep_2` | `#586494` | 深蓝灰强调卡渐变终点 |
+| `on_deep` | `#FFFFFF` | 深底浅字 |
+| `on_deep_muted` | `#E4E8F6` | 深底次文字 |
+| `tile_tomato` | `#FBE7E1` | 珊瑚图标底块 |
+| `tile_indigo` | `#EAECF8` | 统计蓝图标底块 |
+| `tile_amber` | `#FCF1E2` | 提醒琥珀图标底块 |
+| `tile_teal` | `#EBF1E7` | 休息绿图标底块 |
+| `header_start` | `#FCEDE6` | 页面顶部柔光渐变起点 |
+| `header_end` | `#F7F3ED` | 顶部渐变终点 / 接页面底 |
+
+Android 独有材质 token（同值写入 values 与 values-night；不进 Windows 色板与 contrast-check）：`glass_fill #CCFFFFFF`、`glass_line #F2FFFFFF`、`glass_g1 #B3FFFFFF`、`glass_g2 #4DFFFFFF`、`glass_g3 #80FFFFFF`、`glass_hi #F2FFFFFF`、`glass_rim #B3FFFFFF`、`glass_shadow #29000000`、`nav_glass #F2FFFFFF`、`glass_glow_warm #4DE76F51`、`glass_glow_cool #3D7887C8`、`glass_glow_rose #33E6A15D`、`glass_stroke #F2FFFFFF`、`glass_highlight #66FFFFFF`、`sheet_strip #EFE9E0`、`scrim #66292420`。
+
+- Android：`values/colors.xml` 与 `values-night/colors.xml` 写同一套 Tomato Focus 值（单配色决定；深浅切换后续再做）；`values-night` 不含 `ic_launcher_background`（保持现状 `#E4572E`，不改）；`forceDarkAllowed=false` 保持。
+- Windows：`Colors.xaml` 与 `Colors.Dark.xaml` 同步 26 个既有 token（核心 12 + 共享 14）+ 新增 5 个派生 token（`MutedInk` / `TomatoText` / `OkText` / `WarnText` / `StatText`，各含 `<Pascal>Color` 与同名 `<Pascal>Brush` 且值相同）；`TomatoSoftBrush` 同步 `#26E76F51`；Windows 专用键（`SubtleColor` / `CapsuleColor` / `CapsuleLineColor` / `ShadowColor` / `AppFont`）不动。
+
+**对比度实测结论（`node tools/contrast-check.js`，退出码 0）**
+
+- 共 36 行配对 / 31 token（核心 12 + 派生 5 + 共享 14）；结论：对比度未达标 0 项；token 不一致 0 项。
+- 分类行数：text 20 行（≥4.5）；largeText 2 行（≥3.0，`on_primary` 对 `tomato_dark` / `tomato`，主按钮 18sp bold 按 WCAG 大字号判定）；graphic 10 行（≥3.0，含 4 行 tile 底上 `*_text` 图标）；decorative 4 行（豁免：`line/paper`、`card/paper`、`muted/paper`、`muted/card`）。
+- 实测最低值：text 最低 `muted_ink/paper` 4.64（`on_deep_muted/deep_2` 4.68、`tomato_text/paper` 4.76）；largeText 最低 `on_primary/tomato` 3.09（`on_primary/tomato_dark` 4.08）；graphic 最低 `line_strong/paper` 3.08（`tomato/card` 3.09、`indigo/paper` 3.12；tile 组合最低 `tomato_text/tile_tomato` 4.41）；装饰行实测 `line/paper` 1.13、`card/paper` 1.11、`muted/paper` 2.83、`muted/card` 3.13。
+- 未达标组合（不进入 PAIRS，不得用于承载信息）：`tomato/paper` 2.80、`ok/paper` 2.87、`amber/paper` 1.97、`amber/card` 2.18、`teal/paper` 1.89、`teal/card` 2.09、`indigo/indigo_soft` 2.90，以及旧 `amber/indigo/tomato/teal` 对 `tile_*` 1.82~2.93（tile 上图标改用对应 `*_text`）。
+- 脚本：MAP 扩至 31 token（新增 5 派生对齐）；PAIRS 重排为 36 行；`muted` 两行降为装饰豁免（实际小字用 `muted_ink` 行测试）；新增 `ink/header_start`、`ink/header_end` text 行；对齐检查覆盖 Android 浅 / Android 夜 / Windows 浅 / Windows 深四份色板逐项等值；不得为通过而降低普通文字阈值。
+
+**主题 / 样式 / drawable 基础换色**
+
+- `themes.xml`：Material 角色 `colorPrimary=tomato`、`colorOnPrimary=on_primary`、`colorPrimaryContainer=tomato_soft`、`colorOnPrimaryContainer=ink`、`colorSecondary=indigo`、`colorOnSecondary=on_primary`、`colorSecondaryContainer=indigo_soft`、`colorOnSecondaryContainer=ink`、`colorOnSurfaceVariant=muted_ink`、`colorControlActivated=tomato`、`android:textColorSecondary=muted_ink`；其余角色（surface / error / outline / inverse）走新 token；`forceDarkAllowed=false` 保持。
+- `styles.xml`：`PP.Display.Hero` 文字 `ink`、`PP.HeaderSub` 文字 `muted_ink`（头部改为浅色柔光渐变）；`PP.Overline / PP.StatLabel / PP.Muted / PP.FilterButton / PP.Button.Tab / PP.RowValue` 实际次要文字改 `muted_ink`；`PP.Button.Primary` = 18sp bold + `on_primary` 白字 + `tomato_dark` 实底（胶囊 28dp）；全部既有 `PP.*` 样式名保留。
+- `bg_page_gradient.xml`：`header_start → header_end（centerY 0.35）→ paper`。全部 `bg_* / ic_* / empty_*` drawable 走新 token，无硬编码色值；`ic_launcher_foreground` / `ic_launcher_background` 保持现状。
+- 可读性 token 适配：`color/nav_item_tint.xml` 选中 `stat_text` / 未选中 `muted_ink`；tile 底上图标统一用对应 `*_text`（`TodayFragment.TILE_TINT = warn_text / stat_text / tomato_text / ok_text`；`CardStackView` 左右提示胶囊文字 `stat_text / ok_text`、空态图标 `stat_text`）；实际文字 `tomato / warn / muted` → `tomato_text / warn_text / muted_ink`（`item_today_entry` 标记、`item_urgent` 标记、`fragment_list` 锁定提示、`item_timer_card` 副标题 / 说明、`EmptyStateView` 引导句、`ReviewFragment` 未完成步骤、`TimerRingView` 类型 / 状态小字、`Ui` 未选中头像选项、`StrikeTextView` 删除线文字、`ListFragment` 筛选未选中 / 中断标记）。页面布局结构未改（留步骤 B/C）。
+
+**导航顺序与默认页（PLAN-9 §4.1 / §4.2）**
+
+- `menu_bottom_nav.xml` 顺序：`nav_list`（清单，第一）→ `nav_today`（标题改「计时」，id 保留）→ `nav_review`（回顾）→ `nav_settings`（设置）。
+- `MainActivity`：`TAB_IDS = { nav_list, nav_today, nav_review, nav_settings }`；`currentItemId` 默认 `R.id.nav_list`，`savedInstanceState == null` 时 `showTab(nav_list)`（清单页，`ListFragment` 原逻辑）；`showTab` Fragment 映射、`selectTab`、`onRestoreInstanceState`、`nav_indicator` 弹簧 / 拉伸逻辑与前相同；`theme-shots.js` 等外部脚本不在仓库 `tools/` 下，本步骤未改任何脚本。
+
+### 20.6 页面布局重构与联动（步骤 B / C）
+
+> 用户 2026-12-26 决定（PLAN-9 §4）：四页按「清单 → 计时 → 回顾 → 设置」重构为卡片化 + 玻璃 + 弹出面板；本节为追加内容，§0~§20.5 原文不改。步骤 B（清单页 / 计时页 / 公共组件）与步骤 C（回顾页 / 设置页及子页 / 引导 / 弹窗）均已落地，不改 R1~R15、`local/*`、`sync/*`、`account/*`、`model/*`、`service/*`、`net/*` 的任何计算与接口调用。
+
+**公共组件（步骤 B 新增）**
+
+- `ui/LayeredCardsView.java`（3D 层叠卡：前景卡 + 2 层浅色后卡）、`ui/GlassSheet.java`（`BottomSheetDialog` 玻璃面板，展开后 `Motion.sheen(content, 28f)` 一次）、`ui/Motion.java` 新增 `enterUp3D`（rotationX 8° → 0）、`enterStagger`、`sheen`（600ms 单向高光，ViewOverlay 叠加，不循环）。
+- 样式 `PP.Button.OnDeep`（深色卡上的白胶囊按钮）、`PP.Button.Glass`（玻璃胶囊按钮）、`PP.SheetTitle`、`PP.GlassChip`（悬浮玻璃小芯片）、`PP.CardTitle`；步骤 C 新增 `PP.Button.Pill`（28dp 胶囊描边次级按钮）。
+
+**清单页（步骤 B，第 1 Tab）**
+
+- `fragment_list.xml` + `ListFragment.java`：页头（大标题「清单」+ 日期 + 玻璃胶囊「今日承诺 n/m」+ 玻璃圆形 `btn_add`）→ 当前活动深蓝灰 3D 层叠重点卡（`LayeredCardsView`；`btn_start_focus` 设置当前活动并开始番茄钟后跳计时 Tab；`btn_more` 弹出 `sheet_current_actions`）→ 今日待办卡（弹出 `sheet_todo_pick`，内含 `todo_container / todo_lock_notice`）→ 计划外紧急卡（弹出 `sheet_urgent`，内含 `urgent_container`）→ 活动清单卡（`et_search` + 4 个筛选 pill + `filter_indicator` 下划线滑块 + `activity_container` 独立白玻璃卡 `item_activity`）→ 底部悬浮 `btn_commit`。
+- 保留全部既有业务 id（`btn_add / btn_commit / et_search / filter_all / filter_open / filter_done / filter_unplanned / filter_indicator / activity_container / current_title / current_marks / current_slots / current_notice / todo_container / todo_lock_notice / urgent_container / current_actions / reestimate_row / reestimate_count / btn_reestimate / btn_finish / btn_undo_finish / btn_internal / btn_external / btn_transaction / btn_stop / btn_pick / et_title / et_estimate / et_deadline / sw_unplanned` 等）；新增 `btn_start_focus / btn_more / card_todo / card_urgent / card_activities / tv_todo_summary / tv_urgent_summary / tv_activity_count / todo_card_empty / btn_todo_empty_pick / tv_todo_pick_entry`。
+
+**计时页（步骤 B，第 2 Tab）**
+
+- `fragment_today.xml` + `TodayFragment.java`：页头（大标题「计时」+ `tv_date_overline / tv_date` + `tv_header_count`）→ 当前活动 3D 层叠玻璃卡（`card_stack`，`tv_current_title / tv_current_sub / timer_current_slots`）→ 计时环面板（`ring` + 三格 `PP.GlassChip`：`tv_stat_today / tv_stat_voided / tv_stat_remaining`）→ 主按钮 `btn_primary`（开始专注 / 暂停 / 继续 / 去清单选活动）；`tv_swipe_hint` 保留但隐藏。清单页 `btn_start_focus` 与今日待办弹层选中后经 `MainActivity.selectTab(nav_today)` 联动切到计时 Tab。
+
+**回顾页（步骤 C，第 3 Tab）**
+
+- `fragment_review.xml` + `ReviewFragment.java` + 新增 `ui/GlassCalendarView.java`（lucian #431，详见 §20.8）：
+  - 页头 `review_header`（`PP.Display.Hero` 36sp「回顾」+ `PP.HeaderSub` 说明 `review_hint`）；
+  - 日历卡 `card_calendar`：`glass_calendar`（月标题 `yyyy 年 M 月` + 上/下月按钮 + 星期行 日一二三四五六 + 6×7 日期格）+ 分隔线 + 当日摘要 `tv_day_summary`。数据来自 `controller.records()` 与 `controller.state().today.date`（兜底系统当天）；默认选中今天；有记录日期显示 `indigo_soft` 浅色圆底标记，今天显示 tomato 圆点；点日期选中圆弹簧滑到位并实时刷新摘要（番茄数 / 预估偏差 / 追加预估次数 / 回顾四步完成数，无记录显示 `review_day_empty_fmt`）；切月网格横向滑入 + 淡入，跨年由 `java.time` 计算，按钮与左右轻扫手势均可切换；日期格带 `contentDescription`；
+  - 统计 `review_stats`：三张 `PP.GlassChip` 玻璃小卡（`stat_avg_daily / stat_avg_per_activity / stat_avg_lead` 为 `OdometerTextView`，`stat_text` 20sp + 对应 `_label` 10sp `PP.StatLabel`）；
+  - 节奏卡 `rope_card`：`bg_deep_card` 深蓝灰玻璃卡，卡内标题 `review_section_rope` + `rope` 文本（`on_deep`），随 `onChanged` 刷新；不触碰 R13；
+  - 记录卡 `card_records`：标题 `review_section_records` + 表头（`review_col_date / review_col_pomodoros / review_col_error / review_col_reestimates`，列权重 2 : 1 : 1 : 1.6）+ `record_container`（行 `item_record.xml`，保留原行渲染与 `EmptyStateView` 空态）；
+  - 今日回顾卡 `review_stages`：`stage_tabs_container / stage_tabs / btn_tracked / btn_recorded / btn_processed / btn_visualized / stage_indicator / review_status`；`sendStage` 与 `/api/review` 调用语义不变；
+  - 页面进入：`Motion.enterStagger(70L, review_header, card_calendar, review_stats, rope_card, card_records, review_stages)` + 120ms 后 `Motion.sheen(card_calendar, 24f)`、`Motion.sheen(rope_card, 28f)`；
+  - 新增 id：`review_header / card_calendar / glass_calendar / tv_day_summary / review_stats / rope_card / card_records`；保留 id：`review_scroll / record_container / stat_avg_daily(_label) / stat_avg_per_activity(_label) / stat_avg_lead(_label) / rope / review_stages / stage_tabs_container / stage_tabs / btn_tracked / btn_recorded / btn_processed / btn_visualized / stage_indicator / review_status`；
+  - 本阶段不做 AI 预留卡。
+
+**设置页及子页 / 引导 / 弹窗（步骤 C）**
+
+- 设置页 `fragment_settings.xml` + `SettingsFragment.java`：页头 `settings_header`「设置」+ 说明；账号玻璃卡 `row_account`（`bg_glass_card`：`tv_avatar / tv_account_name` + 「本地账号 · 仅保存在本机」+ chevron）；分组白卡 `card_prefs`（行 = 彩色图标块 `bg_tile_*` + 标题 + 摘要 + chevron：`row_timer / tv_timer_summary`、`row_sync / tv_sync_summary`、后台响铃 `sw_background_ring`）/ `card_data`（`row_export / row_import`）/ `card_about`（`row_about / tv_about_version`）。`sw_background_ring` 与同步子页同一套语义（`prefs().setBackgroundRing` + `PomodoroService` + 通知权限 + 提示文案）；导出 / 导入逻辑未改；进入 `Motion.enterStagger(70L, settings_header, row_account, card_prefs, card_data, card_about)` + `Motion.sheen(row_account, 24f)`。
+- 子页头部 `view_subpage_header.xml`：玻璃圆形返回按钮 `btn_back`（`bg_glass_circle`）+ `tv_subpage_title`。
+- 计时设置 `fragment_timer_settings.xml` + `TimerSettingsFragment.java`：`timer_form_card` 玻璃输入（`bg_glass_input`：`et_pomodoro / et_short_break / et_long_break / et_long_break_every / et_buffer_days`）+ `sw_sound` + 主胶囊按钮 `btn_save_settings`；进入动画 + `Motion.sheen(btn_save_settings, 28f)`；保存逻辑未改。
+- 局域网同步 `fragment_sync_settings.xml` + `SyncSettingsFragment.java`：`sync_form_card` 玻璃输入（`et_server / et_token`）+ `btn_save_server`（`PP.Button.Pill`）；状态玻璃卡 `sync_status_card`（`bg_glass_card`：`tv_sync_status / sync_empty_container / btn_sync_now`）；`sync_ring_card`（`sw_background_ring`）；进入动画 + 状态卡 / 主按钮 sheen；逻辑未改。
+- 本地账号 `fragment_account.xml` + `AccountFragment.java`：`account_card` 玻璃头像卡（`tv_avatar_big / tv_nickname / tv_joined / tv_pomodoros / btn_edit_account`）+ `account_actions`（`btn_replay_onboarding` + `btn_reset_data`）+ `account_local_hint`；进入动画 + 头像卡 sheen。
+- 关于 `fragment_about.xml` + `AboutFragment.java`：`about_version_card` 玻璃版本卡（`about_version / about_build / about_package`）+ 四张分组白卡（`card_source / card_account / card_sync / card_license`）；进入动画 + 版本卡 sheen。
+- 引导 `activity_onboarding.xml` + `OnboardingActivity.java`：`bg_page_gradient` 背景，`onboarding_header` + 三张步骤玻璃卡（`card_step1 / card_step2 / card_step3`）+ `card_profile` 玻璃卡（`avatar_tomato / avatar_ok / avatar_ink` 三选一 + `et_nickname`）+ `btn_onboarding_start` + `btn_onboarding_skip`；头像色选项用 `Ui.styleAvatarOption`（选中 `tomato_soft` 底 + `tomato` 描边 + `ink` 字），并在选中 / 取消时弹簧缩放到 1.04 / 1.0；进入 `Motion.enterStagger` + `Motion.sheen(card_profile, 24f)` / `Motion.sheen(btn_onboarding_start, 28f)`；保留 `root / tv_onboarding_title / tv_onboarding_subtitle / et_nickname / avatar_tomato / avatar_ok / avatar_ink / btn_onboarding_start / btn_onboarding_skip`。
+- 弹窗：`dialog_activity.xml`（`et_title / et_estimate / et_deadline / sw_unplanned`）、`dialog_mark.xml`（`hint / input`）、`dialog_edit_nickname.xml`（`et_nickname / avatar_tomato / avatar_ok / avatar_ink`）统一 `bg_glass_input` 玻璃圆角输入 + `ink / muted` 文本 token + `PP.Button.Compact` 头像胶囊；Dialog 逻辑未改。
+- 列表项：`item_record.xml`（列权重 2 : 1 : 1 : 1.6，`col_date / col_pomodoros / col_error / col_reestimates`）、`item_today_entry.xml`（`btn_pick / title / marks / slots`，`marks` 用 `tomato_text`）、`item_urgent.xml`（`mark / title`，`mark` 用 `tomato_text`）同步 Tomato Focus；步骤 C 修改 / 新增布局与 drawable 无硬编码色值，颜色统一走 `@color` token。
+
+### 20.7 回顾页用词本地化
+
+> 用户 2026-12-26 决定（PLAN-9 §1.4 / §4.3）：回顾页不直接照搬《番茄工作法图解》的名词，换成用户能看懂的说法；**规则语义不变**。本节为追加内容，§0~§20.6 原文不改。
+
+**用词映射（`strings.xml` 与 `ReviewFragment` UI 层）**
+
+| 旧用词 | 新用词 | 位置 |
+|---|---|---|
+| 鼓 | 近 7 日日均 | `review_rope_fmt`（`%1$s` 仍取 `DrumBufferRope.drum`） |
+| 缓冲区 | 待办预估 | `review_rope_fmt`（`%2$d` 仍取 `DrumBufferRope.buffer`） |
+| 目标 | 建议上限 | `review_rope_fmt`（`%3$d` 取 `Math.round(target)`，`%4$d` 取 `bufferDays`） |
+| 今日番茄 | 今日已完成 | `review_rope_fmt`（`%6$d` 取 `todayPomodoros`） |
+| 状态：过剩（`surplus`） | 待办偏多 | `ReviewFragment.ropeStatus` → `review_status_surplus` |
+| 状态：萧条（`scarce`） | 待办偏少 | `ReviewFragment.ropeStatus` → `review_status_scarce` |
+| 状态：平衡（`balanced`） | 节奏正常 | `ReviewFragment.ropeStatus` → `review_status_balanced` |
+| 鼓 · 缓冲区 · 绳子（标题） | 节奏与余量 | `review_section_rope` |
+| 鼓 · 缓冲区 · 绳子：— | 节奏与余量：— | `review_rope_pending` |
+| 记录表 | 每日记录 | `review_section_records` |
+| 预估误差 | 预估偏差 | `review_col_error` |
+| 重估次数 | 追加预估次数 | `review_col_reestimates` |
+| 每日回顾 | 今日回顾 | `review_section_daily` |
+
+- `review_rope_fmt` 最终格式：`近 7 日日均 %1$s 个 · 待办预估 %2$d 个 · 建议上限 %3$d 个（按 %4$d 天）· %5$s · 今日已完成 %6$d 个`。
+- 记录表列：日期（`review_col_date`）/ 番茄数（`review_col_pomodoros`）保留；预估偏差 / 追加预估次数替换原列名。
+- 日历当日摘要新增字符串：`review_day_summary_fmt`（`%1$s · 番茄 %2$d 个 · 预估偏差 %3$d · 追加预估 %4$d 次 · 回顾 %5$d/4 步`）与 `review_day_empty_fmt`（`%1$s · 这一天还没有记录`）。
+- **R13 语义未变**：`model/DrumBufferRope.java` 未改（字段 `drum / buffer / target / bufferDays / status / todayPomodoros` 与 `statusLabel()` 原样保留）；`status` key 仍为 `surplus / scarce / balanced`；状态词映射只发生在 `ReviewFragment` UI 层（`DrumBufferRope.SURPLUS / SCARCE` 常量比对）；`engine/*`、`/api/review` 与统计计算未改；既有单测 `StateParserTest.解析鼓缓冲区绳子` 仍断言 `statusLabel()` 返回「过剩」。
+
+### 20.8 动效与 lucian 移植补充（步骤 C）
+
+> 本节为 §20.4 / §20.5 的追加内容，原文不改。
+
+| 元素 | 落点 | 关键数值与说明 |
+|---|---|---|
+| #431 Date picker | `ui/GlassCalendarView.java`（回顾页 `fragment_review.xml` 的 `glass_calendar`） | 单月 6×7 网格（格高 42dp、选中圆 36dp、星期行 24dp、头部 44dp）；月标题 `%1$d 年 %2$d 月` + 上/下月按钮（下月按钮到当月禁用，透明度 0.25）；点日期：选中圆 `translate` 弹簧 `500ms cubic-bezier(.3,1.45,.5,1)` + 400ms 亮度脉冲（透明度 0.72 → 1）；切月：网格从 ±44dp、透明度 0 滑入 `420ms cubic-bezier(.25,1,.4,1)`（下月从右 / 上月从左）；跨月选中直接落位不滑动；今天为日期下方 4dp tomato 圆点、数字用 `tomato_text`，有记录日期用 `indigo_soft` 浅色圆底；选中圆 `tomato_soft` 底 + 1.5dp `tomato` 描边 + `ink` 粗体（≥ 4.5:1）；左右轻扫（fling 速度阈值 320dp/s）/ 上/下月按钮均可切换；每个日期格设置 `contentDescription`（含「今天」「有记录」后缀）；全部动画尊重 `Motion.animationsEnabled` |
+| #048 Swipe-linked underline tabs | `ui/TabsIndicatorView.java` | 步骤 B 起用于清单筛选 `filter_indicator` 与回顾四步 `stage_indicator`（下划线随选中项滑动拉伸）；步骤 C 继续复用 |
+| #053 Swipeable card stack | `ui/LayeredCardsView.java`、`ui/CardStackView.java` | 步骤 B 新增 `LayeredCardsView`（#053 层叠几何的外观改编：前景卡 + 2 层浅色后卡）复用于清单页「当前活动」与计时页「当前活动」；`CardStackView` 保留 |
+| 入场 / 高光 | `ui/Motion.java` | `enterUp3D(view, delay)`：淡入 + 20dp 上浮 + rotationX 8° → 0（先 `setCameraDistance`）；`enterStagger(stepMs, views...)`：按序延迟；`sheen(view, radiusDp)`：600ms 单向高光带（ViewOverlay 叠加，不循环，自动移除）；三者均在 `ANIMATOR_DURATION_SCALE == 0` 时不播 |
+| 步骤 C 动效落点 | `ReviewFragment` / `SettingsFragment` / `TimerSettingsFragment` / `SyncSettingsFragment` / `AccountFragment` / `AboutFragment` / `OnboardingActivity` | 页面进入统一 `Motion.enterStagger(70L, ...)`（标题 + 各卡片 + 主按钮）；玻璃卡 / 主按钮延迟 120~140ms 触发一次 `Motion.sheen`（卡片 24dp、深色卡 / 胶囊 28dp）；引导页头像色选中态弹簧缩放 1.04 / 1.0（260ms spring） |
+
+**本轮验证结果（步骤 C 实测）**
+
+- 构建：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → `BUILD SUCCESSFUL`。
+- 单测：`:app:testDebugUnitTest` 共 68 项，0 失败 / 0 错误（`test-results/testDebugUnitTest/*.xml` 累计）。
+- 对比度：`node tools/contrast-check.js` 退出码 0；共 36 行配对 / 31 token，对比度未达标 0 项，token 不一致 0 项（色板与脚本未改）。
+- 色值扫描：步骤 C 修改 / 新增的布局与 drawable 无硬编码十六进制色值（仅 `@color` token）；新增文件保留 lucian 版权注释行（`GlassCalendarView.java` 第一行 #431；`fragment_review.xml` #416 / #426 / #431）。
+- 换行符：被修改的 CRLF 文件保持 CRLF、LF 文件保持 LF（例如 `fragment_review.xml` LF、`fragment_settings.xml` CRLF、`ReviewFragment.java` CRLF）。
+- 文档：本小节仅追加到 `docs/SPEC.md` 末尾，§0~§20.5 未改（`git diff --numstat docs/SPEC.md` 删除列为 0）。
+### 20.9 第二轮布局调整（清单页任务卡 / 计时页重构 / 回顾日历特效 / 去大标题与页面过渡）
+
+> 用户 2026-12-26 最新反馈（PLAN-10）。本节为追加内容，§0~§20.8 原文不改；规则内核（R1~R14）、接口调用语义与数据模型不变。
+
+**A. 清单页（D1，compact 页头 + 竖版今日任务卡 + 弹层）**
+
+- 页头（`fragment_list.xml`）：去掉大标题「清单」，`tv_list_date` 14sp 紧凑日期 + `tv_promise_badge`（今日承诺 已完成/总数）+ `btn_add`（`PP.Button.Glass`，文字「＋ 设计任务」，id 保留）。
+- 今日任务区（`today_cards_scroll / today_cards_container` + `item_task_card.xml / item_task_card_empty.xml`）：来源 `today.committed`；150×196dp 竖版横滑，样式按索引 `i % 3` 轮换（深蓝灰玻璃卡 `bg_deep_card` / 白玻璃卡 + 珊瑚进度条 / 浅色 tile 拼色卡 `bg_task_tile`）；内容含图标块、标题（≤2 行）、「已完成 n / 预估 m」、✓、打断撇号/减号；选中态 = scale 1.04 + translationY -4dp + elevation + `bg_task_selected_ring` 描边（弹簧动画，尊重关闭动画）；点卡 POST `/api/today/pick`（计时运行/暂停中提示 `today_pick_lock_reason`）。
+- 任务简况卡 `current_card`（单张白玻璃卡）：选中任务标题、`current_metrics`、`current_slots`、`current_marks` 只读（内部 / 外部打断计数 + 最近事项）、`current_notice / current_lock_hint`；`current_action_row` 含 `btn_start_focus` 与 `btn_more` → `sheet_current_actions.xml`（`btn_finish / btn_undo_finish / reestimate_row / reestimate_count / btn_reestimate / btn_transaction / btn_stop`；**已移除 `btn_internal / btn_external`**，清单页只读显示打断标记）。
+- 设计任务对话框（`dialog_activity.xml`）：字段 `et_title / et_estimate / btn_date_today / btn_date_future / et_deadline / sw_unplanned`；日期可选「今天 / 未来」（未来用 `DatePickerDialog`，`minDate` = 明天），写入既有 `deadline` 字段（ISO `yyyy-MM-dd`，引擎只存不用，未改引擎）；保存沿用 POST `/api/activities` / PATCH `/api/activities/{id}`；日期=今天时保存成功后再 POST `/api/today/commit`（合并已承诺 id），未来日期不自动提交。
+- 入口卡 + 弹层：未来任务 `card_future` → `sheet_future.xml`（`future_container / btn_future_commit`）；全部任务 `card_activities` → `sheet_activities.xml`（`et_search / filter_all|open|done|unplanned / filter_tabs / filter_indicator / activity_container / btn_commit`，原搜索、筛选、勾选、提交逻辑迁入）；计划外紧急 `card_urgent` → `sheet_urgent.xml`（`urgent_container`）。主页面不再平铺今日待办长卡、活动清单长卡与底部固定 `btn_commit`；`todo_container` / `sheet_todo_pick.xml` / `item_today_entry.xml` 暂未引用但未删除。
+- `AppController` 新增 `WriteCallback` 与 `write(method, path, body, callback)` 重载（状态刷新并通知监听者后主线程回调；失败仍走既有 `onError`）；原 `write` 委托新重载；不改引擎 / 本地 / 同步语义。
+
+**B. 计时页重构（D2：独立圆环特效 / 幽灵开始按钮 / 打断选择窗口 / 今日番茄小按钮）**
+
+- 页头（`fragment_today.xml`）：移除大标题「计时」（`tv_timer_hero` 不再使用）；保留 `timer_header` 紧凑日期行（`tv_date_overline` 12sp + `tv_date` 15sp bold）；`tv_header_count` 保留但隐藏（计数显示在下方小按钮），`tv_swipe_hint` 保留隐藏。
+- 独立圆环 `ring`（`TimerRingView`，置顶居中、无卡片包裹，视图 240dp；视图内预留 20dp 光晕边距）：
+  - 环外柔光光晕：径向渐变，按状态色（专注 / 事务钟 tomato，短休息 / 长休息 teal）与 2.8s 呼吸因子（`ValueAnimator` REVERSE）缓慢明暗；`Motion.animationsEnabled` 关闭时固定中点静态；
+  - 进度末端光晕 + 高光圆点（随呼吸略微胀缩）；沿进度条移动的旋转微光弧（7s 一圈，`glass_hi`，关闭动画时不画）；
+  - 保留既有契约：`setProgress` 三个重载 / `Motion.RING` 连续插值 / 无障碍朗读（剩余分钟秒 + 状态）/ 空闲时环满进度显示 `pomodoroMinutes*60`；颜色全部 token（轨道 `indigo_soft`、进度 `tomato/teal`、文字 `ink/muted_ink`）。
+- 当前任务：环下方 `timer_current`（无卡片 / 无层叠卡）：`tv_current_title`（17sp bold 居中，≤2 行；已完成划线）、`tv_current_sub`（`timer_current_metrics` 预估 n 番茄 · 已完成 k）、`timer_current_slots`（`SlotsView` 小号预设方格）；无当前活动显示 `timer_no_current` + `timer_card_empty_sub`，点击跳清单 Tab。移除 `LayeredCardsView` 大卡及 `card_stack / timer_current_card / timer_current_icon / timer_panel / btn_timer_go_list`，并同步清理 `TodayFragment` 引用。
+- 幽灵主按钮 `btn_primary`（`PP.Button.Ghost`，196×50dp 居中，透明底 + 1dp `line_strong` 细边 + `ink` 文字/图标，16sp bold，elevation 0，保留 `Motion.pressSquash` 与 lucian #007 `PlayPauseDrawable`，图标色改为 `ink`）：
+  - 空闲且当前活动非空「开始专注」→ POST `/api/timer/start`（body `kind=focus / minutes / activityId`）；
+  - 运行中「暂停」→ **不直接暂停**，打开打断选择窗口（见下）；
+  - 暂停中「继续」→ POST `/api/timer/resume`；无当前活动「去清单选活动」→ Toast `today_need_current` + 切 `nav_list`。
+- 打断选择窗口（计时页专属，`sheet_interrupt.xml`，`GlassSheet` + `bg_sheet_panel`）：标题「是什么打断了你？」+ `btn_internal`（内部打断（走神 / 想起别的事））/ `btn_external`（外部打断（别人 / 突发事情））/ `btn_interrupt_cancel`（取消（继续专注））。选择内部/外部 → 弹出 `dialog_mark.xml`（`hint / input`，AlertDialog：negative 取消、neutral「记到活动清单」`place=list`、positive「记到今日待办」`place=today`，标题为空提示 `today_mark_empty`）→ 确认后先 POST `/api/today/mark`（body `type / title / place`，沿用原请求体）→ `WriteCallback.onSuccess` 且计时仍运行 → 再 POST `/api/timer/pause`；随后主按钮变「继续」。取消记录对话框或关闭选择窗口则计时保持运行不暂停；mark 失败走既有 `onError` 不暂停；离开页面（`onStop`）关闭仍打开的弹层与对话框。
+- 「今日番茄」小按钮 `btn_today_toggle`（开始按钮下方，`PP.Button.Glass` 玻璃胶囊，约 38dp 高，文字 `timer_header_count`「今日番茄 N」）→ BottomSheet `sheet_today_stats.xml`：
+  - 三格统计（`tv_stat_today / tv_stat_voided / tv_stat_remaining` 及 `_label` 移入弹层布局，文案 `timer_stat_today / voided / remaining`）；
+  - 设置当前任务：`today.committed` 列表（`today_pick_container` + 行 `item_today_pick.xml`：`pick_title / pick_check`；当前活动 ✓；点击运行/暂停中提示 `today_pick_lock_reason` 并显示 `tv_today_pick_lock`，否则 POST `/api/today/pick {activityId}`）；列表仅在数据变化时重建（`pickSignature` 防每秒刷新打断点击），高度封顶约 216dp 可滚动；无承诺显示 `sheet_today_no_committed`；
+  - `btn_today_go_list`「去清单」（切 `nav_list`）+ `btn_today_close`「关闭」；
+  - `TodayFragment` 打开时绑定并渲染，关闭（`onDismiss`）清理引用；controller 回调刷新时若弹层打开（`statToday != null`）同步更新。
+- 新增字符串：`sheet_interrupt_title / sheet_interrupt_hint / interrupt_internal / interrupt_external / interrupt_cancel / sheet_today_title / sheet_today_pick_title / sheet_today_no_committed / sheet_today_go_list / sheet_today_close`；新增样式 `PP.Button.Ghost`。
+
+**C. 回顾页日历特效（D2：`GlassCalendarView.java` + `ReviewFragment.java`）**
+
+- 保留 #431 版权首行与全部既有功能（月切换按钮 + 左右轻扫、点选、今天、有记录标记、当日摘要、跨月落位、`contentDescription`、`Motion.animationsEnabled`）；颜色全部 token（`tomato / tomato_text / tomato_soft / indigo / indigo_soft / stat_text / glass_glow_warm / glass_glow_cool`），选中日期仍为 `tomato_soft` 底 + `tomato` 描边 + `ink` 粗体（≥ 4.5:1）。
+- 装饰：`dispatchDraw` 在网格底层绘两团柔和玻璃光斑（右上 `glass_glow_warm`、左下 `glass_glow_cool`，径向渐变淡出），不遮挡文字。
+- 日期格入场：首次渲染按行错峰（每行 +45ms）0.86→1 缩放 + 淡入（320ms，仅一次）。
+- 选中日期：选中圆 500ms `cubic-bezier(.3,1.45,.5,1)` 弹簧滑动 + scale 1.06→1；新增 `pulseRing` 扩散脉冲光圈（scale 0.86→1.6、alpha 0.55→0，460ms，一次）；跨月点击日期时直接落位 + 反馈。
+- 今天：tomato 圆点 + 2.2s 呼吸柔光光环（`ValueAnimator` REVERSE，只重绘今天日期格；关闭动画时固定中点静态）。
+- 有记录日：`indigo_soft` 圆底外加 `indigo` 柔光外圈 + `stat_text` 柔光小圆点（非今天且未选中时）。
+- 切月：网格 ±44dp 横向滑入 + `rotationY` ±8°→0 透视 + 淡入（420ms `cubic-bezier(.25,1,.4,1)`）。
+- 摘要切换：`ReviewFragment.renderDaySummary` 仅在选中日期变化时对 `tv_day_summary` 播淡入 + 4dp 上移（260ms Decelerate；首次不播，尊重动画开关）。
+- 回顾页其余结构 / 用词（「节奏与余量」等 §20.7 映射）/ 逻辑不变。
+
+**D. 全站去顶行大字 + 页面过渡（D2）**
+
+- 四个 Tab 页：清单页 D1 已去掉大标题「清单」（确认无残留）；计时页移除「计时」（无 `tv_timer_hero`）；回顾页 `review_header` 改为紧凑行（`PP.CardTitle` 15sp `review_title` + 12sp `review_hint` 右对齐）；设置页 `settings_header` 改为紧凑行（`PP.CardTitle` 15sp `settings_title` + 12sp `settings_hint` 右对齐）。
+- 子页头 `view_subpage_header.xml`：`tv_subpage_title` 字号 18sp（≤18sp，保留 `btn_back / tv_subpage_title`；计时设置 / 同步 / 账号 / 关于四子页共用）；账号页 `tv_nickname` 22sp 为卡片昵称非页头，未改。
+- 首次引导 `activity_onboarding.xml`：`tv_onboarding_title` 32sp → 22sp（≤22sp，保留原 id 与 `btn_onboarding_skip` 等）。
+- 过渡动画：四个 Tab 页进入统一 `Motion.enterStagger(70L, ...)`（计时页 = `timer_header / ring / timer_current / btn_primary / btn_today_toggle`）+ 延迟 140ms `Motion.sheen`（按钮 19~25dp）；四个子页与引导页保留各自 `enterStagger + sheen`；切 Tab（`MainActivity.showTab`）与打开子页（`MainActivity` 子页事务）保留 `fade_in / fade_out` 120ms 且 `Motion.animationsEnabled` 关闭时不播。
+
+**E. 新增 / 修改文件与保留 id**
+
+- D2 修改：`fragment_today.xml`、`TodayFragment.java`、`TimerRingView.java`、`GlassCalendarView.java`、`ReviewFragment.java`、`fragment_review.xml`、`fragment_settings.xml`、`view_subpage_header.xml`、`activity_onboarding.xml`、`PlayPauseDrawable.java`（新增颜色构造重载，默认 `on_primary` 兼容）、`strings.xml`、`styles.xml`。D2 新增：`sheet_interrupt.xml`、`sheet_today_stats.xml`、`item_today_pick.xml`。D1 新增：`item_task_card.xml`、`item_task_card_empty.xml`、`sheet_activities.xml`、`sheet_future.xml`、`sheet_current_actions.xml`、`bg_task_progress_fill/track.xml`、`bg_task_selected_ring.xml`、`bg_task_tile.xml`、`bg_glass_input.xml` 等（D1 修改 `fragment_list.xml`、`ListFragment.java`、`dialog_activity.xml`、`AppController.java`）。
+- 保留 id：`ring`、`btn_primary`、`btn_today_toggle`、`tv_date_overline`、`tv_date`、`tv_header_count`、`timer_header`、`timer_current`、`tv_current_title`、`tv_current_sub`、`timer_current_slots`、`today_scroll`、`tv_swipe_hint`；弹层内 `btn_internal`、`btn_external`、`btn_interrupt_cancel`、`tv_stat_today` / `tv_stat_voided` / `tv_stat_remaining`（含 `_label`）；清单页 `btn_add`、`et_search`、`filter_all|open|done|unplanned`、`filter_tabs`、`filter_indicator`、`activity_container`、`urgent_container`、`btn_commit`、`current_*`、`btn_start_focus`、`btn_more`、`btn_finish`、`btn_undo_finish`、`reestimate_row`、`reestimate_count`、`btn_reestimate`、`btn_transaction`、`btn_stop`、`card_urgent`；设置页 `row_account`、`row_timer`、`row_sync`、`row_export`、`row_import`、`row_about`、`tv_avatar`、`tv_account_name`、`tv_timer_summary`、`tv_sync_summary`、`tv_about_version`、`sw_background_ring`；同步子页 `et_server`、`et_token`；引导页 `btn_onboarding_skip` 等；底栏 `nav_list / nav_today / nav_review / nav_settings`（`menu_bottom_nav.xml`）；回顾页 `review_scroll`、`review_header`、`card_calendar`、`glass_calendar`、`tv_day_summary`、`record_container`、`stat_avg_daily(_label)` / `stat_avg_per_activity(_label)` / `stat_avg_lead(_label)`、`rope`、`review_stages`、`stage_tabs_container`、`stage_tabs`、`btn_tracked` / `btn_recorded` / `btn_processed` / `btn_visualized`、`stage_indicator`、`review_status`（theme-shots 依赖 id 全部保留）。
+
+**F. 约束与验证**
+
+- 不改 `engine / local / sync / account / model / service / net` 的业务语义与接口调用；不新增第三方依赖 / 位图 / 字体；不改 Windows UI；`tools/contrast-check.js` 与色板未改；保留 lucian 版权注释行（`TimerRingView.java` #466、`fragment_today.xml` #466 / #007、`GlassCalendarView.java` #431、`fragment_review.xml` #416 / #426 / #431）。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → `BUILD SUCCESSFUL`，68 项单测 0 失败 / 0 错误；`node tools/contrast-check.js` 退出码 0（36 行配对 / 31 token，0 未达标 / 0 不一致）；修改 / 新增布局与 Java 无硬编码色值（仅 token 与既有掩码 / 透明端点）；`docs/SPEC.md` 仅末尾追加本小节（`git diff --numstat docs/SPEC.md` 删除列 0，CRLF 保持）；未 commit。
+
+### 20.10 PLAN-10 D2 实拍验收小修（2026-12-26 追加）
+
+- 清单页今日任务竖版卡（`item_task_card.xml` / `ListFragment.bindTaskCard`）打断标记由符号串改为紧凑文字「打断 N」（N = `internalMarks.size() + externalMarks.size()`，N == 0 仍 GONE）；颜色：样式 A 深蓝灰卡 `tile_tomato`、样式 B 白玻璃卡 `tomato_text`、样式 C 浅色 tile 卡 `ink`；13sp bold 不变，新增字符串 `list_task_marks`。任务简况卡 `current_marks` 的符号 + 内部/外部数量 + 最近事项展示不变。
+- 任务简况卡锁定提示按计时状态选文案（`ListFragment.renderDetail`）：running 用 `today_lock_notice`；paused 用新增 `today_lock_notice_paused`（「计时已暂停，当前活动仍锁定；继续或结束后可切换。」）；`isTimerBusy` 含 running / paused 不变。
+- 简况卡打断汇总间距修复：`list_marks_latest` 去掉前导空格改为 `· 最近：%1$s`，`ListFragment.marksSummary` 在 append 前补一个空格，实际显示「外部打断 0 · 最近：call-chen」。
+- 设计任务弹窗 `dialog_activity.xml` 的 `sw_unplanned` 显式着色：新增 `res/color/switch_thumb.xml`（checked=`tomato` / 默认 `line_strong`）与 `res/color/switch_track.xml`（checked=`tomato_soft` / 默认 `line`），根布局补 `xmlns:app`，开关加 `app:thumbTint` / `app:trackTint`；其余由主题正常着色的开关不动。
+- 验证：`:app:assembleDebug` BUILD SUCCESSFUL、68 单测通过；`node tools/contrast-check.js` 0 未达标 / 0 token 不一致；`docs/SPEC.md` 仅追加本小节（删除列 0）；未改业务引擎 / 模型 / 同步 / 服务语义，未新增依赖，未 commit。
+
+### 21.1 PLAN-11 E1：字票根字体基础 / 公共票根组件 / 清单页与设计任务弹窗（2026-12-26 追加）
+
+**A. 字体基础**
+
+- 从存根 Flutter 资源复制并重命名为全小写 ASCII 字体资源：`res/font/misans_regular.ttf`（400）/ `misans_medium.ttf`（500）/ `misans_semibold.ttf`（600）/ `misans_bold.ttf`（700）；`res/font/nunito_bold.ttf`（700）/ `nunito_extrabold.ttf`（800）/ `nunito_black.ttf`（900）。
+- 新增字体族 `res/font/misans.xml`（400/500/600/700）与 `res/font/nunito.xml`（700/800/900），`<font>` 显式声明 `fontWeight` / `fontStyle=normal`；`themes.xml` 主题增加 `android:fontFamily="@font/misans"`，全项目布局与样式中写死的 `android:fontFamily="sans-serif"` 统一替换为 `@font/misans`（继承或显式），全 App 中文默认 MiSans。
+- `styles.xml` 新增 `PP.Number`（Nunito ExtraBold 800 + tnum）与 `PP.NumberSmall`（Nunito Bold 700 + tnum），文本颜色继承主题或按引用设置；`PP.HeaderSub` 改为 MiSans Semibold 600；清单页票根进度/打断数字用 Nunito 字体段（中文保持 MiSans），日号与番茄数量输入用 Nunito。
+- 许可证：`android/app/src/main/assets/licenses/Nunito-OFL.txt`（复制）与 `MiSans-NOTICE.txt`（MiSans 来源、重命名说明与免费商用说明）。
+
+**B. 公共票根组件（新增 Java，CRLF）**
+
+- `ui/TicketDrawable.java`：自定义 Drawable 绘制票根纸面——22dp 圆角、柔和多层投影（不裁切，纸面内缩 3dp 留投影边）、纯色或 `setGradient(start, end)` 渐变纸面、垂直 `tearFraction` 处左右半圆撕口（`Path.op DIFFERENCE` 挖空，半径默认 9dp）、撕口间虚线撕痕（`DashPathEffect`，内缩 14dp，可由调用方设 12dp）、可选底部锯齿 `setJagged(true)`、可选顶部高光描边；`getOutline` 提供圆角轮廓；颜色全部取 `R.color.*` 或调用方传入色值，透明度用 `Paint.setAlpha` 计算，无硬编码 hex。
+- `drawable/bg_stamp_ring.xml`：外 2dp + 内 1dp 双层圆角描边（间隔 3dp，底色 `@color/card` 由使用处 `backgroundTint` 染成 tomato_text / ok_text / on_deep / tile_tomato 等）；`ui/StampView.java` 封装默认倾斜 -10°、字距 0.08、居中，并提供 `playStampAnimation()` 盖章回弹（scale 1.3→1 + rotation -18°→-10°，尊重 `Motion.animationsEnabled`）。
+- `ui/WaterCausticDrawable.java`：构造时程序生成 256×256 正弦脊线网络焦散 Bitmap（`R.color.glass_glow_cool` 取 RGB、低 alpha，无硬编码 hex）并缓存，绘制时按 128dp 平铺（`BitmapShader.REPEAT`）铺满 bounds；E2 供回顾日历使用。
+- `ui/TicketFanView.java`：FrameLayout 扇形叠卡容器，`setCards(cards, selectedIndex, animate)` 入场弹簧展开、`setSelectedIndex(index, animate)` 弹簧切换、`setOnFanSelectListener(index)`；选中卡居中 rotation 0 / scale 1 / translationY 0 / elevation 最高并 `bringChildToFront`；相邻卡 ±offset（上限 86dp，按屏宽/票宽自适应，最小 64dp）、rotation ∓7°、scale 0.88、translationY 10dp、alpha 0.92；更远隐藏；横向滑动超过 24dp 或 fling 通知回调（不直接改选中，不改变原 pick 逻辑）；`clipChildren=false`、`clipToPadding=false`；全部动画使用 `Motion.springInterpolator()` 并尊重动画开关。
+
+**C. 清单页票根重构（`fragment_list.xml` / `ListFragment.java`）**
+
+- 页头：保留 `tv_list_date`（MiSans Semibold 600）、`btn_add`（PP.Button.Glass，「＋ 设计任务」逻辑不变）与 `tv_promise_badge`（改 `bg_stamp_ring` + tomato_text 印章票签，rotation -6°，保留 id 与文案 `list_promise_badge`）。
+- Hero：今日任务横滑区替换为 `TicketFanView`（保留容器 id `today_cards_container`；移除仅内部使用的 `today_cards_scroll`）；新增 `item_ticket_card.xml`（150×212dp，`task_card_body` / `task_icon` / `task_title` / `task_progress` / `task_marks` / `task_status_stamp`）。纸色按索引三套轮换：0 白纸票（`card` + 投影）、1 deep 深蓝灰渐变票（`deep → deep_2`，文字 `on_deep` / `on_deep_muted`）、2 浅 tile 票（`tile_tomato / tile_indigo / tile_teal / tile_amber` 轮换，文字 ink）；票面左上图标块、右上状态印章（已完成 → `ok_text`/白；当前活动且未完成 → 「专注中」`tomato_text`/`tile_tomato`；否则隐藏）、标题 2 行、0.70 处撕口虚线、底部「已完成 n / 预估 m」（`list_task_progress`）与打断印章「打断 N」（`list_task_marks`，内部+外部打断数 > 0 才显示）。
+- 空态 `item_task_card_empty.xml` 改票根纸面（白纸 TicketDrawable + 撕口虚线 + 引导文案 + `btn_empty_design` / `task_card_empty_body` 不变）。票扇下方新增 `view_week_ruler.xml` + `item_week_ruler_day.xml`（46dp 高，周一~周日 7 列：周几 10sp + 日号 Nunito 12sp + 小圆点；今天列顶部 2dp 番茄红细针、tomato_text 日号 Nunito Black；纯装饰无点击，由 `ListFragment.setupWeekRuler` 填充）。
+- 选中/切换：`ListFragment.renderTodayCards` 签名加入 `currentActivityId`（专注中印章刷新），重建时 `TicketFanView.setCards(..., true)` 弹簧展开并恢复选中索引；非重建时 `setSelectedIndex(index, animateSelection)`；侧卡点击沿用 `onTaskCardClick`（计时忙锁定提示不变），容器滑动通过 `onFanStubSelect(index)` 复用同一 `onTaskCardClick`（POST /api/today/pick 与 `isTimerBusy` 锁定逻辑未改）。
+- 任务简况卡 `current_card`：背景改 `TicketDrawable` 白纸 + 撕口 + 虚线（撕痕位置按 `current_tear_anchor` 在 `renderDetail` 动态定位到标题/空态提示与下方内容之间），保留全部 `current_*` id、`btn_start_focus` / `btn_more` 与 `renderDetail` 逻辑（空闲「开始专注」/计时忙「回到计时」，`current_marks` 只读汇总与空格修正保持）。
+- 入口卡 `card_future` / `card_activities` / `card_urgent`：改票签/存根行（左侧 36dp 圆角色块图标、中间 15sp semibold 标题 + 12sp muted_ink 摘要、右侧 chevron），保留 `card_*`、`tv_future_summary`、`tv_activity_count`、`tv_urgent_summary` 与 sheet_future / sheet_activities / sheet_urgent 弹层函数不变。
+
+**D. 设计任务弹窗票根化（`dialog_activity.xml` / `showActivityDialog`）**
+
+- 根布局 `dialog_activity_root` 在 `showActivityDialog` 中设置白纸 `TicketDrawable`（撕口 + 虚线，位置按 `dialog_header` 底部动态定位），`AlertDialog` 窗口背景设为透明并按屏宽 90%（上限 440dp）布局；新增 `dialog_header` / `tv_dialog_title`（22sp MiSans Bold，文案仍为「设计任务」/「编辑任务」）、`tv_dialog_stamp`（`StampView`「专注票」印章，打开时播盖章回弹）、`btn_dialog_cancel` / `btn_dialog_save`（`common_cancel` / `dialog_activity_create` 或 `common_save`）。
+- 输入框新增 `bg_ticket_input.xml`（12dp 圆角 paper 浅底 + 1dp line_strong 边）：`et_title` 15sp MiSans、`et_estimate` 16sp Nunito（数字输入）、`et_deadline` 复用浅底圆角；`btn_date_today` / `btn_date_future` 保持胶囊切换与 `styleDateToggle`（字体改 MiSans Semibold/Regular，颜色仍 tomato_soft/tomato 与 paper/line_strong）；`sw_unplanned` 保留 `switch_thumb` / `switch_track` 着色与 DatePickerDialog 逻辑。
+- 保留既有全部 id 与保存链路：`et_title` / `et_estimate` / `et_deadline` / `sw_unplanned` / `btn_date_today` / `btn_date_future`；保存时写 `deadline`（今天 = 当日 ISO，未来 = 所选日期），今天新建/编辑后 `commitTodayIfNeeded` 链式 POST /api/today/commit 逻辑未改；新增字符串 `list_task_focusing`、`dialog_activity_stamp`、`dialog_activity_estimate_label`。
+
+**E. 新增 / 修改文件与验证**
+
+- 新增：`res/font/` 7 个字体文件 + `misans.xml` / `nunito.xml`、`assets/licenses/Nunito-OFL.txt`、`MiSans-NOTICE.txt`、`drawable/bg_stamp_ring.xml`、`drawable/bg_ticket_input.xml`、`ui/TicketDrawable.java`、`ui/StampView.java`、`ui/WaterCausticDrawable.java`、`ui/TicketFanView.java`、`layout/item_ticket_card.xml`、`layout/view_week_ruler.xml`、`layout/item_week_ruler_day.xml`。
+- 修改：`values/themes.xml`、`values/styles.xml`、`values/strings.xml`、`layout/fragment_list.xml`、`layout/item_task_card_empty.xml`、`layout/dialog_activity.xml`、`ListFragment.java`、全项目含 `android:fontFamily="sans-serif"` 的布局（`fragment_today.xml`、`fragment_review.xml`、`item_task_card.xml`、`item_timer_card.xml`、`item_today_entry.xml`、`item_today_pick.xml`）。
+- 约束：不改引擎 / 模型 / 同步 / 服务语义与接口调用；不新增 Gradle 依赖；不改 Windows UI 与色板 token；不 commit；既有 CRLF 文件保持 CRLF，新增 XML/Java 用 CRLF；`docs/SPEC.md` 仅末尾追加本小节（删除列 0）。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL、68 单测通过；`node tools/contrast-check.js` → 0 未达标 / 0 token 不一致；`git diff --numstat docs/SPEC.md` 删除列为 0。
+
+### 21.2 PLAN-11 E2：计时页 / 弹层 / 回顾页 / 设置页与底栏票根精修（2026-12-26 追加）
+
+**A. 计时页（fragment_today.xml / TodayFragment.java / TimerRingView.java）**
+
+- 圆环保持独立 240dp 不包卡；`TimerRingView` 全部 public API / 无障碍不变；倒计时数字改用 Nunito ExtraBold（`ResourcesCompat.getFont`），类型 / 状态小字改 MiSans Medium，移除 `sans-serif` 硬编码；新增外圈 60 个细刻度（每 5 个略长，专注 tomato / 休息 teal，低 alpha），保留光晕 / 呼吸 / 进度高光 / 旋转微光 / 空闲满进度，关闭动画时微光不绘制。
+- 票根下联感：环下新增细虚线 `timer_tear_divider`（`bg_dashed_line`）分隔当前任务区；`tv_current_title` / `tv_current_sub` / `timer_current_slots` 保持；`btn_primary` 保持 `PP.Button.Ghost` 幽灵胶囊，字距 0.08，开始 / 暂停 / 继续 / 去清单文案与点击逻辑不变。
+- `btn_today_toggle` 改为迷你票签（`bg_mini_ticket` 白纸 + 左「今日番茄」`timer_stat_today` + 竖虚线 + 右 Nunito 数字 `tv_today_toggle_count`），点击仍打开 `sheet_today_stats`；`tv_header_count` 保留隐藏。
+
+**B. 弹层（sheet_interrupt / dialog_mark / sheet_today_stats / item_today_pick）**
+
+- `sheet_interrupt.xml`：GlassSheet 内容背景在 TodayFragment 中设为 `TicketDrawable` 白纸（撕口 + 虚线），标题 + `tv_interrupt_stamp`「打断票」印章；`btn_internal` / `btn_external` 改为票签式选项卡（内 / 外印章 + 原字符串标题 + 副说明）；`btn_interrupt_cancel` 与点击逻辑、字符串不变。
+- `dialog_mark.xml`：自定义标题 `tv_mark_title` + 印章 `tv_mark_stamp` + 虚线 + `hint` / `input`（`bg_ticket_input`）；AlertDialog 保留 `BUTTON_NEGATIVE / NEUTRAL / POSITIVE` 三个按钮机制与 mark→pause 链路，窗口背景设为 `TicketDrawable` 白纸（整窗含按钮区在纸面内）。
+- `sheet_today_stats.xml`：根布局在 TodayFragment 中设为 `TicketDrawable` 白纸弹层；三格统计改票签小卡，`tv_stat_today / tv_stat_voided / tv_stat_remaining`（含 `_label`）保留且数字用 `PP.Number`（Nunito）；`item_today_pick.xml` 行票签化（`bg_ticket_input`），保留 `pick_title / pick_check` 与选中 / 锁定逻辑；`tv_today_pick_lock / today_pick_container / btn_today_go_list / btn_today_close` 不变。
+
+**C. 回顾页（GlassCalendarView.java / ReviewFragment.java / fragment_review.xml / item_record.xml）**
+
+- `GlassCalendarView`：保留 #431 版权首行与既有光斑 / 错峰入场 / 选中脉冲 / 今天呼吸 / 切月动效；面板内 `dispatchDraw` 绘 `WaterCausticDrawable` 静态水波焦散底纹（低 alpha + 圆角裁切）；选中圆改白玻璃（`glass_fill`）+ tomato 描边；日期格日号用 Nunito（今天 `tomato_text` + 底部红色下划线），日号下方小号当日番茄数（Nunito 700，仅 `setDayCounts` 传入 > 0 时显示）；点选日期新增两圈 500ms 水波扩散涟漪（尊重 `Motion.animationsEnabled`，不影响原选择回调）；新增 `setDayCounts(Map<String,Integer>)`，由 `ReviewFragment` 从现有月度记录 `pomodoros` 提取展示数据，不改统计计算。
+- 选中日摘要改为票根行 `day_summary_ticket`（`TicketDrawable` paper + 撕口虚线）：左 `tv_summary_day`（Nunito 大日号）+ `tv_summary_weekday`，中竖虚线，右 `tv_day_summary`（`review_ticket_pomodoros_fmt` / `review_ticket_empty`，无记录 / 有记录绑定逻辑与淡入动效保留）。
+- 「节奏与余量」`rope_card` 改深蓝灰票根（`TicketDrawable` `deep → deep_2` 渐变 + 撕口 + 虚线 + 顶部高光），右侧 `tv_rope_stamp` 印章显示 `ropeStatus()`（节奏正常 / 待办偏多 / 待办偏少），保留 `rope` / `review_section_rope` / `review_rope_fmt` 与状态映射。
+- 每日记录 `item_record.xml` 改票根存根行（`bg_ticket_input` + Nunito 数字 + 底部虚线），保留 `col_date / col_pomodoros / col_error / col_reestimates` 与全部数据绑定；今日回顾四步按钮保留原文本与交互，显示带序号（`review_stage_numbered` / `review_stage_numbered_done`）。
+
+**D. 设置页与子页 / 底栏**
+
+- `fragment_settings.xml` 重构为存根式分组白卡列表（新增 `bg_group_card` 22dp 圆角 + 1dp line 边；组间距 14dp；行 = 36dp 圆角色块图标 + 15sp semibold 标题 + 12sp muted_ink 副标题 + 右侧 13sp 当前值 + chevron / SwitchCompat），保留 `settings_header / row_account / tv_avatar / tv_account_name / card_prefs / row_timer / tv_timer_summary / row_sync / tv_sync_summary / sw_background_ring / card_data / row_export / row_import / card_about / row_about / tv_about_version` 与全部点击 / 业务逻辑。
+- 子页统一：`fragment_timer_settings.xml`（分组白卡 + 36dp 图标行 + `bg_ticket_input` + Nunito 输入）、`fragment_sync_settings.xml`、`fragment_account.xml`、`fragment_about.xml`、`activity_onboarding.xml`（22dp 分组白卡、步骤印章编号、启程票印章 `tv_onboarding_stamp`、标题保持 22sp）；保留 `et_server / et_token / et_pomodoro / ... / btn_onboarding_skip / btn_onboarding_start` 等全部既有 id 与逻辑。
+- 底栏：`bg_nav_indicator.xml` 改白色浮起圆块（card + line 边 + 顶部高光，`nav_indicator` 加 2dp elevation），`nav_item_tint.xml` 选中改 tomato_text / 未选中 muted_ink；`MainActivity` / `menu_bottom_nav.xml` / `TabsIndicatorView` 结构与 `nav_*` id、切换逻辑不变。
+
+**E. 新增 / 修改文件与验证**
+
+- 新增：`drawable/bg_group_card.xml`、`drawable/bg_mini_ticket.xml`；新增字符串（`sheet_interrupt_stamp / interrupt_stamp_internal / interrupt_stamp_external / interrupt_option_sub / sheet_today_stamp / dialog_mark_stamp / review_ticket_weekday_fmt / review_ticket_pomodoros_fmt / review_ticket_empty / review_stage_numbered / review_stage_numbered_done / settings_timer_hint / settings_sync_hint / settings_about_hint / onboarding_stamp`）。
+- 修改：`TimerRingView.java`、`TodayFragment.java`、`GlassCalendarView.java`、`ReviewFragment.java`、`fragment_today.xml`、`sheet_interrupt.xml`、`dialog_mark.xml`、`sheet_today_stats.xml`、`item_today_pick.xml`、`fragment_review.xml`、`item_record.xml`、`fragment_settings.xml`、`fragment_timer_settings.xml`、`fragment_sync_settings.xml`、`fragment_account.xml`、`fragment_about.xml`、`activity_onboarding.xml`、`activity_main.xml`、`bg_nav_indicator.xml`、`nav_item_tint.xml`、`values/strings.xml`。
+- 约束：不改引擎 / 本地 / 同步 / 账号 / 模型 / 服务 / 网络语义与接口；不新增 Gradle 依赖与颜色 token；新增 / 修改布局与 Java 无硬编码 #RRGGBB；既有 CRLF 保持、新增 XML 用 CRLF；不 commit。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL、68 单测 0 失败；`node tools/contrast-check.js` → 0 未达标 / 0 不一致；`git diff --numstat docs/SPEC.md` 删除列 0。
+
+### 21.3 PLAN-11 E3：实拍验收小修（2026-12-26 追加）
+
+- 底栏层级：`activity_main.xml` 去掉 `nav_indicator` 的 `android:elevation` 与阴影属性（Z=0，绘制在 nav 内容下方），`nav` 提升为 `android:elevation="2dp"` / `app:elevation="2dp"`；`bg_nav_indicator`、`nav_*` / `nav_indicator` / `nav_shell` id、弹簧动画与 `tomato_text` 选中色保持不变，选中 tab 图标与文字清晰可见。
+- 清单页任务简况卡撕痕：`fragment_list.xml` 将 `current_tear_anchor` 移至 `current_metrics` 之后（`current_marks` / `current_slots` 之前），`ListFragment.updateCurrentCardTear` 取锚点底部上移 4dp（指标与打断汇总 24dp 间距中点），撕口 + 虚线落在「预估…已完成」与「内部打断…」之间，不压文字；`current_marks / current_slots / current_notice / current_action_row` 的 id 与顺序保留。
+- 打断选择弹层：`sheet_interrupt.xml` 副标题新增 `sheet_interrupt_hint` id；`TodayFragment.showInterruptSheet` 在 `OnGlobalLayoutListener` 中按副标题底与 `btn_internal` 顶的中点动态设置 `TicketDrawable` 撕痕比例，撕口 + 虚线落在副标题与第一张选项卡之间；弹层总高度、`btn_internal / btn_external / btn_interrupt_cancel` 与逻辑不变；`sheet_today_stats` 撕痕未改。
+- 记录事项弹窗：`dialog_mark.xml` 删除布局内多余 `bg_dashed_line` 虚线，`hint` 增加 14dp 上间距，仅保留窗口 `TicketDrawable` 撕口 + 虚线；`TodayFragment.showMarkDialog` 按标题与 `hint` 实际位置动态计算撕痕并设置 `SOFT_INPUT_ADJUST_PAN` 防键盘遮挡；底部三枚 AlertDialog 按钮（保留原机制与逻辑）统一 MiSans Bold / 14sp / 最小宽度 48dp / 左右 8dp 内边距。
+- 设置页右侧值：`fragment_settings.xml` 的 `tv_timer_summary` 上限由 112dp 提到 160dp 并允许 2 行右对齐（去掉 `singleLine`），默认摘要完整显示不再省略；同步状态 / 版本号等右侧值保持完整不溢出。
+- 一周刻度尺：`view_week_ruler.xml` 高度 46dp → 54dp 并增加 4dp 底部内边距，圆点完整显示在刻度尺内且与下方任务简况卡留出间距。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL，68 单测 0 失败 / 0 错误；`node tools/contrast-check.js` → 0 未达标 / 0 不一致；`git diff --numstat docs/SPEC.md` 删除列 0；既有 CRLF 文件保持 CRLF、既有 LF 文件保持 LF；无硬编码 `#RRGGBB`；未改业务逻辑、未新增依赖、未 commit。
+
+### 22.1 PLAN-12 F1：清单页卡片舞台 + 七套插画票根卡 + 任务详情页（2026-12-27 追加）
+
+**A. 清单页卡片舞台（fragment_list.xml / ListFragment.java / item_ticket_card.xml / TicketFanView.java）**
+
+- 去头部：移除 `list_header` 整块及 `tv_list_date` / `tv_promise_badge` / 顶部 `btn_add` 胶囊 / `tv_today_tasks_title` 的布局与绑定逻辑；清单页顶部只留状态栏安全间距 + 卡片舞台，一周刻度尺 `view_week_ruler` 保留在卡组下方；下方 `current_card`（全部 `current_*` / `btn_start_focus` / `btn_more`）与 `card_future / card_activities / card_urgent` 及弹层保持原样。
+- 任务票根卡重建（`item_ticket_card.xml`，190×268dp）：票面只显示任务名称 `task_title`（MiSans Bold 21sp，最多 3 行，上部左对齐）；删除图标块 / 状态印章 / 进度 / 打断印章 / 完成勾；`TicketDrawable` 撕口 + 虚线位于 0.72 处，虚线以下存根区放装饰插画 `task_deco`（58dp 高）。
+- 七套样式按索引 `index % 7` 轮换：0 番茄园（`tile_tomato` + `deco_tomato_garden`）、1 夜色猫（`deep → deep_2` 渐变 + `on_deep` 字 + `deco_night_cat`）、2 薄荷叶（`tile_teal` + `deco_mint_leaf`）、3 奶油小鸟（`tile_amber` + `deco_cream_bird`）、4 云朵鲸鱼（`tile_indigo` + `deco_cloud_whale`）、5 白纸兔（`card` + `deco_paper_rabbit`）、6 蝴蝶花园（`tile_tomato` + `deco_butterfly_garden`）；新增 `deco_*.xml` vector drawable，填充 / 描边全部使用既有 `@color` token。
+- 插画微动效：`ObjectAnimator` 上下漂浮 ±4dp（3.2~4.0s 往返）+ 摇摆 ±3°（约 3.8~4.4s 往返），尊重 `Motion.animationsEnabled()`；卡片重建与 `onDestroyView` 取消全部 Animator，插画 detach 时也取消，避免泄漏 / 叠加。
+- 加号卡：卡组末尾追加 `item_ticket_add_card.xml`「新建任务」虚线票根卡（白纸 `TicketDrawable` + `bg_ticket_add_dash` 虚线框 + 大号 tomato「＋」+ 小芽 `deco_sprout`），`btn_add` 位于可点击区域并始终停在右侧相邻位（`TicketFanView.TAG_ADD_CARD`，elevation 高于普通侧卡），保证 uiautomator 可找到且可见可点；空态（无今日承诺）舞台仅显示该加号卡作为引导，旧 `item_task_card_empty.xml` 保留但不再使用。
+- TicketFanView 几何适配：侧卡偏移按 190dp 票宽自适应（`cardWidth * 0.53`、屏宽 `0.29` 封顶 104dp / 下限 60dp）、旋转 ±7°、scale 0.88、上移 10dp，使选中卡完整居中且侧卡露出可点纸边。
+- 交互：点选中任务卡 → 打开 `TaskDetailActivity` 编辑（不改变选中，计时中允许）；点侧卡 / 左右滑动 → 沿用 `onTaskCardClick`（计时运行或暂停中提示 `today_pick_lock_reason`，否则切换选中 + `POST /api/today/pick`）；加号卡 → 新建详情页；列表行 / 未来任务行点击与空态按钮改为打开详情页；`onResume` 时 controller 已连接则重新 `render()`；`showActivityDialog` 保留但不再作为入口。
+
+**B. 任务详情页（新增 ui/TaskDetailActivity.java + res/layout/activity_task_detail.xml，AndroidManifest exported=false）**
+
+- 入口：Intent extra `activity_id`（可空 = 新建）；头部左右分别为圆形玻璃返回 `btn_detail_back`（finish）+ 18sp 标题（「任务详情」/「新建任务」）+ 右上「专注票」印章；暖纸底 + `TicketDrawable` 票根纸面表单卡 + 进度 / 操作浮卡；无底部导航；状态栏样式与主界面一致。
+- 表单：`et_title`（hint 同 `dialog_activity_title_hint`）、`et_estimate`（Nunito 数字）+ `btn_estimate_minus / btn_estimate_plus` 步进（范围 1~99）、`btn_date_today / btn_date_future` 胶囊切换 + `et_deadline`（仅未来显示，DatePickerDialog 的 minDate = 明天；新建默认今天，编辑回填规则沿用 deadline=今天→今天、未来→未来+日期、无/过去→今天）、`sw_unplanned`（沿用 switch_thumb / switch_track）；保存写入 ISO `deadline`。
+- 已有任务额外区块（按状态显隐）：`detail_slots` + `tv_detail_metrics`（预估 n 个番茄 · 已完成 m）+ `tv_detail_marks`（符号 + 内部/外部数量 + 最近事项，格式同 ListFragment）；`tv_detail_notice`（pendingReestimate / needsSplit）；`btn_start_focus`（空闲「开始专注」/ 计时忙「回到计时」；忙 → 切计时 Tab；空闲若该任务非当前活动先 `POST /api/today/pick` 成功回调再 `POST /api/timer/start` 并切计时 Tab）、`btn_finish / btn_undo_finish`、`reestimate_row / reestimate_count / btn_reestimate`（仅 pendingReestimate 显示，`POST /api/today/slot`）、`btn_transaction`（仅计时空闲）/ `btn_stop`（仅计时忙，确认后 `POST /api/timer/stop`）、`btn_detail_commit`（属于今天且未承诺时显示，「加入今日承诺」`POST /api/today/commit`）、`btn_detail_delete`（AlertDialog 确认后 `DELETE /api/activities/{id}`）；未承诺任务显示中文引导提示，已承诺任务隐藏提交按钮。
+- 保存：`btn_detail_save`（新建「创建任务」/ 编辑「保存」）；校验名称非空、预估 1~99；新建日期 = 今天时成功后链式 `POST /api/today/commit`（当前已承诺 id + 新 id 去重），未来不提交；编辑沿用原提交逻辑；成功后 `finish()`；失败走既有 `onError` 反馈。
+- 切计时 Tab：详情页以 `Intent(MainActivity)` + `FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP` + `EXTRA_SELECT_TAB = nav_today` 返回，MainActivity 新增 `onNewIntent` / `handleSelectTabIntent`（onCreate 同样处理）调用既有 Tab 切换逻辑，不产生重复实例。
+- 复用共享控制器：`AppController` 新增静态 `shared()`（MainActivity 创建的实例），详情页复用同一状态仓库与写接口；不改引擎 / 本地 / 同步 / 账号 / 模型 / 服务 / 网络语义与接口。
+
+**C. 新增 / 修改文件与验证**
+
+- 新增：`ui/TaskDetailActivity.java`、`layout/activity_task_detail.xml`、`layout/item_ticket_add_card.xml`、`drawable/bg_ticket_add_dash.xml`、`drawable/deco_tomato_garden.xml`、`drawable/deco_night_cat.xml`、`drawable/deco_mint_leaf.xml`、`drawable/deco_cream_bird.xml`、`drawable/deco_cloud_whale.xml`、`drawable/deco_paper_rabbit.xml`、`drawable/deco_butterfly_garden.xml`、`drawable/deco_sprout.xml`。
+- 修改：`layout/fragment_list.xml`、`layout/item_ticket_card.xml`、`ui/ListFragment.java`、`ui/TicketFanView.java`、`ui/AppController.java`、`MainActivity.java`、`AndroidManifest.xml`、`values/strings.xml`。
+- 新增字符串：`card_add_new / card_add_desc / card_add_plus / detail_title_edit / detail_title_new / detail_label_name / detail_label_estimate / detail_label_progress / detail_label_actions / detail_step_minus / detail_step_plus / detail_step_minus_desc / detail_step_plus_desc / detail_estimate_invalid / detail_save_new / detail_btn_commit / detail_btn_delete / detail_uncommitted_today / detail_uncommitted_future / detail_done_hint`。
+- 约束：不改引擎 / 本地 / 同步 / 账号 / 模型 / 服务 / 网络语义与接口；不加 Gradle 依赖；不新增 color token；新增 / 修改布局与 Java 无硬编码 `#RRGGBB`；既有 CRLF 保持 CRLF、既有 LF 保持 LF，新增 XML / Java 用 CRLF；未 commit。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL，68 单测 0 失败 / 0 错误；`node tools/contrast-check.js` → 0 未达标 / 0 不一致；`git diff --numstat docs/SPEC.md` 删除列 0。
+
+### 22.2 PLAN-12 F2：清单页「今日活动」大卡 + 悬浮小卡 + 舞台加号位置修正（2026-12-27 追加）
+
+**A. 卡片舞台加号位置修正（fragment_list.xml / ListFragment.java / TicketFanView.java）**
+
+- `TicketFanView` 移除 `TAG_ADD_CARD` 加号卡「固定在右侧相邻位」特判：卡组只按普通扇形顺序排列（选中卡居中 rotation 0° / scale 1 / 端正，左上一张 + 右下一张任务卡，rotation ∓7°、scale 0.88、上移 10dp）；右侧点按 / 右滑 = 下一张，左侧点按 / 左滑 = 上一张（沿用 `onTaskCardClick` 的 `POST /api/today/pick` 与计时锁定提示逻辑不变）。
+- 舞台外包 `today_stage`（FrameLayout，clipChildren=false）：有今日承诺任务时卡组只放任务卡，新建入口为舞台右上角悬浮圆形玻璃加号按钮 `btn_add`（46dp，`bg_add_fab` = oval `nav_glass` + 顶部 `glass_hi` 高光 + 1dp `glass_stroke` 描边，`ic_plus` 图标 tint `tomato`，elevation 6dp + `glass_shadow`，距顶部 12dp / 右边距 16dp，可见可点，点击打开 `TaskDetailActivity` 新建模式）；不再把 `item_ticket_add_card` 放进卡组。
+- 空态（无今日承诺任务）：舞台居中只显示 `item_ticket_add_card`（`btn_add` 点击新建，`bindAddTicketCard` 虚线加号票根卡保留），`btn_add` 悬浮圆按钮置 GONE，同一时刻仅一个可见 `btn_add`；`renderTodayCards` 重建签名区分空态 / 有任务态，非空时不再为加号卡分配索引。
+
+**B. 今日活动大卡 + 悬浮小卡（fragment_list.xml / ListFragment.java / 新 drawable）**
+
+- 下半部分整体包进 `today_activity_panel`（LinearLayout，margin 左右 `@dimen/page_padding`、底部 24dp，内边距 16 / 18dp，卡片间距 12dp）：背景新增 `bg_activity_panel.xml`（`@color/deep` → `@color/deep_2` 垂直渐变 + 32dp 圆角 + 顶部 `glass_hi` 柔和高光 + 1dp `glass_rim` 内描边），与上方浅色票根形成强对比；`view_week_ruler` 位置与内容保持不动。
+- 大卡标题行：左「今日活动」（`activity_panel_title`，MiSans Bold 20sp，`on_deep`），右 `tv_activity_date`（12sp，`on_deep_muted`，由 `ListFragment.renderOverview` 用当前日期动态生成 `list_date_fmt` = 「M月d日 · 周X」，如「12月26日 · 周六」）；`render()` 每次调用 `renderOverview(s)`。
+- 大卡内全部小卡改悬浮样式：新增 `bg_float_card.xml`（`card` 白底 + 22dp 圆角 + 1dp `line` 细边 + 顶部 `glass_hi` 柔光，无撕口 / 虚线），统一 `elevation="12dp"` 与 `outlineAmbientShadowColor/outlineSpotShadowColor=@color/glass_shadow`。
+- a) 今日总览浮卡 `overview_card`：左侧 `tv_overview_pomos`（`PP.Number` Nunito 42sp，`tomato_text`，来自 `today.pomodorosCompleted`）+ 「今日番茄」标签；右侧 `tv_overview_done`（`overview_done_fmt`「已完成 %1$d/%2$d」，遍历 `today.committed` 统计 completed / total）与 `tv_overview_marks`（`overview_marks_fmt`「打断 %1$d 次」，合计 `today.committed` 的 `internalMarks + externalMarks`）；底部 `overview_progress`（ProgressBar，`bg_overview_progress.xml` 圆角轨道 `line` + 进度 `tomato`，进度 = completed / total 百分比，total=0 时 0）。
+- b) 当前选中任务浮卡 `current_card`：改 `bg_float_card` 白卡 + elevation 12dp，不再使用 `TicketDrawable`；移除 `current_tear_anchor` 视图与 `setupCurrentCardTicket / updateCurrentCardTear / scheduleCurrentTearUpdate` 逻辑；顶部新增标题行「当前任务」（`current_section_title`）+ 右侧 `btn_current_detail`（`current_detail_entry`「详情 ›」，点击打开 `TaskDetailActivity` 编辑当前选中任务，空态隐藏）；保留全部既有 id 与 `renderDetail` 逻辑（`current_title / current_metrics / current_slots / current_marks / current_notice / current_lock_hint / current_empty_hint / current_action_row / btn_start_focus / btn_more`，空闲「开始专注」/ 计时忙「回到计时」、marksSummary、notice、lock hint、slots 等不变）。
+- c) 快捷入口三张悬浮小卡 `card_future / card_activities / card_urgent`：大卡内一行三列（`entry_cards_row`，等宽 weight=1，间距 12dp，360dp 宽不溢出），每张 = 36dp 彩色图标块（`bg_tile_teal / bg_tile_indigo / bg_tile_amber` + 图标 tint）+ 14sp semibold `ink` 标题（未来任务 `list_future_title` / 全部任务 `sheet_activities_title` / 紧急事项 `list_urgent_card_title`）+ 11sp `muted_ink` 摘要（`maxLines=2`、`minLines=2`，保留 `tv_future_summary / tv_activity_count / tv_urgent_summary`）；紧急卡空态摘要改 `list_urgent_empty_card`「暂无紧急事项」；整卡点击沿用 `showFutureSheet / showActivitiesSheet / showUrgentSheet`，`sheet_future / sheet_activities / sheet_urgent / sheet_current_actions` 全部逻辑不变。
+- 滚动与底部余量：`list_scroll` 内容区底部 padding 24dp + `today_activity_panel` 底部 margin 24dp，叠加 `activity_main` container 的 104dp 底栏预留；`ListFragment.playEntrance` 错峰入场加入 `overviewCard`，`current_card` sheen 圆角改 22dp。
+
+**C. 新增 / 修改文件与验证**
+
+- 新增：`drawable/bg_activity_panel.xml`、`drawable/bg_float_card.xml`、`drawable/bg_add_fab.xml`、`drawable/bg_overview_progress.xml`（均为 CRLF）。
+- 修改：`layout/fragment_list.xml`、`ui/ListFragment.java`、`ui/TicketFanView.java`、`values/strings.xml`。
+- 新增字符串：`activity_panel_title / overview_label_pomos / overview_done_fmt / overview_marks_fmt / current_section_title / current_detail_entry / list_urgent_card_title / list_urgent_empty_card`；`list_detail_empty` 文案同步改为指向「＋」新建任务（不再指向已移除的「设计任务」）。
+- 约束：不改 engine / 本地 / 同步 / 账号 / 模型 / 服务 / 网络语义与接口；不加 Gradle 依赖；不新增 color token（仍为既有 Tomato Focus token）；无硬编码 `#RRGGBB`；既有 CRLF / LF 保持（fragment_list / ListFragment 为 LF，strings 与 TicketFanView 为 CRLF），新增 XML 为 CRLF；保留既有全部业务 id（`btn_add` 同一时刻仅一个可见、`overview_*`、`current_*`、`btn_current_detail`、`card_*`、`tv_*_summary` 等）；未 commit。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL，68 单测 0 失败 / 0 错误；`node tools/contrast-check.js` → 36 行配对 / 31 token，0 未达标 / 0 不一致；`git diff --numstat docs/SPEC.md` 删除列 0。
+
+### 22.3 PLAN-12 F3：实拍验收小修（2026-12-27 追加）
+
+**A. 「今日活动」大卡渐变发白修复（drawable/bg_activity_panel.xml）**
+
+- 原因：`bg_activity_panel` 第二层顶部高光使用 `@color/glass_hi`（`#F2FFFFFF`，95% 不透明白），叠加在 `deep` 渐变上导致顶边到标题行呈近白灰色，白色 `on_deep` 标题与 `on_deep_muted` 日期可读性差。
+- 修复：移除 `glass_hi` 顶部高光层，仅保留 `deep` → `deep_2` 垂直渐变（顶部 `@color/deep` `#47527A`、底部 `@color/deep_2`）+ 32dp 圆角 + 1dp `glass_rim` 内描边；不改 color token，白色标题与日期在深蓝底上清晰可读。
+
+**B. `btn_add` 唯一性与悬浮按钮微调（fragment_list.xml / item_ticket_add_card.xml / ListFragment.java）**
+
+- 舞台右上角悬浮圆形玻璃加号按钮 `btn_add` 始终可见（空态也显示在右上角），是视图树中唯一 `btn_add` 节点；尺寸 44dp（原 46dp），距顶 8dp / 右边距 14dp（原 12dp / 16dp），保持可见可点，减少与右侧倾斜任务卡右上角的重叠。
+- `item_ticket_add_card` 内层点击区域 id 由 `btn_add` 改为 `add_ticket_body`（整卡点击新建）；`ListFragment` 空态绑定与 `bindAddTicketCard` 改用 `add_ticket_body`，`renderTodayCards` 不再将悬浮按钮置 GONE；有任务时点悬浮圆按钮、空态点大卡均打开 `TaskDetailActivity` 新建模式，逻辑不变。
+- `overview_progress` 核对：`bg_overview_progress` 为轨道 `line` + 进度 `tomato`，`progress=0`（`completed=0` 或 `total=0`）时仅显示轨道，>0 时按 `completed/total` 百分比显示填充，逻辑无需修改。
+
+**C. 修改文件与验证**
+
+- 修改：`drawable/bg_activity_panel.xml`、`layout/fragment_list.xml`、`layout/item_ticket_add_card.xml`、`ui/ListFragment.java`（未新增文件、未改 engine/local/sync/account/model/service/net、未加依赖、未新增 color token、无硬编码 `#RRGGBB`、未 commit）。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL，68 单测 0 失败 / 0 错误；`node tools/contrast-check.js` → 0 未达标 / 0 不一致；`git diff --numstat docs/SPEC.md` 删除列 0（仅追加 §22.3）；行尾保持（fragment_list / ListFragment LF，item_ticket_add_card / bg_activity_panel CRLF，SPEC CRLF，PLAN-12 LF）。
+### 22.4 PLAN-12 F4：任务卡插画放大 + 漂浮小装饰 + 持续微动效（2026-12-27 追加）
+
+**A. 主插画放大与重排（item_ticket_card.xml / ListFragment.java）**
+
+- 任务票根卡（190×268dp）撕口 + 虚线比例由 0.72 上移至 0.56（`TicketDrawable.setTearFraction(0.56f)`，撕口与虚线约在 y≈150dp），为主插画让出下半部分空间且不被撕口 / 虚线裁切；加号卡 `item_ticket_add_card` 与 `bindAddTicketCard` 的 0.72 保持不变。
+- 主插画 `task_deco` 由 58dp 高放大为 140×96dp、`layout_gravity="center_horizontal"`、`fitCenter`（七套 `deco_*.xml` 原 3:2 矢量等比放大 ≈140×93dp），位于撕口以下的下半部分，动画范围（漂浮 ±4dp、摇摆 ±2°、缩放 0.98↔1.02）不触碰撕口与卡片边缘。
+- 标题 `task_title` 仍为 MiSans Bold 21sp、最多 3 行，`layout_marginEnd=28dp` 为右上角小装饰让位；卡片只显示任务名称文本，无印章 / 进度 / 提示文字；保留 id `task_card_body`、`task_title`、`task_deco`。
+
+**B. 漂浮小装饰（每套 2 枚，新增 6 个 vector）**
+
+- 新增 `drawable/deco_float_leaf.xml / deco_float_sparkle.xml / deco_float_butterfly.xml / deco_float_bubble.xml / deco_float_paw.xml / deco_float_cloud.xml`（24dp 视口，填充 / 描边仅用既有 `@color` token，无硬编码 `#RRGGBB`），由 `ImageView.setImageTintList` 按样式着色。
+- 新增 `task_float_a`（右上角 top|end 24dp，marginTop 14dp / marginEnd 12dp）与 `task_float_b`（左边缘 bottom|start 20dp，marginStart 3dp / marginBottom 42dp）两枚漂浮小装饰，与 `task_card_body` 同级叠在卡片上层且 `clickable=false / focusable=false / importantForAccessibility=no`，不拦截卡片点击。
+- 七套安排（`CARD_FLOAT_DECO[7][2]` + `CARD_FLOAT_TINT[7][2]`）：0 番茄园 = 右上小叶（ok_text）+ 左下星光（warn_text）；1 夜色猫 = 右上星光（tile_amber）+ 左下泡泡（tile_teal）；2 薄荷叶 = 右上小叶（ok_text）+ 左下泡泡（stat_text）；3 奶油小鸟 = 右上小云（stat_text）+ 左下星光（warn_text）；4 云朵鲸鱼 = 右上泡泡（stat_text）+ 左下小云（indigo）；5 白纸兔 = 右上小爪印（tomato）+ 左下小叶（ok）；6 蝴蝶花园 = 右上小蝴蝶（stat_text）+ 左下星光（warn_text）。夜间猫（deep→deep_2 深蓝纸）主插画沿用 on_deep / tile_amber / on_deep_muted 浅色体系，星光 / 泡泡用 tile_amber / tile_teal 保持对比；浅色纸用柔和深色 token。
+
+**C. 持续微动效（ListFragment.startCardFloatAnimation）**
+
+- 主插画：上下漂浮 ±4dp、摇摆 ±2°、缩放 0.98↔1.02；漂浮小装饰：上下漂浮 ±4dp、摇摆 ±4°、缩放 0.96↔1.04；全部 `ObjectAnimator` + `REVERSE` + `INFINITE`，单程 1.65~2.42s（往返周期约 3.3~4.9s），`AccelerateDecelerateInterpolator`；按卡片索引（`index % 4`）与图层槽位（slot 0/1/2）设置不同 startDelay（0~980ms）与不同时长错开相位。
+- 尊重 `Motion.animationsEnabled()`：关闭动画时复位 translationY / rotation / scale 为静止帧（0 / 0° / 1.0）不启动 Animator；同一 View 重复绑定先按 tag（`R.id.task_deco`）取消旧 Animator 再启动；每个 View 的 `OnAttachStateChangeListener.onViewDetachedFromWindow` 取消对应 AnimatorSet 并从 `cardAnimators` 移除；`renderTodayCards` 重建前与 `onDestroyView` 调用 `cancelCardAnimators()`，不叠加 / 不泄漏。加号卡小芽沿用原 `startCardDecoAnimation` 不变。
+
+**D. 修改 / 新增文件与验证**
+
+- 修改：`layout/item_ticket_card.xml`（CRLF）、`ui/ListFragment.java`（LF）；新增：`drawable/deco_float_leaf.xml`、`deco_float_sparkle.xml`、`deco_float_butterfly.xml`、`deco_float_bubble.xml`、`deco_float_paw.xml`、`deco_float_cloud.xml`（均为 CRLF）。
+- 未改 engine/local/sync/account/model/service/net 与业务逻辑；未改加号卡 / TicketFanView / TaskDetailActivity / 今日活动大卡；未加依赖、未新增 color token、无硬编码 `#RRGGBB`、未 commit。
+- 验证：`cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest` → BUILD SUCCESSFUL，68 tests / 0 failures / 0 errors；`node tools/contrast-check.js` → 36 行配对 / 31 token，0 未达标 / 0 不一致；`git diff --numstat docs/SPEC.md` 删除列 0（仅追加 §22.4）；行尾保持（fragment_list / ListFragment LF，item_ticket_card 与新增 deco_float_* CRLF，SPEC CRLF，PLAN-12 LF）。
+
+
+### 23.1 PLAN-13 G1：任务详情页重写为「今日任务清单」+ 清单页入口调整（2026-12-27 追加）
+
+**A. TaskDetailActivity 重写为今日任务清单页（保留 Activity 注册与文件名；activity_task_detail.xml / TaskDetailActivity.java 重写）**
+
+- 入口：清单页点顶部选中任务卡（openTaskDetail(entry.activityId)）或空态大加号票根卡（add_ticket_body → openTaskDetail(null) 附带 EXTRA_OPEN_NEW=true）进入；EXTRA_ACTIVITY_ID 保留兼容；页面不显示底部导航。
+- 顶部：左上圆形玻璃返回 btn_detail_back（finish()）、「今日任务」标题 tv_detail_title + 当天日期 tv_detail_date（list_date_fmt）+「任务清单」小印章 tv_detail_stamp（detail_stamp_tasks）；轻量提示 tv_detail_hint「双击任务可编辑」（12sp muted_ink，Motion.fadeIn 淡入，尊重动画开关）。
+- 清单行（新增 layout/item_today_task_row.xml，detail_list_container 按 today.committed 顺序动态填充）：票根纸面行（TicketDrawable 白纸 + 撕口虚线，虚线位置按 task_row_estimate 顶部动态计算，落在名称与预估之间）；只显示任务名称 task_row_title（MiSans Bold 16sp）+ 小号「预估 n 个番茄」task_row_estimate（中文 MiSans、数字段 TypefaceSpan Nunito Bold，muted_ink，字符串 detail_estimate_fmt）；无进度 / 打断 / 行外操作按钮；行入场 Motion.enterUp(row, index * 50ms) 错峰。
+- 交互：task_row_view 前景 ?attr/selectableItemBackground（单击仅按压反馈）；GestureDetector.onDoubleTap 原地切换为 task_row_edit 编辑卡片：et_title、btn_estimate_minus / et_estimate / btn_estimate_plus（1~99）、sw_unplanned；不提供日期切换，保存 btn_detail_save 原样回传原 deadline（PATCH /api/activities/{id}，沿用 commitTodayIfNeeded）；取消 btn_detail_cancel 还原；btn_detail_delete 文字按钮 → 确认弹窗 → DELETE /api/activities/{id}。同一时间只允许一行处于编辑态；打开新建表单时收起行编辑，打开行编辑时收起新建表单。
+- 新建任务：列表末尾 btn_add「＋ 新建任务」（detail_add_task，PP.Button.PillPrimary 胶囊，位于最后一个任务行下方）；点击在按钮下方展开 new_task_card 票根表单：et_title、预估步进（1~99）、btn_date_today / btn_date_future + 未来日期行 et_deadline（DatePickerDialog，minDate = 明天，ISO yyyy-MM-dd）、sw_unplanned、btn_detail_cancel、btn_detail_save（文案「创建任务」detail_save_new）。今天保存成功链式 POST /api/today/commit（已承诺 id + 新 id 去重）；未来不提交且不出现在今日清单；保存后关闭表单并重建列表。空清单显示 tv_detail_empty「今天还没有任务，点下面新建一个」。
+- 删除旧区块：移除 detail_extra_section / detail_progress_card / detail_slots(SlotsView) / tv_detail_metrics / tv_detail_marks / tv_detail_notice / tv_detail_uncommitted_hint / btn_start_focus / detail_finish_row / btn_finish / btn_undo_finish / reestimate_row / reestimate_count / btn_reestimate / detail_timer_row / btn_transaction / btn_stop / btn_detail_commit 及 Java 引用（进度、打断汇总、提示、开始专注 / 回到计时 / 完成 / 撤销 / 追加预估 / 事务钟 / 停止 / 加入承诺）；不再引用 SlotsView / Mark / TimerState / MainActivity。
+- 刷新：状态变化按签名（id | 标题 | 预估）决定是否重建行；行编辑期间状态变化延后到退出编辑后补重建；onResume 调 controller.refresh()。
+
+**B. 清单页（fragment_list.xml / ListFragment.java）**
+
+- 移除舞台右上角悬浮「＋」圆按钮 btn_add（布局节点与 btnAddFab 字段 / 绑定 / pressSquash / 显隐逻辑）；空态大加号票根卡 item_ticket_add_card 保留，add_ticket_body 点击走 openTaskDetail(null) → Intent extra TaskDetailActivity.EXTRA_OPEN_NEW=true → 详情页自动展开新建表单。
+- 点选中任务卡 → TaskDetailActivity（今日任务清单页）；侧卡点击 / 滑动仍先 POST /api/today/pick 切换选中；其余清单页结构（舞台、刻度尺、今日活动大卡、三张入口浮卡、sheet_* 弹层）本轮未改（G2 再改 current_card）。
+
+**C. 修改 / 新增文件与验证**
+
+- 修改：layout/activity_task_detail.xml（CRLF，重写）、ui/TaskDetailActivity.java（CRLF，重写）、res/values/strings.xml（CRLF，末尾追加 6 条 G1 字符串）、layout/fragment_list.xml（LF）、ui/ListFragment.java（LF）、layout/item_ticket_add_card.xml（CRLF，注释）、layout/item_today_task_row.xml（新增，CRLF）。
+- 未改 engine / local / sync / account / model / service / net；未加 Gradle 依赖；未新增 color token；新增 / 修改布局与 Java 无硬编码 #RRGGBB；AndroidManifest 未改（TaskDetailActivity 注册保留）；未 commit。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures / 0 errors；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0、新增列 680（仅追加 §23.1）；行尾保持（fragment_list / ListFragment LF，activity_task_detail / item_today_task_row / TaskDetailActivity / strings / item_ticket_add_card CRLF，SPEC CRLF，PLAN-13 LF）。
+
+### 23.2 PLAN-13 G2：今日活动大卡液态玻璃 + 总览动画 + 当前任务卡图形化（2026-12-27 追加）
+
+**A. 浅色模糊液态玻璃大卡（新增 ui/LiquidGlassPanelView.java；fragment_list.xml / ListFragment.java）**
+
+- 新增 `LiquidGlassPanelView`（FrameLayout 容器，`setWillNotDraw(false)`，构造器链 Context / AttributeSet / defStyleAttr），在 `onDraw`（子 View 之下）绘制玻璃底层：
+  - 32dp 圆角；半透明乳白渐变（card α240 → header_start α214）+ 6 枚大尺寸柔光彩色光斑（RadialGradient，中心色取既有 token：tile_tomato / tile_indigo / tile_teal / tile_amber / tomato_soft / indigo，边缘 → 同色 α0，Paint.setAlpha 按呼吸系数 0.86~1.0 调制）；
+  - 白色半透明磨砂蒙层（card α52）模拟背景模糊后的乳白磨砂；顶部 54dp 边缘高光（glass_highlight 渐变）；低透明度斜向扫光（-16° 渐变带，每 7.2s 扫过一次，仅在周期前 42% 绘制）；
+  - 1dp 玻璃描边（外圈 line α150 + glass_rim）；
+  - 光斑按各自周期（9 / 10 / 11 / 12 / 13 / 14s）缓慢漂移 + 透明度呼吸。所有 Shader / Paint / Path 在 `onSizeChanged` 与构造器中缓存，`onDraw` 不分配新对象。
+  - 动画由单个 `ValueAnimator` 帧 ticker 驱动（仅 invalidate，相位基于 SystemClock.uptimeMillis()）；`Motion.animationsEnabled()` 关闭时不启动 ticker（静态首帧）；detach / 不可见时 `stopTicker()` 取消。
+- `today_activity_panel` 由 LinearLayout 改为 `LiquidGlassPanelView`（保留 id），移除 `android:background="@drawable/bg_activity_panel"`（bg_activity_panel.xml 文件保留但不再被引用）；内部新增一层 LinearLayout 承载原 padding（16/16/16/18dp）与全部子卡。
+- 面板内标题「今日活动」改为 ink、`tv_activity_date` 改为 muted_ink（浅色玻璃上可读）；下方 overview_card / current_card / 三张入口浮卡保持 bg_float_card + elevation 12dp + glass_shadow。
+
+**B. 今日总览 → 动画可视化（保留 overview_card；新增 LiquidOrbView / RollingNumberView / SegmentProgressView / MarkBeadsView）**
+
+- `overview_card` 改为横向布局：左侧 104×104dp FrameLayout 内叠放 `LiquidOrbView`（id overview_orb）与 `RollingNumberView`（id 仍为 tv_overview_pomos，PP.Number 30sp tomato_text），下方「今日番茄」标签；右侧纵向 3 条：`tv_overview_done`、`overview_segments`、`tv_overview_marks`、`overview_beads`。移除原 ProgressBar `overview_progress`。
+- `LiquidOrbView`：圆形玻璃容器（paper 底 + 顶部径向玻璃高光 + line_strong 低透明描边 + 左上 glass_hi 高光弧）；裁剪圆形内绘制两层正弦波液面（后层 tomato α88、前层 tomato α196，波幅随液面缩放，相位随时间缓慢推进）+ 上升小气泡；外圈 5dp 进度弧（轨道 line，进度 tomato，圆头，起始 -90°）。液面高度与进度弧比例 = 今日已完成任务数 / 今日承诺总数（`done/total`，无任务为 0）；`setLevel()` 用 780ms 弹性插值平滑上升；ticker 仅在动画开启时运行；detach 取消 levelAnim 与 ticker。
+- `RollingNumberView`：AppCompatTextView 简化版滚动数字（不改既有 OdometerTextView）；`setNumber(target, animate)` 首次 0 → today.pomodorosCompleted、之后当前值 → 目标，900ms PathInterpolator(0.25,1.12,0.4,1) count-up；关闭动画或 detach 直接落终态 / 取消。
+- `SegmentProgressView`：分段胶囊条（最多 12 段，总数 >12 按比例映射；轨道 line、填充 tomato；done ≥ total 全满），`setProgress(done,total)` 用 720ms Motion.springInterpolator() 过渡填充比例；关闭动画直接终态；detach 取消。
+- `MarkBeadsView`：内部打断（tomato 珠）在前、外部打断（indigo 珠）在后，最多 10 颗；珠子按 55ms 错峰 + OvershootInterpolator 逐个弹出，全部弹出后整体 1.8s 周期呼吸脉冲（每颗相位错开 0.14）；0 颗不绘制；关闭动画静态；detach 取消 pop / pulse。
+- 标签文字：`tv_overview_done` 复用 overview_done_fmt「已完成 x/y」；`tv_overview_marks` 使用新增 `overview_marks_today_fmt`「今日打断 %1$d 次」；`renderOverview` 每次刷新调用上述 set 方法，数值未变时不重播。
+
+**C. 当前任务卡简化 + 图形化（current_card；新增 TomatoTokensView 与 2 个 vector）**
+
+- 删除布局节点与 Java 绑定 / 逻辑：「当前任务」标题行、btn_current_detail（详情 ›）、current_action_row（btn_start_focus / btn_more）、current_notice、current_lock_hint、current_slots（SlotsView）；同步清理 Java 中 btnCurrentDetail / currentNotice / currentLockHint / currentSlots / btnStartFocus / btnMore / currentActionRow、marksSummary / marksSymbols / latestMark 与 user 不可达的 sheet_current_actions 打开/绑定代码（showActionsSheet / bindActionsSheet / clearActionsSheetRefs / refreshActionsSheetState / applyReestimate / confirmVoid 及 actionsSheet 等字段、reestimateTarget）；sheet_current_actions.xml 布局文件本轮未改。保留 current_title（空态 current_empty_hint）；current_card 仍为 bg_float_card + elevation 12dp + glass_shadow。
+- `TomatoTokensView`（id current_tokens，高 40dp）：按「共需 n 个番茄」= reservedBoxes、已完成 = usedSlots 绘制一排 Canvas 番茄（圆果椭圆 + 两片旋转叶子 + 蒂 + 已完成高光）：已完成用 tomato 实心 + card α190 高光 + ok 叶；未完成用 tomato_soft 填充 + tomato_text 1.4dp 轮廓 + line_strong α170 叶。首次出现逐个弹入（55ms 错峰 + OvershootInterpolator 1.9，0→过冲→1）；总数增加时新番茄弹入、新完成番茄 1→1.22→1 弹跳；单 ValueAnimator 驱动，时长按数量取 max(620ms, 260+55*(n-1))；关闭动画直接静态；detach 取消。空心/实心按 usedSlots 截断，总数 ≤ 0 不绘制。
+- `current_metrics` 标签文案改为新增 `current_tokens_fmt`「共需 %1$d 个番茄 · 已完成 %2$d」，数字段用既有 numericText(..., R.font.nunito_bold) 替换为 Nunito，中文沿用 MiSans。
+- `current_marks` 改为横向 LinearLayout 容器，含两枚独立徽章：`badge_inner_marks`（bg_tile_tomato + 新增 vector ic_inner_thought 思想气泡 + tv_inner_marks「内部 %1$d」tomato_text）与 `badge_outer_marks`（bg_tile_indigo + 新增 vector ic_outer_bell 铃铛 + tv_outer_marks「外部 %1$d」stat_text），高 30dp；不用撇号/减号/勾叉方框。n>0：透明 1.0 + 1.5s 往返 1→1.045 轻呼吸（外部徽章延迟 380ms 错开相位），数量变化先 0.82→1 Overshoot 弹跳再进入呼吸；n=0：α0.55 低饱和静态无动画；关闭动画静态；onDestroyView 取消所有徽章动画；无选中任务时隐藏番茄图形 / 标签 / 徽章区并重置状态。
+- 当前任务卡整体漂浮：playEntrance 800ms 后启动 ObjectAnimator translationY 0 → -3dp 往返（单程 3000ms，周期 6s，AccelerateDecelerateInterpolator，REVERSE + INFINITE），尊重动画开关；onDestroyView 取消。
+- 新增 vector：ic_inner_thought.xml（@color/tomato_text）、ic_outer_bell.xml（@color/stat_text），仅用既有 token；新增 string：overview_marks_today_fmt / current_tokens_fmt / current_inner_fmt / current_outer_fmt（strings.xml 末尾追加）。
+
+**D. 修改 / 新增文件与验证**
+
+- 新增：ui/LiquidGlassPanelView.java、ui/LiquidOrbView.java、ui/RollingNumberView.java、ui/TomatoTokensView.java、ui/SegmentProgressView.java、ui/MarkBeadsView.java、res/drawable/ic_inner_thought.xml、res/drawable/ic_outer_bell.xml（均 CRLF）。
+- 修改：res/layout/fragment_list.xml（LF）、ui/ListFragment.java（LF）、res/values/strings.xml（CRLF，末尾追加 4 条）。
+- 未改 engine / local / sync / account / model / service / net；未加 Gradle 依赖；未新增 color token；改动 / 新增文件无硬编码 #RRGGBB；清单页舞台卡片、刻度尺、三张入口浮卡、sheet_* 布局、TaskDetailActivity（G1）未改；未 commit、未 restore/clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：fragment_list / ListFragment LF，新增 Java / XML 与 strings CRLF，SPEC CRLF，PLAN-13 LF。
+
+### 23.3 PLAN-13 G3：总览口径统一（今日番茄进度）+ 液态玻璃视觉强化 + 当前任务卡丰盈度与动效（2026-12-27 追加）
+
+**A. 今日总览口径统一为「今日番茄进度」（ListFragment.renderOverview / strings.xml）**
+
+- `renderOverview`：completedPomos = s.today.pomodorosCompleted；plannedPomos = 遍历 s.today.committed 累加 e.slots.size()（slots 为空按 0 计）；ratio = plannedPomos <= 0 ? 0f : Math.min(1f, completedPomos / (float) plannedPomos)。
+- `overviewOrb.setLevel(ratio)`；`overviewSegments.setProgress(completedPomos, plannedPomos)`（保留 SegmentProgressView 最多 12 段映射与 720ms 弹性过渡）；`tvOverviewPomos`（RollingNumberView）仍滚动 s.today.pomodorosCompleted；`tvOverviewMarks` 仍「今日打断 n 次」；`overviewBeads`（MarkBeadsView）仍传 innerMarks / outerMarks。
+- `tvOverviewDone`：plannedPomos <= 0 显示新增 `overview_pomo_empty`「今日还没有番茄计划」；否则显示新增 `overview_pomo_progress_fmt`「已完成 %1$d / %2$d 个番茄」（strings.xml 末尾追加，CRLF，MiSans 字体沿用原 tv_overview_done 样式）。
+- `LiquidOrbView`：无进度时保留底部浅液面（REST_LEVEL 0.07；前后波 alpha 随 level 线性 64→88 / 128→196）；液面顶部加玻璃高光浪尖描边（crestPaint：glass_hi α214、1.6dp 圆头圆角，与前景波同相位）；外圈空轨道改为 line_strong α82；空态仍有底部淡液面与左上半透高光弧；比例越高液面越高（level × 2R），波浪 / 气泡 / 进度弧沿用原逻辑。
+
+**B. LiquidGlassPanelView 视觉强化（不新增 color token、无硬编码 #RRGGBB）**
+
+- 乳白底层降透明：baseShader card α150 → header_start α126；磨砂蒙层 veil card α24（原 α52），让彩色光斑透出。
+- 光斑 6 → 8 枚（RadialGradient 在 onSizeChanged 缓存）：tomato / indigo / teal / amber（α96~118）+ tile_tomato / tile_indigo / tile_teal / tile_amber（α150~200）；半径 frac 0.52~0.76、漂移 8~16dp、周期 8.5~14s、呼吸系数 0.80~1.00。
+- 顶部高光：54dp → 64dp、glass_highlight α236；底部内侧阴影：glass_shadow α0→96 由底向上 30dp（bottomShadowShader / bottomShadowPaint）；外描边 line α160 1dp + 玻璃白边 glass_rim 1.2dp；斜向扫光 7.2s、alpha 150。shader / Paint 缓存，Motion 关闭静态、detach / 不可见停 ticker 不变。
+
+**C. 当前任务卡（fragment_list.xml / TomatoTokensView）**
+
+- `TomatoTokensView`：ICON_DP 26→38、CELL_DP 32→44（cell = min(44dp, w/total) 自适应不溢出）；已完成（实心）番茄独立轻微待机呼吸（IDLE_PERIOD_S 2.6s、IDLE_AMPLITUDE 0.035、索引相位 0.17 错峰；仅 i < done 且动画开启，idleAnimator 于 attach / 可见 / setTokens 更新，detach / 不可见 / done=0 停止）；保留首次 55ms 错峰 Overshoot 弹入与完成 1→1.22→1 弹跳；关闭动画静态。
+- 布局：current_tokens 高 40dp→48dp、marginTop 12dp→6dp（收紧标题与番茄间距）；badge_inner_marks / badge_outer_marks 高 30dp→34dp、图标 16dp→18dp、文字 12sp→13sp、paddingStart 9dp→11dp、paddingEnd 11dp→14dp、图标文字间距 5dp→6dp；配色 / id / n>0 呼吸弹跳 / n=0 低饱和静态不变。current_metrics 文案与 current_empty_hint 保留。
+
+**D. 修改文件与验证**
+
+- 修改：ui/ListFragment.java（LF，renderOverview 口径）、ui/LiquidOrbView.java（CRLF）、ui/LiquidGlassPanelView.java（CRLF）、ui/TomatoTokensView.java（CRLF）、res/layout/fragment_list.xml（LF，current_tokens 与两枚徽章尺寸 / 间距）、res/values/strings.xml（CRLF，末尾追加 overview_pomo_progress_fmt / overview_pomo_empty）。未新增文件。
+- 未改清单页其余结构（舞台卡、刻度尺、三入口浮卡、底部导航、sheet_*）、TaskDetailActivity（G1）、engine / local / sync / account / model / service / net；未加 Gradle 依赖；未新增 color token；改动 / 新增内容无硬编码 #RRGGBB；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：fragment_list / ListFragment / PLAN-13 LF，LiquidGlassPanelView / LiquidOrbView / TomatoTokensView / strings / SPEC CRLF。
+
+### 24.1 PLAN-14 H1：清单页自绘氛围背景 + 票根深度 + 浮卡/舞台立体层次与动效（2026-12-27 追加）
+
+**A. 自绘氛围背景（新增 ui/PageBackdropDrawable.java；ListFragment.java / fragment_list.xml）**
+
+- 新增 `PageBackdropDrawable`（Drawable，CRLF）：暖纸渐变 header_start → header_end（0.35）→ paper（同 bg_page_gradient）；3 枚大尺寸柔光色斑（RadialGradient 柔边，tile_tomato α236 / indigo α48 / teal α62，漂移 24/18/20dp、周期 15/17/12.5s、呼吸系数 0.72~1.00）；极细纸纹颗粒（预生成 128px tile Bitmap + BitmapShader REPEAT 平铺，ink / line_strong 随机颗粒 α10~17 ≈ 4~6.7%，确定性 LCG 无闪烁）；底部轻微暗角（line_strong α0→40，底部 24%）；2 枚极低存在感小光点（amber α58 / teal α66，半径 16/13dp，周期 9.5/11.5s，漂移 10/8dp，呼吸 0.55~0.95）。
+- 视差：`setScrollOffset(int dy)` 接收 ScrollView scrollY，色斑按 0.15、纸纹 0.18、光点 0.10 系数反向缓移；ListFragment.onViewCreated 通过 `ViewTreeObserver.OnScrollChangedListener` 监听 list_scroll 传入并 setBackground(new PageBackdropDrawable(requireContext()))，onDestroyView 移除监听；fragment_list.xml 根 LinearLayout 移除 android:background="@drawable/bg_page_gradient"。
+- 动画：单个 ValueAnimator ticker（16s、LinearInterpolator）仅 invalidateSelf；`setVisible` 控制启停（View 背景 attach/detach/可见性变化触发）；`Motion.animationsEnabled()` 关闭时不启动 ticker，仍绘制静态色斑 / 纸纹 / 暗角 / 光点；Shader / Paint / Bitmap 在 onBoundsChange 与构造器中缓存，onDraw 只做少量渐变绘制。
+
+**B. TicketDrawable 深度升级（opt-in；ListFragment.bindTicketCard 启用）**
+
+- 新增 `setDepthEnabled(boolean)`（默认 false，保持既有绘制路径与观感；ReviewFragment / TodayFragment / 弹窗 / TaskDetailActivity 不受影响）与 `setLift(float dp)`（2~6.5dp，默认 6dp）。ListFragment.bindTicketCard 对七套任务卡调用 setDepthEnabled(true) / setLift(6f)；加号票根卡 bindAddTicketCard 不启用。
+- 深度模式纸面内边距：左右 / 顶部维持 3dp（纸宽与标题位置不变），底部 8dp（纸面底边 265→260dp，撕口与虚线 149.7→146.9dp）；两层投影全部画在视图边界内（canvas.clipRect(bounds)）：近距 contact 投影 scrim 派生 α78、偏移 0,2dp、外扩 1dp；远距 ambient 投影 scrim 派生 α44（内层外扩 0.55×、偏移 0.9×lift）+ α22（外层外扩 ≤1.8dp、偏移 lift 6dp），最远底边仍在 268dp 内。
+- 纸面叠层（clip bodyPath）：极轻垂直渐变（顶部 card α72 → 46% 透明 → 底部 tile_tomato α66 暖色）；底部 4dp line_strong α46 内阴影；底部纸厚边缘线 1.2dp line_strong α84（距纸底 1.1dp、两端内缩 0.55×圆角）；顶部 1dp 内高光 glass_hi α0.85（普通模式保持 1.5dp / 0.7）；getOutline 深度模式返回纸面圆角矩形。
+
+**C. 清单页舞台与浮卡层次（TicketFanView.java / ListFragment.java / fragment_list.xml / bg_float_card.xml / LiquidGlassPanelView.java）**
+
+- TicketFanView：侧卡 translationY 10→14dp、scale 0.88→0.86、alpha 0.92→0.88；选中卡 elevation 12→15dp、侧卡 4dp；卡片设置自定义 22dp 圆角 outline（按纸面内缩 3/3/3/8dp，加号卡 3/3/3/3dp）并设 outlineAmbientShadowColor / outlineSpotShadowColor = @color/line_strong（暖灰投影）；切换选中 SELECT_DURATION 420ms + Motion.springStrongInterpolator（cubic-bezier 0.22, 1.82, 0.48, 1），新选中卡 rotationX 5.5°→0、其余 2.2°→0（动画结束与 cancel 均强制归 0，不改点击 / 滑动判定）。
+- 选中任务卡常驻轻漂浮：translationY 0 ↔ -3.5dp、半程 2500ms（往返约 5s）、AccelerateDecelerate，仅选中卡；周期低 α 斜向光泽：`Motion.sheen(selected, 22dp, maxAlpha 64, 内缩 3/3/3/8dp)`，首次 1.6s 后每 8.2s 扫过一次（每次 600ms，不常驻扫光）；setCards / onDetachedFromWindow 取消旧漂浮与扫光，generation 计数防止被取消动画的旧回调误启动漂浮；尊重 Motion.animationsEnabled()（关闭时无漂浮 / 无扫光、rotationX = 0）。
+- 浮卡：bg_float_card.xml 升级为五层（card 白底 → 底部 tomato_soft 暖纸微渐变（centerY 0.72）→ 底部 glass_shadow 内阴影（centerY 0.86）→ 顶部 glass_hi 高光（centerY 0.3）→ 1dp line 细边）；overview_card / current_card / card_future / card_activities / card_urgent 的 elevation 12→16dp、outlineAmbientShadowColor / outlineSpotShadowColor 由 glass_shadow 改为 line_strong；today_activity_panel 增加 elevation 16dp + line_strong outline，LiquidGlassPanelView 构造器设置 32dp 圆角 outline provider 使玻璃大卡整体带外部柔和落影；三张入口卡沿用 Motion.pressSquash。
+- 入场（playEntrance）：保持 70ms 错峰（todayCardsContainer / weekRuler 用 enterStagger；三入口卡 enterUp3D 20dp / 0.96 / 8° / 420ms），overview_card 与 current_card 加强为 Motion.enterUp3D(28dp, 0.94, 11°, 520ms)；current_card 高光扫过（160ms 延迟）与 800ms 后常驻漂浮保留。
+- 三张入口卡错峰周期微光：Motion.sheen(22dp, maxAlpha 56)——card_future 首 2.6s 后每 11s、card_activities 5.8s 后每 13s、card_urgent 9.0s 后每 12s；onDestroyView 取消全部 postDelayed 任务；关闭动画不启动。
+
+**D. 清单页装饰动效**
+
+- 小光点绘制在 PageBackdropDrawable 内（不拦截触摸，clickable / focusable 无关）：1 枚 amber 在舞台右上方（0.86w, 0.14h），1 枚 teal 在刻度尺左侧（0.10w, 0.46h），缓慢游动 / 摇摆并随滚动 0.10 视差缓移；关闭动画时静态。
+
+**E. 修改 / 新增文件与验证**
+
+- 新增：ui/PageBackdropDrawable.java（CRLF）。修改：ui/TicketDrawable.java（CRLF）、ui/TicketFanView.java（CRLF）、ui/Motion.java（CRLF，新增 springStrongInterpolator / enterUp3D 定制重载 / sheen 低 α 与裁切内边距重载）、ui/LiquidGlassPanelView.java（CRLF，32dp 圆角 outline provider）、ui/ListFragment.java（LF）、res/layout/fragment_list.xml（LF）、res/drawable/bg_float_card.xml（CRLF）。
+- 未改 TaskDetailActivity / activity_task_detail.xml / item_today_task_row.xml / item_ticket_card.xml / strings.xml / colors.xml / values-night / engine / local / sync / account / model / service / net；未加 Gradle 依赖；未新增 color token；改动与新增内容无硬编码 #RRGGBB；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures / 0 errors；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0（仅追加 §24.1）；行尾：ListFragment / fragment_list / PLAN-14 LF，TicketDrawable / TicketFanView / Motion / LiquidGlassPanelView / bg_float_card / 新增 PageBackdropDrawable / SPEC CRLF。
+
+### 24.2 PLAN-14 H2：今日任务页背景 / 行立体与入场 / 编辑与新建动效 / 空态组合 / 页尾信息签（2026-12-27 追加）
+
+**A. 背景（TaskDetailActivity.java / activity_task_detail.xml）**
+
+- detail_root 改为 FrameLayout（内部 LinearLayout 保留全部既有 id 与层级），移除 android:background="@drawable/bg_page_gradient"；TaskDetailActivity.setupBackdrop() 设 new PageBackdropDrawable(this)，detail_scroll 通过 ViewTreeObserver.OnScrollChangedListener 传 scrollY → backdrop.setScrollOffset（与清单页同款色斑呼吸 / 纸纹颗粒 / 底部暗角与 0.15 / 0.18 / 0.10 视差）；onStart setVisible(true, false) 重启 ticker，onStop setVisible(false, false) 停 ticker，onDestroy 移除滚动监听并置空 backdrop。
+
+**B. 行深度票根 + 错峰 3D 入场 + 行装饰（TaskDetailActivity.rebuildRows / applyRowPaper / item_today_task_row.xml）**
+
+- applyRowPaper / applyEditPaper / applyNewFormPaper 均启用 TicketDrawable 深度模式（setDepthEnabled(true) + setLift(6f)，与清单页任务卡一致）；applyNewFormPaper 同时 setHighlightEnabled(true)；applyRowPaper 深度纸面内边距 3/3/3/8dp，撕口比例按深度纸面换算：(estimateTop + 父容器 top − 5dp − 3dp) / (h − 11dp)。
+- item_today_task_row.xml：task_row_view 改为 FrameLayout（padding 18/14/18/16dp，底部 +4dp 容纳深度纸面投影）：内层垂直 LinearLayout 保留 task_row_title（marginEnd 44dp 给票根号让位）/ task_row_estimate；右上角 task_row_no「NO.%02d」（Nunito Bold 10sp、muted_ink、alpha 0.72、letterSpacing 0.06）；右下角 task_row_deco 16dp（deco_float_sparkle、alpha 0.5），两者 importantForAccessibility=no 不拦截触摸；task_row_edit 结构不变。
+- 入场：Motion.enterUp3D(root, index * 70ms, 20dp, 0.96, 8°, 420ms)（淡入 + 上浮 + 缩放 + rotationX 8°→0，cameraDistance 8000dp）；保存 / 删除 / 新建成功后 lastSignature=null → 重建同样错峰入场。
+- 行装饰动效：task_row_deco 漂浮 2.4dp（2600~3040ms 往返）+ 摇摆 ±5°（2200~2500ms）；task_row_no alpha 0.55↔0.85（2700~3300ms）；AnimatorSet / ObjectAnimator 存 tag(R.id.task_deco) 并登记 rowAnimators，rebuildRows 前与 detach 时取消；Motion.animationsEnabled() 关闭时静态（deco 归位、no alpha 0.85）。
+
+**C. 双击编辑 / 新建表单 / btn_add 动效（TaskDetailActivity）**
+
+- openEdit：编辑卡 enterEdit3D —— scale 0.96→1 + 淡入 + rotationX 6°→0 + 10dp 上浮，340ms Motion.springInterpolator()，withEndAction 强制 rotationX=0；结束或取消时 resetView3D 归位。
+- exitEditState（取消 / 切回）：viewArea 回弹 scale 1→1.02（120ms Decelerate）→1（300ms spring，结束强制 1、rotationX 0）；保存 / 删除后走列表重建错峰入场。
+- btn_add：保留 Motion.pressSquash；addSheenLoop 首次 1.4s 后每 8.8s 调 Motion.sheen(btnAdd, 28dp, maxAlpha 96)（每次 600ms 不常驻），onDestroy removeCallbacks。
+- new_task_card 展开：enterNewFormCard —— rotationX 6°→0 + 16dp 上浮 + 0.97 缩放 + 淡入，360ms spring；收起：collapseNewFormCard 反向（alpha→0 / rotationX -4° / 10dp 下移 / 0.98，200ms Accelerate）后 GONE 并归位，若期间重新展开（newFormOpen=true）则不隐藏；新建成功 hideNewFormCardImmediately 立即 GONE 归位。
+
+**D. 空态组合（activity_task_detail.xml / TaskDetailActivity.updateEmptyState）**
+
+- tv_detail_empty 由 TextView 升级为垂直 LinearLayout（id 不变，可见性仍由 updateEmptyState 控制）：bg_ticket_add_dash 虚线票根框（padding 16/16dp）内居中 iv_detail_empty_deco（deco_sprout，124×82dp，alpha 0.95）+ tv_detail_empty_text 文案 @string/detail_empty_tasks（MiSans 14sp muted_ink）；首次显示 Motion.enterUp3D(14dp / 0.96 / 6° / 380ms)；iv_detail_empty_deco 漂浮 4dp / 3200ms + 摇摆 ±3.5° / 2400ms，空态隐藏时取消并归位，关闭动画静态。
+
+**E. 页尾信息签 + 顶部与页尾装饰（activity_task_detail.xml / TaskDetailActivity.updateFooter）**
+
+- new_task_card 之后新增 detail_footer_card（LinearLayout，背景 applyFooterPaper：TicketDrawable 无撕口深度模式，lift 4.5dp；padding 16/14/16/18dp）内 tv_detail_footer（MiSans 13sp muted_ink，居中）；数值由 updateFooter 在每次 render 刷新：n = today.committed.size()，m = Σ estimateOf（与行「预估 n 个番茄」同口径），数字段 Nunito Bold（withNunitoDigits，与 estimateText 共用）；文案 detail_footer_fmt「今日共 %1$d 个任务 · 预计 %2$d 个番茄」、空清单 detail_footer_empty「今天还是一张白纸，先写下一个吧」（strings.xml 末尾追加）；首次不弹，数值变化时 bounceFooter scale 1→1.07（110ms）→1（340ms spring），关闭动画静态。
+- footer 下方 iv_detail_footer_deco（deco_tomato_garden，112×75dp，alpha 0.42，不拦截触摸）漂浮 4dp / 4400ms + 摇摆 ±3° / 3300ms；detail_root 顶层叠加 deco_detail_top_sparkle（deco_float_sparkle 14dp，alpha 0.4，top|end 30dp/98dp，漂浮 2.6dp + 摇摆 ±5°）与 deco_detail_top_cloud（deco_float_cloud 30dp，alpha 0.24，top|end 68dp/28dp，漂浮 3.2dp + 摇摆 ±2.5°）；pageAnimators 于 detach / onDestroy 取消，关闭动画静态。
+
+**F. 文件与约束**
+
+- 修改：ui/TaskDetailActivity.java（CRLF）、res/layout/activity_task_detail.xml（CRLF）、res/layout/item_today_task_row.xml（CRLF）、res/values/strings.xml（CRLF，末尾追加 detail_footer_fmt / detail_footer_empty）、docs/SPEC.md（CRLF，仅追加 §24.2）、docs/PLAN/PLAN-14.md（LF，追加 H2 实施记录）。未新增文件。
+- 未改 ListFragment / 清单页布局、engine / local / sync / account / model / service / net；未加 Gradle 依赖；未新增 color token（colors.xml / values-night 未改）；改动 / 新增内容无硬编码 #RRGGBB；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures / 0 errors；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：TaskDetailActivity / activity_task_detail / item_today_task_row / strings / SPEC CRLF，PLAN-14 LF。
+
+### 24.3 PLAN-14 H3：背景下半屏去灰雾小修（2026-12-27 追加）
+
+**A. 色斑与暗角参数（ui/PageBackdropDrawable.java）**
+
+- teal 色斑：BLOB_ALPHA 62→28，BLOB_CY_FRAC 0.86→0.96（更贴底边，仅留底部清透凉意），半径 frac 维持 0.56；indigo 色斑 α48→40（位置 / 半径不变）；tile_tomato 顶部暖粉（α236 / 0.10h）不变，下半屏整体接近 paper 底色。
+- 底部暗角：vignette 起始 h*0.76→h*0.86（onBoundsChange 渐变与 draw 矩形同步），line_strong α0→40 改为 α0→22，仅保留极轻底部压边。
+- 纸纹颗粒、色斑呼吸 / 漂移、视差（0.15 / 0.18 / 0.10）、光点、关闭动画静态、setVisible 启停 ticker、detach 停 ticker 等逻辑均不变；未新增 color token、无硬编码 #RRGGBB。
+
+**B. 文件与约束**
+
+- 修改：ui/PageBackdropDrawable.java（CRLF，仅常量与暗角渐变参数）、docs/SPEC.md（CRLF，仅追加 §24.3）、docs/PLAN/PLAN-14.md（LF，追加 H3 实施记录）。未新增文件。
+- 未改其他文件（清单页 / 今日任务页卡片、动效、布局未动）、engine / local / sync / account / model / service / net；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures / 0 errors；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：PageBackdropDrawable / SPEC CRLF，PLAN-14 LF。
+
+### 25.1 PLAN-15 I1：计时页重做——大圆环计时器 + 单一主按钮（2026-12-27 追加）
+
+**A. 布局（res/layout/fragment_today.xml，LF，整文件重写）**
+
+- 根 FrameLayout today_root（无 android:background）背景由 TodayFragment 设 PageBackdropDrawable（同清单页：纸纹 + 柔光色斑 + 暗角；onStart setVisible(true,false) / onStop setVisible(false,false)；today_scroll 的 OnScrollChangedListener 把 scrollY 传给 backdrop.setScrollOffset 做 0.15 / 0.18 / 0.10 视差）。
+- ScrollView today_scroll（fillViewport=true、overScrollMode=never、clipToPadding=false）→ 内层 LinearLayout（width match_parent / height wrap_content，fillViewport 撑到视口高；gravity=center_horizontal|center_vertical；padding 20/24/20/24dp）只有两块：
+  · ring_wrap（FrameLayout，width match_parent / height 320dp，360dp 屏在 20dp 页边距下恰为 320dp 宽不溢出；更窄屏按 min(宽,高) 自适应缩小）内 TimerRingView id=ring（match_parent）。
+  · btn_primary（MaterialButton，style=PP.Button.Focus，244×58dp，marginTop 28dp，居中）。
+- 删除：timer_header（tv_date_overline / tv_date / tv_header_count）、timer_current（tv_current_title / tv_current_sub / timer_current_slots）、btn_today_toggle（tv_today_toggle_label / tv_today_toggle_count）、tv_swipe_hint、timer_tear_divider。保留 id：today_scroll、ring、btn_primary（theme-shots 依赖）。sheet_today_stats.xml / item_today_pick.xml 文件保留但无入口。
+
+**B. 环内排版（TimerRingView 自绘，不叠加 TextView）**
+
+- 环几何（320dp 视图）：描边 13dp、HALO_PAD 18dp → 进度弧中心线直径 271dp（外径 284dp）、玻璃盘直径 238dp；60 格刻度在环外 4dp 起（主刻度 i%5==0 长 6dp / 线宽 1.9dp，次刻度 3dp / 1.2dp）。
+- 环内文字全部 Canvas 绘制（Paint / StaticLayout 缓存，onDraw 不分配对象）：类型小标签 11.5sp MiSans Medium、字距 0.08、muted_ink（休息 ok_text），圆心 -74dp；当前任务名 MiSans Bold 15sp、ink（无任务 muted_ink），宽 min(180dp, 1.6×盘半径)、StaticLayout maxLines=2、ellipsize=END、居中对齐、行距倍数 1.12，槽位中心 -40dp；大号倒计时 Nunito ExtraBold 64sp tnum、ink（休息 ok_text），中心 +22dp；状态小字 12sp MiSans Medium、muted_ink，中心 +70dp。无任务文案「还没有选择任务」timer_ring_no_task；状态文案 待开始 / 专注中 / 已暂停（timer_ring_status_idle / running / paused）。
+- TimerRingView 新增 setTaskTitle(title, hasTask)：标题变化（首次不播）时标题 300ms spring 上滑 7dp→0 + 淡入 0→1（弹入）；新增 setTimerState(STATE_IDLE/RUNNING/PAUSED)、setOnRingClickListener、performClick。保留类名 / 构造 / setProgress 三个重载 / format / describeRemaining / 无障碍契约；contentDescription = 「类型 · 状态 · 剩余 X 分 Y 秒」。
+
+**C. 圆环视觉升级（ui/TimerRingView.java，LF，整文件重写）**
+
+- 轨道：13dp 圆头 indigo_soft 底 + 纵向 LinearGradient 叠层（card 215α 顶部高光 → 透明 → line_strong 34α 底部内阴影）。
+- 进度弧：13dp 圆头，SweepGradient 旋转 -90° 从顶部顺时针双色（专注 tomato → tomato_dark@0.5 → tomato；休息 teal → ok_text@0.5 → teal，满环无接缝）+ 中央 0.36 倍宽 on_primary 高光弧；休息时另叠 ok_text 4dp 宽淡托底（α90）。暂停中弧 α156（降亮），空闲 α248，运行 α255；开始 / 继续时弧宽 +3dp 弹性脉动（520ms Decelerate(1.4) 1→0）。
+- 末端发光球：RadialGradient（单位半径 100 + Matrix 缩放平移，缓存不逐帧新建）光晕半径 = 描边 ×(2.5+0.9×呼吸)×增强系数×(1+0.35×脉动)，内核 on_primary 圆点 + 状态色小点；运行中呼吸更明显，最后 60s 增强 1.25×、最后 10s 1.55×；暂停静止（breathe 固定 0.45）；接近满环（≥0.995）或空环不画。
+- 环内玻璃盘：card 216α 底 + 左上径向高光（card 235→90→0）+ 底部径向内阴影（line_strong 32→0）+ 上下纵向渐变 1.2dp 细描边（card 235→line_strong 66）。
+- 刻度：状态色（专注 tomato / 休息 ok_text）基础 α 96（主）/56（次），距进度末端 ±28° 内按二次衰减渐亮到 +130 / +120；空闲满环时顶部端点附近渐亮。
+- 外光晕：RadialGradient 环外柔光，运行中 α 系数 0.46+0.54×breathe（2.8s 余弦呼吸）；暂停 0.26 静止；空闲 0.42 静态柔光。
+
+**D. 状态动效与降级（TimerRingView）**
+
+- 单一环境 ticker（ValueAnimator 1s INFINITE Linear + SystemClock 相位，仅 invalidate）：运行且可见且允许动画时启动；呼吸 2.8s、旋转微光弧 7s 一圈（沿进度弧长 26°，α(70+70×breathe)×energy）、3 颗微光粒子（tomato / amber / teal，周期 9 / 11.5 / 13s，错相 0 / 0.37 / 0.71，轨道半径 arcR ±3dp 漂浮，α 128 / 104 / 96 × 脉动 × energy）。
+- energy 0~1 由 420ms Decelerate 过渡：运行 → 1，暂停 / 空闲 → 0（粒子与微光随 energy 淡出）。暂停：光晕静止减弱、弧降亮、末端静止；空闲：静态柔光。
+- 开始瞬间：IDLE→RUNNING 触发环形冲击波（500ms Decelerate(1.6) 从环外 2dp 扩散 26dp、描边 5→1.5dp、α 150×(1-p)² 淡出）+ 弧脉冲 + 首次进度插值使用 Motion.springInterpolator()（弹性起转）。
+- 进度插值仍为 ValueAnimator 连续插值 Motion.RING（400ms）；关闭动画（Motion.animationsEnabled()==false）时：比例直接落终态、无 ticker / 无呼吸 / 无微光 / 无粒子 / 无冲击波 / 无标题动画 / 无拖尾淡出 / 无按压缩放，全部静态终态。
+- detach：取消全部动画器（比例 / ticker / energy / 冲击波 / 脉冲 / 标题 / 拖尾）并 cancel ViewPropertyAnimator；不可见（onVisibilityChanged / onWindowVisibilityChanged）：停 ticker 并取消过渡动画器。
+
+**E. 圆环交互（纯视觉，不改计时 / 不发请求）**
+
+- 仅当 ACTION_DOWN 落在环外缘 +16dp 内才消费（否则交还 ScrollView）：按下缩放 0.97（120ms Decelerate），松手 / 取消 1.0（340ms Motion.springInterpolator()）。
+- 按住 / 拖动：在触点角度（atan2）绘制 ±24° 高亮光弧拖尾（状态色 +5dp 宽外光 + on_primary 0.36 倍宽内亮线），随手指移动；松手 400ms Decelerate 淡出；超过 touchSlop 判为 drag，否则且 600ms 内且仍在环内判为 tap。
+- tap → performClick() → OnRingClickListener.onRingClick() → TodayFragment.onPrimaryClick()（开始 / 暂停→打断窗口 / 继续 / 去清单）。
+
+**F. TodayFragment（ui/TodayFragment.java，LF，整文件重写）与主按钮**
+
+- 删除：header / currentBlock / date / slots / btn_today_toggle 等视图引用；openTodaySheet / renderTodaySheet / rebuildPickRows / onPickRowClick / clearTodaySheetRefs / renderDate / renderCurrent / remainingEstimate 及 todaySheet / stat* / pick* 字段与相关 import；SlotsView 不再使用。
+- 保留：打断流程 showInterruptSheet → showMarkDialog → mark → pause（sheet_interrupt.xml / dialog_mark.xml / TicketDrawable / StampView / GlassSheet 逻辑不变）、currentEntry 回退（today.currentEntry() → 遍历 committed 匹配 timer.activityId）、startFocus 用 s.today.currentActivityId、onPrimaryClick / toListTab / requestNotificationPermission、空闲满环显示完整番茄时长口径。
+- 主按钮四态：空闲有任务 timer_btn_start_focus「开始任务」；运行中 timer_btn_pause_focus「暂停任务」；暂停中 timer_btn_resume_focus「继续任务」；无当前任务 timer_btn_go_list「去清单选任务」（四态均 tomato 底 + on_primary 白字 / 白图标，对比 3.09:1 满足大字号 3:1；图标 PlayPauseDrawable 默认 on_primary）。样式新增 PP.Button.Focus（styles.xml 末尾）：Widget.Material3.Button，18sp bold MiSans、字距 0.06、backgroundTint tomato、textColor / iconTint on_primary、iconSize 22dp / iconPadding 10dp / textStart、cornerRadius 29dp、elevation 8dp、stateListAnimator=@null、outlineAmbient / outlineSpotShadowColor=line_strong（暖灰落影）。图标 #007 变形仅在 running 变化时播放（PlayPauseDrawable.setPlaying(running, animate)）；文案变化时以独立 ValueAnimator 200ms 0.5→1 淡入（不与 pressSquash 的 ViewPropertyAnimator 冲突）；pressSquash 保留；周期微光 Motion.sheen(btnPrimary, 29dp, 130) 首次入场 240ms、周期 9s（首轮 2s），onStop / onDestroyView removeCallbacks。
+- 入场：Motion.enterStagger(90ms, ring_wrap, btn_primary)（3D 上浮淡入 + rotationX 8°→0，错峰 90ms；ring_wrap 入场避免与圆环自身按压缩放冲突），按钮高光扫过一次。
+- 无障碍：圆环 contentDescription 含类型 + 状态 + 剩余时间，文本为 MM:SS；按钮文案即无障碍文本。
+
+**G. §3 清单选择联动核查**
+
+- 只读核查 ListFragment：onTaskCardClick（选中卡 → TaskDetailActivity；侧卡 / 滑动 → isTimerBusy 锁定提示，否则 selectedActivityId = 目标并 POST /api/today/pick）、onFanStubSelect（票扇回调 → onTaskCardClick）、syncSelection（默认 = today.currentActivityId，current 变化时跟随）、onStartFocusClick（选中 ≠ 当前 → 先 pick 再 start）。结论：已正确 pick 到 today.currentActivityId，未改清单页。
+
+**H. 文件与约束**
+
+- 修改：res/layout/fragment_today.xml（LF，重写）、ui/TimerRingView.java（LF，重写）、ui/TodayFragment.java（LF，重写）、res/values/strings.xml（CRLF，末尾追加 8 条字符串）、res/values/styles.xml（LF，末尾追加 PP.Button.Focus）、docs/SPEC.md（CRLF，仅追加 §25.1）、docs/PLAN/PLAN-15.md（LF，追加 I1 实施记录）。未新增文件。
+- 未改 ListFragment / 清单页 / 任务详情页；未改 engine / local / sync / account / model / service / net；未加 Gradle 依赖；未新增 color token（colors.xml / values-night 未改）；改动 / 新增内容无硬编码 #RRGGBB；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL，68 tests / 0 failures / 0 errors；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：fragment_today.xml / TimerRingView.java / TodayFragment.java / styles.xml / PLAN-15 LF，strings.xml / SPEC.md CRLF。
+
+**I2 收口小修（2026-12-27 追加）**
+
+- 任务名排版修复：TimerRingView 弃用 StaticLayout（ Paint.Align.CENTER 与 StaticLayout 行偏移叠加导致标题左移越界），改为自绘折行：最大宽度 = 玻璃盘直径（2×discR，约 238dp）− 36dp（两侧各 18dp）；单行超宽按 measureText 断行（不拆代理对 / 英文数字单词，优先空格断行）；最多 2 行，末行超宽按字符回退加 …（连同省略号不超最大宽度）；每行在 20dp 行高行盒内垂直居中、水平居中于圆心 cx；1 行槽位中心 -40dp，2 行槽位中心 -44dp（类型标签同步由 -74dp 上移至 -82dp），倒计时 +22dp / 状态 +70dp 稳定不变；「还没有选择任务」同样居中不越界；标题切换 300ms spring 上滑 7dp + 淡入动效保持。
+- 休息状态文案：TodayFragment.statusText(t, kind) 运行中 shortBreak / longBreak 显示「休息中」（新增 timer_ring_status_rest，追加 strings.xml 末尾），暂停仍「已暂停」，专注 / 事务番茄钟仍「专注中」。
+- 文件：ui/TimerRingView.java（LF）、ui/TodayFragment.java（LF）、res/values/strings.xml（CRLF，末尾追加 1 条）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-15.md（LF，追加 I2 记录）；fragment_today.xml 无需改动。未改业务引擎 / 接口 / 清单页 / 任务详情页；未加依赖；未新增 color token；无硬编码 #RRGGBB；未 commit。
+- 验证：:app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL；contrast-check → 36 行配对 / 31 token，对比度未达标 0 项 / token 不一致 0 项；git diff --numstat docs/SPEC.md 删除列 0；行尾：fragment_today.xml / TodayFragment.java / TimerRingView.java / PLAN-15 LF，strings.xml / SPEC.md CRLF。
+
+### 26.1 PLAN-16 J1：计时页超大圆环叙事动效与时间显示（2026-12-27 追加）
+
+- 去掉环内任务名：TimerRingView 删除任务名相关字段 / 绘制 / 折行排版 / 切换动画与 setTaskTitle；环内仅保留类型小字 → 超大倒计时 → 状态小字（无任务仍「待开始」）→ 番茄苗成长插画；无障碍 contentDescription 仍为类型 + 状态 + 剩余时间（不含任务名）。
+- 圆环放大：fragment_today.xml 中 ring_wrap 348dp×348dp（TimerRingView 撑满），TodayFragment 按 min(屏宽dp − 24dp, 348dp)（下限 220dp）在代码中缩放适配窄屏；HALO_PAD_DP 18→14，环外径约 320dp（360dp 屏视图 336dp 时约 308dp），玻璃盘 discR = ringInnerR − 10dp 相应放大；主按钮保留 244×58dp，marginTop 28→30dp（J2 再改）；整页仍垂直居中。
+- 时间显示：倒计时 Nunito ExtraBold 78sp（tnum，ink；休息 ok_text），环内排版相对圆心：类型 -86dp / 倒计时 -22dp / 状态 +36dp / 番茄苗地面基线 +116dp；每秒剩余变化触发倒计时脉冲（140ms，scale 1.0→1.018→1.0、alpha 轻降回弹）；最后 60s 数字转 tomato_text（最后 10s 在 tomato_text↔tomato_dark 间按 0.8s 呼吸混合）且末端光晕略强（boost 1.28）；最后 10s 每秒心跳（220ms，1.0→1.06→1.0）+ 盘边缘泛红呼吸加快（discUrgent 径向渐变 + tomato 描边，0.8s）+ 末端光晕 boost 1.45~1.8；暂停 / 空闲 / 重新开始后自动复原；关闭动画静态终态。
+- 叙事动效（全部既有 token + alpha 派生，无新增 color token / 无硬编码 #RRGGBB）：
+  * 番茄苗成长（TimerRingView 自绘，约 60dp 宽，位于状态小字下方玻璃盘底部）：elapsed = 1 − remaining/total（空闲 0），0~25% 嫩芽两叶 → 25~50% 小苗 → 50~75% 开花 + 青果（teal/ok + amber 花）→ 75~100% 成熟红番茄（tomato/tomato_dark + 高光 + 萼叶 + amber 星光）；阶段切换 300ms Motion.springInterpolator 生长弹跳（scale 0.74→1）；>90% 运行中轻摇摆 ±3.6° + 星光闪烁；暂停静止、空闲静态嫩芽、关闭动画静态；Paint/Path 缓存复用，onDraw 不分配对象。
+  * 环外蝴蝶：自绘简笔蝴蝶（19dp，amber 上翅 + tomato 下翅 + muted_ink 身体），运行中沿环外缘（ringOuterR + 3dp）18s 一圈、扇翅 + 3 个淡色尾随光点（随 energy 淡入淡出）；暂停 / 空闲停驻 -18° 环侧轻摆并降低不透明度；绘制在轨道 / 进度弧之下，不遮挡环面内容、不拦截触摸；关闭动画静态。
+  * 环外叶云：左上极低 α 小叶子（ok α60）+ 右下小云（indigo α34），缓慢漂浮摇摆；关闭动画静态。
+  * 进度弧：轨道上已流逝段叠加 1.5dp 低 α line_strong（运行 α80 / 暂停 α46）「已走过」轨迹；剩余段保持渐变弧 + 高光 + 旋转微光 + 末端发光球；保留刻度渐亮、微光粒子、开始冲击波。
+- 交互保留：点击圆环 = 主操作、按压缩放回弹（0.97）、按住 / 拖动拖尾高光 400ms 淡出（纯视觉不改业务）。
+- 文件：res/layout/fragment_today.xml（LF）、ui/TimerRingView.java（LF）、ui/TodayFragment.java（LF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-16.md（LF，追加 J1 记录）。未改 strings.xml（无任务沿用「待开始」，timer_ring_no_task 保留未用）/ colors.xml / values-night；未改 btn_primary 样式；未改清单页 / 任务详情页；未改 engine/local/sync/account/model/service/net；未加 Gradle 依赖；未新增 color token；无硬编码 #RRGGBB；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：fragment_today.xml / TodayFragment.java / TimerRingView.java / PLAN-16.md LF，strings.xml / SPEC.md CRLF。
+
+### 26.2 PLAN-16 J2：计时页液态玻璃流动主按钮（2026-12-27 追加）
+
+- 新增 ui/LiquidButtonDrawable.java（CRLF，自绘可动画 Drawable，implements Animatable + setVisible 控制 ticker）：绘制液态玻璃胶囊（视图 260×66dp，胶囊内缩 4/2/4dp，圆角 30~32dp，外圈预留 4/2/4dp 放外发光 / 落影）；玻璃底 = 主色线性渐变（STYLE_TOMATO：tomato→tomato_dark；STYLE_DEEP：deep→deep_2；STYLE_NEUTRAL：glass_fill→card + ink 字）+ 顶部弧面高光（on_primary 纵向渐变 96→28→0，裁切于胶囊圆角内）+ 底部内阴影（glass_shadow α58）+ 1.25dp 内描边（rim 色纵向渐变 168/54/34/92）；外发光 4 层由大到小（expand 4/3/2/1dp，α 14/20/28/40，番茄玻璃 tomato / 深蓝与中性 indigo）。
+- 内部流动：2 层低 α 乳白（on_primary，渐变峰值 α46）正弦液带横向流动（基准线 0.68h / 0.50h、振幅 3.2dp / 2.2dp、波长 0.62w / 0.46w、周期 4.8s / 5.8s、反向错相 0.3 / 2.4 rad）；2 枚径向渐变柔光斑缓慢游移（半径 1.05h / 0.78h、周期 8.6s / 9.6s、峰值 α 62 / 44）；全部 clipPath 裁切于胶囊圆角内。运行中 setFlowBoost(1.3) 流速略快，空闲 / 暂停 1.0。
+- 扫光与脉冲：周期斜向扫光每 6.8s 一次、持续 0.56s（-18° 低 α 高光带玻璃白 α78，首轮延迟 2.4s 避开入场高光，drawable 自实现，移除 TodayFragment 周期 Motion.sheen）；pulse() / burst() 450ms Decelerate：液带振幅放大 + 相位涌动 + 胶囊内由中心扩散的 1.4dp 波纹环（峰值 α120×强度，pulse 0.72 / burst 1.0），首次渲染不播，状态切换时触发（开始 / 继续 = burst，暂停 = pulse）。
+- 动效降级与生命周期：尊重 Motion.animationsEnabled()，关闭时不启动 ticker、不播脉冲、绘制静态终态（t=0、无扫光 / 脉冲）；ticker 为单一 ValueAnimator（仅 invalidateSelf，相位由 SystemClock 机时计算），setVisible / start / stop 控制，onStop 与 onDestroyView 调用 setVisible(false) + stop() 停 ticker / 取消脉冲；Paint / Shader / Path / RectF 全部字段缓存，onDraw 不分配对象；颜色全部取 R.color.* 既有 token + alpha 派生（无硬编码 #RRGGBB、无新增 color token）。
+- TodayFragment + fragment_today.xml：btn_primary 改为 LinearLayout 容器（260×66dp，marginTop 30dp，clickable / focusable，contentDescription 随文案同步）内 ImageView btn_primary_icon（24dp，承载 PlayPauseDrawable #007 变形图标，on_primary 白）+ TextView btn_primary_label（MiSans bold 18sp、字距 0.06、on_primary 白字 + scrim 轻阴影，marginStart 10dp）；背景由代码设 LiquidButtonDrawable。四态：空闲「开始任务」/ 暂停中「继续任务」/ 无当前任务「去清单选任务」= 番茄液态玻璃（白字白图标）；运行中「暂停任务」= 深蓝液态玻璃（deep→deep_2，与番茄环对比）；四态文案与点击逻辑不变，文案切换保留 200ms 0.5→1 淡入，播放 / 暂停图标 #007 变形保留，保留 Motion.pressSquash；入场 Motion.enterStagger(90ms, ring_wrap, btn_primary) + 240ms 一次 Motion.sheen(30dp, 110, 4/2/4/4dp 内缩)；移除旧 PP.Button.Focus 使用（styles.xml 保留定义未删）。
+- 文件：ui/LiquidButtonDrawable.java（新增，CRLF）、res/layout/fragment_today.xml（LF）、ui/TodayFragment.java（LF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-16.md（LF，追加 J2 记录）。未改 TimerRingView / 圆环布局与文字 / strings.xml / colors.xml / values-night / styles.xml；未改清单页 / 任务详情页；未改 engine/local/sync/account/model/service/net；未加 Gradle 依赖；未新增 color token；无硬编码 #RRGGBB；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：LiquidButtonDrawable.java（新增）CRLF，fragment_today.xml / TodayFragment.java / PLAN-16.md LF，SPEC.md CRLF。
+
+### 27.1 PLAN-17 K1：计时页分层动态氛围背景（2026-12-27 追加）
+
+- 新增 ui/TimerAmbientView.java（CRLF，自绘 View，两种模式 MODE_BACK / MODE_FRONT）：fragment_today.xml 的 today_root 内顺序改为 ambient_back → today_scroll → ambient_front，两个实例均 match_parent、importantForAccessibility="no"、clickable / focusable=false，onTouchEvent 恒返回 false（触摸穿透，不影响 ring / btn_primary 点击与 today_scroll 滑动）；现有 PageBackdropDrawable 保留不变。接口：setFocus(cxPx, cyPx, outerRadiusPx) / setTimerState(state, urgent)（0 空闲 / 1 运行 / 2 暂停，urgent = 运行且剩 ≤10s）/ setScrollOffset(dy) / setMode(mode)。
+- MODE_BACK 层次（既有 token + alpha 派生，以焦点 (fx,fy) 与环外半径 R 为基准）：① 景深背光 RadialGradient 半径 R×1.65（card α150 → α56(0.55) → 0）；② 极光旋转光环 SweepGradient 圆环（半径 R×1.18、带宽约 22dp、3 层同心描边柔边，tomato α42 / indigo α40 / amber α38 透明间隔，42s 一圈 + 6s 轻呼吸，Matrix 旋转 local matrix 不重建 shader）；③ 同心涟漪 3 圈 R×1.02 → R×1.02 + 76dp（错相 1/3，α 34 衰减到 0，线宽 1.4→2.6dp，tomato / teal / amber 轮换；周期空闲 7.2s / 运行 5.6s / 末段 2.2s；暂停静止低 α）；④ 底部草坡：后坡 ok α20（约 93~131dp）/ 前坡 teal α32（约 51~77dp）两层正弦起伏 + 极慢横向漂移，前坡 6 根草叶 ±5°、3.1~4.0s 错相（ok_text α46）；⑤ 流云 3 朵（3 圆 + 椭圆，indigo α26 / 22、teal α20，34~44s 漂移 + 上下轻浮）；⑥ 上浮光尘 12 枚（9.5~22dp/s、横向 sin 摇摆 8~26dp、尺寸 1.5~3.6dp、amber / tomato / teal / indigo 轮换，α 峰值 34~46 闪烁——按 §0「普通粒子 α 峰值 ≤46」收敛 §1.2 的 34~70 上界，运行更亮、空闲 / 暂停稍暗）；⑦ 四角星芒 6 枚（上半与两侧，3.2~5.0s 错相，scale 0.35→1.0，α ≤70，amber / teal，极慢漂移 ±4dp）。
+- MODE_FRONT 前景层：5 枚大尺寸虚化光斑（半径 14~34dp，α 峰值 12~22，amber / tomato / teal / indigo / card，四周与下半屏，21~34s 缓慢漂移 14~26dp）+ 2 枚前景小星芒闪烁（α ≤34），整体极低 α。
+- 动效降级与生命周期：自身 ticker（ValueAnimator 1s INFINITE Linear + SystemClock 相位，仅 invalidate）在 onAttachedToWindow / onVisibilityChanged / onWindowVisibilityChanged / onDetachedFromWindow 启停；尊重 Motion.animationsEnabled()，关闭或焦点未就绪时画静态终态 t=0 且不启动 ticker；Paint / Path / Matrix / Shader 字段复用，径向渐变均为单位半径 RadialGradient + Matrix 缩放平移，onDraw 不分配对象；颜色全部取 R.color.* 既有 token + alpha 派生，无新增 color token / 无硬编码 #RRGGBB。
+- TodayFragment：绑定 ambient_back / ambient_front（前景实例设 MODE_FRONT）；view.post、today_root OnLayoutChangeListener 与滚动监听里用 getLocationInWindow 差值把 ring 中心与 ring.getOuterRadiusPx() 传给两层；滚动监听追加 ambient.setScrollOffset；render() 传 setTimerState(running ? 1 : paused ? 2 : 0, running && 剩余 ≤10s)；onDestroyView 移除滚动监听 / 布局监听并清理引用。TimerRingView 新增只读 public float getOuterRadiusPx()（geometryReady 返回 ringOuterR，否则 视图宽/2 − HALO_PAD；不改变绘制）。
+- 文件：ui/TimerAmbientView.java（新增，CRLF）、res/layout/fragment_today.xml（LF）、ui/TodayFragment.java（LF）、ui/TimerRingView.java（LF，仅新增只读 getter）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-17.md（LF，追加 K1 记录）。未改 TimerRingView 绘制 / LiquidButtonDrawable / colors.xml / values-night / strings.xml / 其他页面 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：TimerAmbientView.java（新增）CRLF，fragment_today.xml / TodayFragment.java / TimerRingView.java / PLAN-17.md LF，SPEC.md CRLF。
+
+### 27.2 PLAN-17 K2：计时页圆环 3D 立体化（2026-12-27 追加）
+
+- 尺寸：fragment_today.xml ring_wrap 348dp → 356dp；TodayFragment 缩放上限同步 356dp（min(屏宽−24dp, 356dp)，下限 220dp 保持）；HALO_PAD_DP 14 保持，环外径约 328dp（不缩小）；K1 环境层焦点（ring 中心 + getOuterRadiusPx）随尺寸自动生效。
+- TimerRingView 绘制层次（由后到前）：① 纸面落影（最底层，在光晕之前，固定纸面不随漂浮移动）：宽柔环境影 RadialGradient 圆 (cx, cy+12dp) 半径 R×1.06（line_strong 静止 α34→0）+ 贴地接触影 (cx, cy+7dp) 半径 R×0.99（ink 静止 α22→0），随浮高微调（上浮略淡略收 / 下沉略深略展，Paint alpha 0.5~1.0 调制烘焙 α40/26、半径 ×0.85~1.15），超出视图自然裁切；② 轻浮：除纸面落影外全部内容随 t 上下平移（空闲 ±3.2dp / 5.6s、运行 ±2.4dp / 4.6s、暂停 ±1.2dp / 6.4s；拖动时 floatDamp 260ms 淡出为 0，松手恢复）；③ 厚度侧壁：在 track 之前绘制向下偏移 5.5dp 的圆环侧壁（同半径、笔宽 stroke+1dp、纵向渐变 专注 tomato_dark→tomato_text α235 / 休息 ok_text→ok α235）+ 底部外缘 1dp line_strong 暗线（α64）；④ 玻璃盘内凹：盘底向下 3.5dp 托盘侧壁（line_strong α46）+ 盘内顶部内阴影弧（line_strong 横向渐变 α0→58→0，宽 3.2dp，-155° 起 130°）+ 底部内高光弧（on_primary 横向渐变峰值 α200，2dp + 1.2dp 双层，22°/30° 起）；⑤ 倒角高光：轨道外缘 1.6dp 细弧（半径 ringOuterR−0.8dp），SweepGradient 225° 左上最亮 on_primary α170 → 45° 右下淡出为 0；⑥ 超大数字 clockPaint 柔和投影（ink / ok_text α44，y 偏移 2dp，radius 2.5dp），字号 / 排版 / tnum / 每秒脉冲 / 末段逻辑不变。
+- 拖动 3D 倾斜：拖动超过 touchSlop 后 rotationY = clamp(dx/半宽, −1..1)×8°、rotationX = clamp(−dy/半高, −1..1)×8°（setCameraDistance 8×视图高度 px）；松手 / 取消后 380ms 弹簧回正；尊重 Motion.animationsEnabled()（关闭时静态终态：无漂浮 / 无倾斜 / 落影静态，回正直接归零）；不改 tap/drag 判定、点击回调、拖尾高光、按压缩放 0.97、冲击波、蝴蝶 / 叶云 / 番茄苗 / 时间动效、setProgress 三重重载、无障碍朗读契约；Paint / Shader / Path / Matrix / RectF 字段复用，onDraw 不分配对象；颜色仅 R.color.* 既有 token + alpha 派生（无新增 color token / 无硬编码 #RRGGBB）。
+- 文件：ui/TimerRingView.java（LF）、ui/TodayFragment.java（LF，仅缩放上限 356dp）、res/layout/fragment_today.xml（LF，ring_wrap 356dp）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-17.md（LF，追加 K2 记录）。未改 LiquidButtonDrawable / colors.xml / values-night / strings.xml / 其他页面 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；行尾：TimerRingView.java / TodayFragment.java / fragment_today.xml / PLAN-17.md LF，SPEC.md CRLF。
+
+### 27.3 PLAN-17 K3：计时页液态玻璃主按钮 2.0（2026-12-27 追加）
+
+- 布局：fragment_today.xml btn_primary 改为 264dp × 74dp（marginTop 30dp → 26dp，与圆环视觉间距不变）；视图内留白 顶部 3dp / 左右 5dp / 底部 10dp，胶囊正面高约 61dp、圆角 ≈ 30.5dp；保留 id、clickable / focusable、contentDescription、btn_primary_icon / btn_primary_label 与内部结构 / 文本样式不变。
+- LiquidButtonDrawable 绘制层次（由后到前）：① 地面落影：3 层胶囊形柔影（向下 3~8dp，ink / line_strong 低 α 6 / 10 / 16，按压收紧变淡）；② 厚底侧壁（lip）：整体下移 5.5dp 的胶囊，纵向渐变（番茄 tomato_dark→tomato_text；深蓝 deep→deep 叠 ink α90 压暗；中性 glass_fill→line_strong），下方再压 1dp 更暗边（ink α72）；③ 正面：主渐变（番茄 tomato→tomato_dark；深蓝 deep→deep_2；中性 glass_fill→card）+ 顶部弧面高光（on_primary α120→32→0）+ 左上小椭圆镜面高光（on_primary α150）+ 底部内阴影（glass_shadow α64）+ 底部内反射细弧（on_primary α40，25° 起 130°）；④ 内部流动（裁剪在正面胶囊内）：3 层正弦液带（第 3 层与第 2 层反向，4.8s / 5.8s / 6.6s，基准 0.68h / 0.50h / 0.34h，振幅 3.2dp / 2.2dp / 1.8dp；第一层波峰 1.2dp on_primary α70 液面亮边）+ 2 枚柔光斑 + 气泡 6 枚（半径 1.2~2.8dp，自下而上 3.2~5.6s 错相，圆环描边 on_primary α80 + 高光点 α170，两端淡入淡出，flowBoost 加快）；⑤ 周期斜向扫光（每 6.8s 一次、0.56s，α86）；⑥ 边缘流光：沿胶囊描边 1.6dp 的 SweepGradient 亮段（on_primary α 峰值 200）5.2s 绕行一圈；⑦ 1.25dp 内描边（rim 上亮下柔）+ 外发光 4 层（番茄 tomato / 深蓝 indigo；运行中随 2.8s 呼吸 ±16%；最后绘制并裁掉正面胶囊与厚底区域，只保留外圈光晕）。
+- 按压与指尖内发光：onStateChange 读取 android.R.attr.state_pressed → 正面下压 3.5dp（厚底 lip 5.5dp → 2.0dp 收窄）、落影收紧变淡（×0.65）；按下 130ms Decelerate，松开 380ms 弹性回位（lucian #007 过冲曲线）；setHotspot(x, y) 记录按压点，在按压点画 on_primary 径向柔光（半径 1.4×胶囊高，α 峰值 110），松开后 260ms 淡出；按压 / 发光进度由现有 ticker 驱动，无额外长驻动画器。
+- setUrgent(boolean)：运行且剩余 ≤10s 时外发光与边缘流光按 0.8s 快脉冲（α × 0.55~1.0）并改 tomato 色，取消后复原；TodayFragment render() 传入 running && ringRemaining ≤ 10s。
+- 保留全部既有契约：STYLE_TOMATO / STYLE_DEEP / STYLE_NEUTRAL、pulse() / burst() / setFlowBoost() / setStyle() / setVisible() / start() / stop() / isRunning()、Animatable；Motion.animationsEnabled() 关闭时静态终态（按压直接落终态、无扫光 / 脉冲）；setVisible(false) / stop() 停 ticker 并取消脉冲动画器；Paint / Shader / Path / RectF / Matrix 字段复用，onDraw 不分配对象；颜色仅 R.color.* 既有 token + alpha 派生（深蓝 lip 用 ink α90 叠合派生），无新增 color token / 无硬编码色值。
+- 文件：ui/LiquidButtonDrawable.java（CRLF）、res/layout/fragment_today.xml（LF）、ui/TodayFragment.java（LF，仅 render() 追加 liquid.setUrgent）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-17.md（LF，追加 K3 记录）。未改 TimerRingView 绘制 / TimerAmbientView / colors.xml / values-night / strings.xml / 其他页面 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；改动文件 grep 无 #RRGGBB（仅首行 lucian 注释）无新增 color token；行尾：LiquidButtonDrawable.java / SPEC.md CRLF，TodayFragment.java / fragment_today.xml / PLAN-17.md LF。
+
+### 27.4 PLAN-17 K4：验收小修（背景草坡柔化 + 数字投影收轻）（2026-12-27 追加）
+
+- ui/TimerAmbientView.java（CRLF，仅调色 / 调形）：底部草坡整体减淡——后坡 ok α20 → 14（高度 HILL_BACK_H_DP 112 → 98dp、AMP1 14 → 13dp、AMP2 5dp 保持，约 80~116dp）；前坡 teal α32 → 23（高度 HILL_FRONT_H_DP 64 → 53dp、AMP1 9 → 8dp、AMP2 4 → 3dp，约 42~64dp）；正弦起伏 / 极慢横向漂移 / 视差系数保持。前坡草叶 6 根（保持）由直竖细棍改为二次贝塞尔弯曲小草（复用 grassPath 字段，onDraw 不分配）：高 7~12dp、基部笔宽 1.2~1.6dp、ok_text α34~38（逐根 GRASS_ALPHA），叶尖向一侧略弯（GRASS_BEND 交替 ±1：叶尖侧偏 0.34×len、控制点 0.12×len @ 52% 高度），摇摆 ±6°（原 ±5°）、周期 3.1~4.0s 错相保持；草叶直接按 GRASS_ALPHA 绘制（不再乘 stateDim 调制）。
+- ui/TimerRingView.java（LF，仅调常量）：超大数字 clockPaint 柔和投影 α44 → 34（CLOCK_SHADOW_ALPHA）、radius 2.5dp → 2.0dp（CLOCK_SHADOW_RADIUS_DP），y 偏移 2dp 保持；其余绘制 / 交互 / 动效 / 开放接口不变。
+- 契约保持：动画 / 静态终态 / ticker 逻辑 / onDraw 不分配对象 / 颜色仅既有 R.color.* token + alpha 派生（无新增 color token / 无 #RRGGBB）；未改业务层 / 布局 / 其他页面 / colors.xml / values-night / strings.xml；未加依赖；未 commit / restore / clean。
+- 文件：ui/TimerAmbientView.java（CRLF）、ui/TimerRingView.java（LF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-17.md（LF，追加 K4 记录）。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；改动文件无 #RRGGBB / 无新增 color token；行尾：TimerAmbientView.java / SPEC.md CRLF，TimerRingView.java / PLAN-17.md LF。
+
+### 28.1 PLAN-18 L1：回顾页「水光月镜」+ 共享水光玻璃引擎（2026-12-28 追加）
+
+- 共享引擎（PLAN-18 §1，L2~L4 复用）：
+  - 新增 ui/GlassCausticDrawable.java（CRLF）：程序生成 512×512 可平铺水光焦散网纹（static 共享缓存、只生成一次：多频正弦域扭曲求和取零交叉亮线 + 柔化背光 + 掩膜变化，峰值 α 235）；2 层 BitmapShader 错速错向（基础角 0° / 47°、旋转 0.9 / −1.5 °/s、缩放 1 / 1.42、漂移 4.6 / −6.4 与 2.1 / 3.8 dp/s、呼吸 7.4 / 9.3s 幅度 0.20 / 0.16、层 α 1 / 0.82）；tint 用 PorterDuffColorFilter(SRC_IN) 替换色相保留 alpha；接口 setTint / setIntensity / setSpeed / setTileDp / setAlpha（默认 intensity 80 / tile 240dp）；Animatable + setVisible 单 ticker（ValueAnimator 1s INFINITE Linear + SystemClock 相位，仅 invalidateSelf）；Motion.animationsEnabled() 关闭画静态 t=0；draw() 仅 2 次 drawRect（调用方 save / clip）；包内 drawAt(canvas, timeSec) 供父 Drawable 共享 ticker；onDraw 不分配对象。
+  - 新增 ui/GlassPanelDrawable.java（CRLF）：可复用液态水光玻璃面板（链式 setter：setCornerRadiusDp / setFillColor(color, alpha) / setFillAlpha / setAccentColor / setCausticEnabled / setCausticIntensity / setCausticTint / setLipDp / setShadowStrength / setRimStrength / setRimColor / setLipColor / setSheenEnabled / setSheenPeriodMs / setPressable / setLift / setDark / setPressedState / stop）。层次（由后到前）：3 层落影（α 34 / 20 / 11）→ 厚底 lip（+ 底部暗线）→ 半透明填充渐变（上亮 / 中 / 下深 + 强调色浅染）→ 裁剪在圆角内的焦散（GlassCausticDrawable.drawAt，bounds 在 rebuild 设到 contentRect）→ 顶部弧面高光 + 左上镜面椭圆高光 → 底部内阴影 + 内反射 →（dark 时内发光）→ 按压 hotspot 径向内发光 → 亮边 rim（左上最亮 → 右下柔）→ 周期斜向扫光（默认周期 6400ms / 扫过 700ms，仅动画开启）→ 外发光。按压 state_pressed：下压 130ms / 松开 380ms spring 回弹，正面最多下压 min(lip×0.62, 3.2dp)、落影收紧变淡、hotspot 内发光；仅 caustic / sheen 开启时启持久 ticker（按压用短命 ValueAnimator）；setVisible / stop 清理瞬态；实现 getOutline；onDraw 不分配对象。
+  - 新增 ui/JellyButtonDrawable.java（CRLF）：3D 果冻按键（L1 四步按钮；供其他页面按键复用）：落影 2 层 → 厚底 lip（默认 2.6dp）→ 玻璃面渐变（card α 222 / 196 / 174）→ 顶部弧面高光 → 底部内阴影 + 内反射 → 选中叠加（tomato α 74 + tomato_soft）→ 按压 hotspot 内发光 → 按下双圈水波涟漪（tomato + on_primary，460ms）→ 亮边（常态 on_primary / 选中 tomato）→ 选中外发光；state_pressed（下压 110ms / 松开 380ms spring）与 state_selected（240ms 过渡）；setSelectedState / setPressedState / stop；setVisible(false) 取消瞬态；onDraw 不分配对象。
+- 页面背景：新增 ui/ReviewBackdropDrawable.java（CRLF）：冷调渐变 header_end(0) → indigo_soft(0.30) → tile_indigo(0.62) → paper(1)（低对比、保证 ink 文本对比度）；4 枚柔光水团（indigo 44 / stat_text 26 / teal 38 / deep 20，漂移 16~26dp，周期 13~19s，呼吸）；2 条流动焦散带（tint indigo、tile 260dp、speed 0.85、intensity 34，中上 −0.02h~0.38h 与底部 0.64h~1.0h，第二条时间 +31s）；9 枚上浮气泡（r 2.8~8.2dp、周期 20~30s、card 半透明填充 + indigo 左上亮弧 188° 起 116° + 高光点）；4 枚四角星芒（错相闪烁）；setScrollOffset(dy) 视差（水团 0.12 / 焦散 0.10 / 气泡 0.18 / 星芒 0.05）；单 ticker + setVisible + stop；静态 t=0；caustic bounds 在 onBoundsChange 设置；onDraw 不分配对象。
+- GlassCalendarView 升级（CRLF，保留全部公开 API：双构造器、setOnDaySelectedListener、getSelectedDate、setRecords、setDayCounts，以及点选 / 切月 / fling / 记录点 / 今天呼吸 / 入场 / 动画开关行为；新增 OnTiltListener + setOnTiltListener）：
+  - 日期格改液态玻璃小块：圆角 12dp、块宽 w−7dp × 高 35dp、card α 176 / 156 / 142 垂直渐变 + 顶部高光 + 底部内阴影 + 细亮边（on_primary α 196）+ 软影（ink α 26）；有记录加 indigo 柔光 + indigo_soft α 96 浅染 + indigo 细线；今天加 tomato 呼吸柔光（22 + 54×breathe）+ tomato α 22 浅染 + 红色下划线；按压 scale 0.92（90ms）+ 弹簧回弹（360ms spring）+ 40dp indigo 水波光圈；选中日不画自身块，由下层 SelectionBlockView（36dp，tomato 染渐变 + tomato 描边 1.6dp + 高光 + 软影）呈现；数字 / 计数（Nunito 13.5sp / 8.5sp）与 ink / tomato_text / stat_text 颜色保持。
+  - 选中动画保留 500ms spring 滑动 + scale 1.06→1 + 脉冲光圈 + 两圈涟漪，追加 tomato 短横 selectionBar（14×2.5dp，y = cy + 17.4dp）与 3 枚小水花（420ms 扩散淡出）；hideSelection 一并隐藏。
+  - 切月保留网格 ±44dp / 420ms / rotationY 8°→0 / alpha 0→1，新增按行 +14ms 错峰淡入（alpha 0→1、translationY 3dp→0、240ms）；月标题换月淡入 + 5dp 上移（260ms）；上 / 下月按钮改 NavGlassButton（44dp，face r≈16.7dp，lip 2.4dp，按压下压上限 1.9dp + 图标额外位移 + indigo 扩散光圈 420ms，chevron path 自绘，保留 contentDescription 与 enabled / alpha 状态）。
+  - 面板内焦散（GlassCausticDrawable，tint indigo、intensity 72、tile 190dp、speed 0.9）在 dispatchDraw 中先于子视图绘制并裁切圆角 18dp，bounds 在 onSizeChanged 设置，位于星期 / 日期文字之下；drawDecorGlow 改为缓存 RadialGradient（无分配）。
+  - 触摸：dispatchTouchEvent 增加拖动 / 切月倾斜回调（拖动 > 4dp 起，内域归一化 −1..1 调 onTilt；UP / CANCEL 回弹；shiftMonth 发 ±0.55 脉冲后 150ms 归零）；fling 逻辑保留；onAttachedToWindow / onVisibilityChanged / onWindowVisibilityChanged / onDetachedFromWindow 控制 caustic setVisible、今天呼吸启停与动画器取消；缓存 Paint.FontMetrics（onDraw 不分配）。
+- TabsIndicatorView（LF）：下划线滑块升级为液态玻璃滑块——2 层 tomato 光晕胶囊（α 20 / 34）+ tomato→tomato_dark 纵向渐变胶囊（高 min(h, max(3.4dp, h−2.2dp))）+ 顶部 on_primary 高光带 α 148 + 左侧镜面径向高光点 α 175 + 底部 ink 内阴影 α 52 + on_primary 细亮边 0.8dp α 128；保留 bind(View, View[]) / setActive(int, boolean)、jelly 左右弹性动画器与未完成时隐藏逻辑；onSizeChanged 建 bodyShader，onDraw 不分配对象。fragment_review.xml stage_indicator 高 2dp→6dp、marginBottom 8dp→6dp。
+- ReviewFragment 与布局（CRLF / LF）：
+  - 根背景改 ReviewBackdropDrawable（fragment_review.xml 根 FrameLayout 移除 bg_page_gradient）；review_scroll 设 OnScrollChangeListener 传 scrollY 作视差；设 OnTouchListener（handleScrollPressTouch）统一做非可点击卡片的按压命中（PressTarget：ticket、3 个统计 chip、动态记录行；DOWN 压、MOVE > 14dp 取消、UP / CANCEL 释放；缩放 0.975 / 0.95 + panel.setPressedState），避免 ScrollView 内非 clickable 子 View 丢 UP。
+  - applyTicketBackgrounds：card_calendar r28dp card α196 accent indigo caustic(34, indigo) lip5 shadow1.05 rim0.92 sheen 6800ms；day_summary_ticket r20 paper α224 accent tomato lip4 shadow0.8 rim0.85 pressable；统计 chip r18 card α178 accent indigo / stat_text lip2.6 shadow0.55 rim0.8 pressable；rope_card r26 dark deep α242 accent indigo caustic(30, indigo_soft) lip4.5 shadow0.85 rim0.85 sheen 7600ms；card_records r24 card α186 accent indigo lip4 shadow0.75 rim0.82；review_stages 同 records；stage_tabs r18 card α150 accent indigo lip2.5 shadow0.45 rim0.65；所有卡片 elevation=0；card_calendar / card_records / review_stages 去掉 style="@style/PP.Card"（后两者补 padding 20dp）。
+  - 四步按钮 btn_tracked / btn_recorded / btn_processed / btn_visualized：XML 标签改 androidx.appcompat.widget.AppCompatButton（id / 文本样式保持），运行时设 JellyButtonDrawable + setBackgroundTintList(null) + elevation 0 + setStateListAnimator(null) + setGravity(CENTER) + attachScaleBounce(0.94f)；renderStages 用 setSelected 驱动选中态（ink bold / muted_ink normal）。
+  - 记录行（item_record.xml 去 bg_ticket_input、paddingBottom 4dp→8dp）：每行独立 GlassPanelDrawable r14 card α170 accent indigo lip2.2 shadow0.45 rim0.72，并入 rowPressTargets 响应按压；新行入场改错峰 3D 上浮（按新行次序 ×55ms、14dp / scale 0.94 / rotX 7° / 420ms），仅对新记录行播放。
+  - 入场：页头 0 / 日历板 65ms / 票根 135ms / 3 统计 chip 190+i×48ms / rope 330ms / 记录卡 380ms / 四步卡 430ms / 四按钮 480+i×44ms 全部 Motion.enterUp3D 错峰上浮淡入；120ms 后 sheen(card_calendar 28f / rope_card 26f)；rope 720ms 后盖章；820ms 后启动 ambient。
+  - 轻浮：单 ambientAnim（ValueAnimator 1s INFINITE Linear + SystemClock）；card_calendar translationY = sin(2πt/6)×2.5dp；3 个 chip 周期 5.2 / 6.0 / 5.6s、相位 0 / 2.1 / 4.2、±1.35dp；onStop 停止归零、onStart 重启。
+  - 倾斜：applyCardTilt rotationX / Y ≤ 4°（cameraDistance 8000×density），拖动直接设置、松手 380ms spring 归零。
+  - 摘要：tv_summary_day 改 OdometerTextView（fragment_review.xml），renderDaySummary 变化时 setNumber(day, anim) 滚动 + 摘要淡入 / 4dp 上移 + day_summary_ticket rotationY 24°→0 / alpha 0.35→1（340ms spring）3D 翻牌。
+  - 印章：状态变化且 entered 时 playStampIfVisible（scale 1.5、rotation −24°、alpha 0 → 1 / −10°，460ms springStrongInterpolator），无统计时 GONE 并取消动画。
+  - 生命周期：onStart 起 backdrop + calendarPanel / ropePanel ticker 并 setVisible；onStop 停 ambient、stageDrawables、各 panel，backdrop setVisible(false)；onDestroyView 移除监听、stop drawables、清引用与 entered / lastSummaryIso / lastStampText / animatedDates。业务逻辑（sendStage / render* / applyStat / weekdayLabel / trim 等）与全部既有 id 保持不变。
+- 文件：ui/GlassCausticDrawable.java / ui/GlassPanelDrawable.java / ui/JellyButtonDrawable.java / ui/ReviewBackdropDrawable.java（新增，均 CRLF）、ui/GlassCalendarView.java（CRLF）、ui/ReviewFragment.java（CRLF）、ui/TabsIndicatorView.java（LF）、res/layout/fragment_review.xml（LF）、res/layout/item_record.xml（LF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-18.md（LF，追加 L1 记录）。本次未改 colors.xml / values-night / strings.xml / 业务层 / 清单页 / 任务详情页 / 计时页 / 设置页 / 底栏 / 其他页面 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；改动 / 新增文件 grep 无硬编码色值（仅 lucian 注释里的 #431 / #426 / #416 / #048 提示词编号）、无新增 color token；行尾：新增 4 个 Drawable + GlassCalendarView / ReviewFragment / SPEC.md CRLF，TabsIndicatorView / fragment_review.xml / item_record.xml / PLAN-18.md LF。
+### 28.2 PLAN-18 L2：设置页「琥珀立体按键台」（2026-12-28 追加）
+
+- 新增 ui/SettingsBackdropDrawable.java（CRLF）：暖琥珀渐变 header_start(0) → tile_amber(0.32) → paper(1)（低对比、ink 文本保持高对比）；极缓旋转柔光扇（SweepGradient 以顶部中心为圆心、琥珀 / 番茄两束柔光带，约 120s 一圈、呼吸 11s、α 峰值 30）；3 枚柔光团（amber 46 / tomato 30 / amber 38，漂移 18~22dp，周期 14~19s，呼吸）；5 枚四角星芒（amber / tomato，r 2.2~3.4dp，周期 3.8~5.6s 错相闪烁 + 缓漂 2.4dp）；setScrollOffset(dy) 视差（光团 0.10 / 柔光扇 0.05 / 星点 0.16）；单 ValueAnimator ticker + setVisible + stop；Motion.animationsEnabled() 关闭时静态 t=0 且不启 ticker；onDraw 不分配对象。
+- 新增 ui/GlassBadgeDrawable.java（CRLF）：3D 玻璃圆徽章（设置页行前图标 / 账号头像托环 / 页头装饰）：双层地面柔影 → 厚底 lip（+1.5dp，accent 混 ink 0.38 α214）→ 浅色玻璃球面径向渐变（accent 混 on_primary 0.74 → 0.42 → accent 混 ink 0.18）→ 顶部椭圆高光（随 breath α 150→210）→ 底部内阴影 → 强调色外线（α 90）+ on_primary 亮边（1.15dp α 206）→ 高光点（页头星芒模式为四角星）→ accent 外柔光环（α 8+32×breath）；setAccentColor / setBreath / setStarMark；无自带 ticker，呼吸由页面单 ambient 驱动；onDraw 不分配对象。
+- 新增 ui/LiquidSwitchDrawable.java（CRLF，含 Track / Thumb 两个 Drawable）：
+  - Track 50×28dp 胶囊（inset 0.8dp）：关闭态 line 渐变（混 on_primary 0.34 → line → 混 line_strong 0.48）+ 顶部高光 + 底部内阴影 + line_strong 细边；打开态叠加 tomato → tomato/amber 混色 → amber 液态渐变 + 顶部高光 + tomato 外柔光 + on_primary 亮边；checked 过渡 220ms Decelerate。
+  - Thumb 28dp 3D 玻璃球（r≈12dp）：落影 + on_primary→card/line 混合径向球面 + 底部内阴影 + 顶部椭圆高光 + 高光点 + 关闭态 line_strong 细边 / 打开态 tomato 亮边 + tomato 柔光；checked 过渡 220ms + 切换 300ms 居中放大 1→1.14→1 弹性；两者 setVisible / stop 清理瞬态动画器、动画关闭直落终态。
+- ui/SettingsFragment.java（CRLF）：
+  - 根背景改 SettingsBackdropDrawable（fragment_settings.xml 根 FrameLayout 移除 bg_page_gradient）；settings_scroll 新增 id（仅作视差监听 + 后台响铃行整行按压命中，不改既有 id）。
+  - 分组卡改 GlassPanelDrawable：row_account r22 card α204 accent tomato lip4.5 shadow1.0 rim0.9 caustic(26, amber) sheen7200；card_prefs / card_data / card_about r22 card α200 accent amber lip4.5 shadow0.95 rim0.86 caustic(24 / 24 / 22, amber)；全部 elevation 0，去掉旧 bg_group_card / foreground / outline 属性。
+  - 行键帽 GlassPanelDrawable：row_timer / row_sync / row_export / row_import / row_about / row_background_ring 各 r16 card α178 accent 分别 amber / indigo / teal / teal / amber / amber lip1.9 shadow0.48 rim0.66；行内边距 10/16dp、上下 margin 4dp、minHeight 仍 64dp；移除 3 条行间分隔线（键帽落影分隔）；按压由 state_pressed 自驱（下压 + hotspot 内发光）并叠加每行 OnTouchListener（不拦截点击）：DOWN 行 scale0.975 / 110ms + 徽章 scale1.10 / rotation 6° / 120ms + chevron translationX 3dp / 110ms；UP / CANCEL 行 1.0 / 380ms spring、徽章 1.0 / 0° / 420ms spring、chevron 0 / 320ms spring；后台响铃行（非 clickable）经 settings_scroll 坐标命中（slop 14dp 取消）与开关 OnTouchListener 驱动 ringRowPanel.setPressedState + 同一套按压缩放。
+  - 行前图标改 GlassBadgeDrawable（36dp 图标位，原 padding 9dp 保留）：按组配色账号 tomato（新增 40dp badge_account 托环包 32dp tv_avatar，Ui.applyAvatar 头像色与首字逻辑不变）、计时 tomato、同步 indigo、导出 / 导入 teal、关于 amber、后台响铃 amber；页头新增 18dp 玻璃星芒徽标（amber + 四角星，不增高）。7 枚徽章错相待机呼吸（translationY ±0.7dp + setBreath，周期 5.0~5.8s）。
+  - 单 ambient ValueAnimator（1s INFINITE Linear + SystemClock）：卡片轻浮 ±1.5dp（row_account 6.0s / card_prefs 6.6s / card_data 6.2s / card_about 6.8s，相位 0 / 1.6 / 3.1 / 4.5）；页头徽标 rotation ±10° / 7.5s + breath；动画关闭不播；onStop 归零、onStart 重启。
+  - sw_background_ring：保留 SwitchCompat、id 与既有 onCheckedChanged 业务逻辑（Prefs + PomodoroService + 通知权限）不变；运行时设 LiquidSwitchDrawable Track / Thumb + setSwitchMinWidth(50dp) + setThumbTextPadding(0) + track/thumb tint 置空；切换时追加开关 0.94 / 1.06 挤压回弹（380ms spring）+ 铃铛徽章 1.16 / −8° Q 弹（420ms spring）。
+  - 当前值文本 tv_timer_summary / tv_sync_summary / tv_about_version 变化时 alpha 0→1 + 4dp 上滑（220ms Decelerate，仅变化且入场后；尊重动画开关）。
+  - 入场：Motion.enterUp3D 错峰（header 0 / row_account 70 / card_prefs 140 / card_data 210 / card_about 280ms）；140ms 后 sheen(row_account, 22f)；520ms 后启动 ambient。生命周期：onStart backdrop / panels setVisible(true,false) + 已入场重启 ambient；onStop 停 ambient / 行按压 / backdrop / 各 panel ticker / 开关 drawable；onDestroyView 解绑 scroll / switch / 行触摸监听、stop drawable、清引用与 entered / 摘要缓存。
+- res/layout/fragment_settings.xml（CRLF）：根背景移除；新增仅供动效的 id（settings_scroll / iv_header_badge / badge_account / iv_icon_timer / iv_icon_sync / iv_icon_bell / iv_icon_export / iv_icon_import / iv_icon_about / iv_chevron_account / iv_chevron_timer / iv_chevron_sync / iv_chevron_export / iv_chevron_import / iv_chevron_about / row_background_ring）；全部既有 id（settings_header / row_account / tv_avatar / tv_account_name / card_prefs / row_timer / tv_timer_summary / row_sync / tv_sync_summary / sw_background_ring / card_data / row_export / row_import / card_about / row_about / tv_about_version）与文案保留；行 paddingTop 10dp / paddingBottom 16dp、卡片 paddingBottom 10dp。
+- 文件：ui/SettingsBackdropDrawable.java / ui/GlassBadgeDrawable.java / ui/LiquidSwitchDrawable.java（新增，均 CRLF）、ui/SettingsFragment.java（CRLF）、res/layout/fragment_settings.xml（CRLF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-18.md（LF，追加 L2 记录）。未改 colors.xml / values-night / strings.xml / 业务层 / 清单页 / 任务详情页 / 计时页 / 回顾页 / 底栏 / 其他页面 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；改动 / 新增文件 grep 无硬编码色值、无新增 color token；行尾：新增 3 个 Drawable + SettingsFragment / fragment_settings.xml / SPEC.md CRLF，PLAN-18.md LF。
+### 28.3 PLAN-18 L3：底栏「悬浮液态玻璃 Dock」（2026-12-28 追加）
+
+- 新增 ui/NavDockDrawable.java（CRLF）：底栏 nav_shell 背景（MainActivity 代码设置，替代 bg_glass_capsule；xml 保留 id 与结构不变）：外落影 3 层柔影（ink α30 / 18 / 10，下移 0.9 / 1.95 / 3.0dp）+ 底部接触影（ink α34 窄暗带）→ 磨砂半透明白玻璃填充（nav_glass 混 on_primary / card / indigo 的纵向渐变，α248 / 238 / 228，保持导航图标与文字对比度）→ 裁剪在 34dp 圆角内的流动水光焦散（GlassCausticDrawable.drawAt，tint indigo、intensity 20、tile 150dp、speed 0.55）→ 顶部弧面高光 + 左上镜面椭圆高光 → 底部内阴影（ink α26）+ 内反射（on_primary α112）→ 每 6.8s 一次斜向扫光（带 760ms、−16°、α84）→ 亮边 1.4dp（on_primary α250 → 116 → 190，左上最亮）→ 克制外发光（indigo α22、1.4dp）；内容区底部留 4.8dp 落影空间、主体圆角 34dp；setVisible / stop 清理 ticker；Motion.animationsEnabled() 关闭时静态终态（焦散 t=0、无扫光）；getOutline、onDraw 不分配对象。
+- 新增 ui/NavIndicatorDrawable.java（CRLF）：nav_indicator 背景（代码设置，替代 bg_nav_indicator；宽度 / 位置仍由 MainActivity #041 弹簧逻辑设置，drawable 自适应 bounds）：胶囊圆角 min(28dp, 高 / 2)，四周留外晕 / 落影空间（侧 2.4dp / 上 1.6dp / 下 4.4dp）；呼吸柔光外晕（tomato α10~22、2.8s 呼吸、1.8dp）→ 2 层落影（ink α22 / 13）→ 半透明卡白填充（card 混 on_primary 0.35 / card / card 混 tomato 0.09，α248 / 238 / 224）→ 裁剪在圆角内的微焦散（tint tomato、intensity 16、tile 110dp、speed 0.65）+ 顶部弧面高光 + 左上镜面椭圆高光 + 底部内阴影（ink α26）/ 内反射（on_primary α120）→ 亮边 1.3dp（on_primary α252 → 120 → 198）→ burst 液滴涟漪。burst(direction)：约 420ms，滑块内部按 scaleY 0.94→1 弹簧回弹（cubic-bezier 0.34, 1.56, 0.64, 1，clamp 0.93~1.02）做方向性轻挤压（不动 View scaleX，与 #041 位移 stretch 兼容），同时两圈错峰扩散涟漪（tomato / on_primary，0.80→1.0，沿方向前移 0.04w）+ 裁在滑块内的前缘径向光晕（tomato α150→40→0）+ 外晕增强；静息呼吸柔光；setVisible / stop 清理 ticker 与 burst；动画关闭时静态、不播 burst；getOutline、onDraw 不分配对象。
+- MainActivity.java（CRLF）：onCreate 设 navShell.setBackground(NavDockDrawable) + setElevation(0)（自绘落影）、navIndicator.setBackground(NavIndicatorDrawable)；applyNavItemLayout 末尾 bindNavItems() 缓存 4 个 item view（nav.findViewById(id)）并递归查找图标 ImageView；每项挂 OnTouchListener（返回 false 不拦截点击）：DOWN scale 0.90 / 110ms Decelerate，UP / CANCEL scale 1.0 / 400ms spring；applyNavSelection(itemId, animate)：选中图标 translationY −2dp + scale 0.86→1（440ms spring 过冲），未选中回落 translationY 0 / scale 1（320ms spring），首帧 / onRestore / 选中 / 布局后同步，尊重动画开关（关闭直接落位）；animateIndicator 在动画开启且已定位时调用 navIndicatorDrawable.burst(方向)，#041 弹簧位移 / stretch / applyIndicator 逻辑不变；新增单 ValueAnimator 驱动 nav_shell translationY = sin(2πt / 5.2s) × 1.5dp（不改 layout margin / 高度 / inset 适配）；onStart 启动浮动 + 两个 drawable setVisible(true)，onStop 停浮动归零 + setVisible(false)，onDestroy 取消动画器并 stop drawable；底部 inset、selectTab / showTab / 返回栈 / 登录后跳转逻辑不变。
+- L1 实拍小修（GlassCalendarView.java，CRLF）：onSizeChanged 暖光中心 (0.82w, 0.12h) / 半径 0.44w，冷光中心 (0.14w, 0.86h) / 半径 0.40w，RadialGradient 改三段（中段 α24 / 18 淡出 → 透明）；drawDecorGlow 复用 causticClip 圆角路径（圆角 18dp）裁剪，paint α206 / 192，暖光 / 冷光仅在圆角面板内作柔和光晕，不再被视图矩形裁出硬边色块；其他 L1 行为不变。
+- 文件：ui/NavDockDrawable.java / ui/NavIndicatorDrawable.java（新增，均 CRLF）、MainActivity.java（CRLF）、ui/GlassCalendarView.java（CRLF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-18.md（LF，追加 L3 记录）。activity_main.xml 未改动（nav_shell 背景由代码替换）；未改 colors.xml / values-night / strings.xml / 业务层 / 清单页 / 任务详情页 / 计时页 / 回顾页业务 / 设置页业务 / 其他页面 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；改动 / 新增文件 grep 无硬编码色值、无新增 color token；行尾：新增 2 个 Drawable + MainActivity / GlassCalendarView / SPEC.md CRLF，PLAN-18.md LF。
+
+### 28.4 PLAN-18 L4：计时页「水光玻璃」升级（2026-12-28 追加）
+
+- 共享引擎扩展（ui/GlassCausticDrawable.java，CRLF）：新增包内 drawAt(canvas, timeSec, intensityScale) 重载（0~1 强度倍率，供父级 View 按状态调节焦散强弱；不改自身 intensity / alpha 字段），复用同一 512 静态共享位图、2 层 BitmapShader 与字段矩阵，不分配对象；既有 draw / drawAt(canvas, timeSec) 与公开契约不变。
+- ui/TimerRingView.java（LF）：圆环玻璃盘升级为水光玻璃透镜——
+  - 盘底：不透明 card α216 → 磨砂玻璃纵向渐变 card α165（上）→ 150（中）→ 135（下）+ 冷调底光（RadialGradient：indigo α30 → teal α26 → 透明，中心 cy + 0.56 discR）；底部内阴影 line_strong α28；
+  - 盘内水光焦散（裁剪在圆盘 discPath 内，位于文字与番茄苗之下）：白色 on_primary 层 + 末段暖色 tomato 层（各 1 个 GlassCausticDrawable，共享 512 位图；intensity 42、tile 176dp / 暖层 150dp、speed 0.62，共享 ambientSec 外部时间轴）；强度倍率 0.38（空闲 / 暂停）~ 1.0（运行）、暂停 / 空闲减弱；最后 10s urgent 时白色层降为 1 − 0.45×warmK、暖层升为 0.55 + 0.45×warmK（warmK = 0.35 + 0.65×urgentBeat）；
+  - 边缘折射：外缘 2.2dp SweepGradient 亮弧（on_primary 左上 225° α230 → 右下 45° 0，右上 / 左下过渡）+ 内圈 1.2dp 细亮线（r = discR − 4dp，on_primary 底部 90° α120，其余 34~100）+ 顶部内阴影带（line_strong α46，−155° 起 130° 渐变弧）+ 底部内反射（on_primary α80，2dp 22° 起 136° + 1.2dp 30° 起 120° 细层）；
+  - 大镜面高光片：盘内左上椭圆柔光（on_primary α60→0，中心（cx − 0.30 discR，cy − 0.42 discR），半轴 0.46 / 0.24 discR，4.6s 呼吸 0.70~1.0）+ 小高光点（α≈155，r 2.4dp）；
+  - 盘内 4 枚上浮小气泡（r 2.9 / 2.0 / 2.5 / 1.6dp，周期 6.4 / 4.8 / 5.8 / 4.2s 错相，4~7s 区间内；位于 0.79~0.84 discR 盘缘四角：−146° / −34° / 148° / 32°，不压中心数字；亮环 α≤66 + 高光点 α≤68 + 填充 α≤18，上浮 3.6~5.6dp + 微横摆 1.6dp）；
+  - 排版 / 逻辑 / 开机契约全部不变（类型 / 倒计时 / 状态 / 番茄苗、每秒轻脉冲、最后 60s 变色、最后 10s 心跳与盘缘泛红呼吸、蝴蝶、叶云、已流逝细线、拖拽拖尾、3D 倾斜、轻浮与既有公开接口均保留）；新增 Paint / Shader / Path 字段复用，onDraw 不分配对象。
+- ui/TimerAmbientView.java（CRLF，保留现有全部层次与状态逻辑）：
+  - 新增 6 枚「玻璃水泡」：r 10 / 17 / 6.5 / 13 / 8.5 / 15dp（6~18dp），半透明圆填充 on_primary α16 + 极淡整圈轮廓 α38 + 左上亮弧（196° 起 108°，on_primary α≤120）+ 小高光点 α≤110 + 下方柔影（扁椭圆径向渐变 line_strong，α20）；14~22s 周期缓慢上浮 / 横漂 12~28dp + 轻摆，随 stateDim 调制（0.70~1.0），视差 0.10；
+  - 新增 2 层水光焦散光带（GlassCausticDrawable.drawAt 共享 512 位图 + 外部强度倍率）：绕环带（白色 on_primary，α30、tile 230dp、speed 0.6，fy − 1.20r ~ fy + 1.28r）+ 中下部带（indigo，α26、tile 280dp、speed 0.5，0.62h ~ h，时间 +17s），按 stateDim 0.55~1.0、urgent ×1.06 调制；
+  - 现有背光 / 极光 / 涟漪 / 草坡 / 流云 / 光尘 / 星芒 / 前景光斑全部保留；色彩略加饱和：极光 α42 / 40 / 38 → 50 / 46 / 44，涟漪 α34 → 36，前景光斑峰值 22 / 18 / 20 / 16 / 14 → 25 / 21 / 23 / 18 / 15（仍不压环形主体）；onSizeChanged 设焦散 bounds；onDraw 不分配对象；ticker / 可见性 / 静态终态契约不变。
+- ui/LiquidButtonDrawable.java（CRLF）：正面裁剪内叠加流动水光焦散（tint on_primary、intensity 40、tile 96dp、speed 0.9，flowBoost 同步时间轴，alphaScale × (1 + 0.4×surge) 调制）；顶部玻璃亮边 1.2dp on_primary α 峰值 200 上缘细线（水平渐变，capRadius×0.42 起止）+ 右下内圈反光弧（on_primary α72，14° 起 78°）；慢移透镜高光椭圆（on_primary α50~70 沿上缘 9.0s 往返，宽 0.26w × 高 4.6dp）；保留液带 / 光斑 / 气泡 / 亮边 / 扫光 / 边缘流光 / 厚底 / 落影 / 全部状态（番茄 / 深蓝 / 中性 / urgent 快脉冲 / 按压内发光 / 静态终态 / onDraw 不分配 / 异步启停与 Animatable 契约）。
+- L3 实拍小修（ui/NavDockDrawable.java，CRLF）：底部接触影由 ink α34 实心圆角横条改为 2 层单位径向渐变扁椭圆柔影（宽 0.46w / 芯 0.30w，高 0.88 / 0.62 × 底部留白，峰值 α46 / 40，中心 cy = contentRect.bottom − 0.2dp），两端与底部自然淡到透明并收在视图 bounds 内，不再出现实心灰条与硬边；外落影 3 层保留。ui/NavIndicatorDrawable.java（CRLF，可选微调）：亮边 1.3dp → 1.5dp、rim α 252 / 120 / 198 → 255 / 146 / 214、静息外晕 α 10 + 12×breath → 14 + 15×breath、镜面 α160 → 176；契约与 burst / 动画不变。
+- 文件：ui/GlassCausticDrawable.java / ui/NavDockDrawable.java / ui/NavIndicatorDrawable.java / ui/TimerAmbientView.java / ui/LiquidButtonDrawable.java（CRLF）、ui/TimerRingView.java（LF）、docs/SPEC.md（CRLF，仅追加本节）、docs/PLAN/PLAN-18.md（LF，追加 L4 记录）。未改 TodayFragment / fragment_today.xml（仅视图内部升级，无需接线）/ 业务层 / 清单页 / 任务详情页 / 回顾页 / 设置页 / 底栏业务 / colors.xml / values-night / strings.xml / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md 删除列 0；改动文件 grep 无 #RRGGBB、无新增 color token；行尾：GlassCausticDrawable / NavDockDrawable / NavIndicatorDrawable / TimerAmbientView / LiquidButtonDrawable / SPEC.md CRLF，TimerRingView / PLAN-18.md LF。
+
+
+### 29.1 PLAN-19 T2：全站印章清除 + 设置页页头清除（2026-12-28 追加）
+
+- 印章清除（用户要求「所有印章去掉」）：删除 `ui/StampView.java` 与 `res/drawable/bg_stamp_ring.xml`（双线圆角矩形描边环）；移除全部 7 处印章节点——`activity_onboarding.xml`（tv_onboarding_stamp + 三张步骤卡的 1/2/3 编号徽章，编号徽章改用既有 `bg_tile_tomato` / `bg_tile_indigo` / `bg_tile_teal` 圆角色块，文字用 tomato_text / stat_text / ok_text）、`activity_task_detail.xml`（tv_detail_stamp）、`dialog_activity.xml`（tv_dialog_stamp）、`dialog_mark.xml`（tv_mark_stamp）、`sheet_interrupt.xml`（tv_interrupt_stamp + 内部 / 外部打断两枚「内」「外」徽章，改 bg_tile_tomato / bg_tile_indigo 色块）、`sheet_today_stats.xml`（tv_today_sheet_stamp）、`fragment_review.xml`（tv_rope_stamp）。
+- Java 同步清理：`ListFragment.java`（styleStamp / dialogStamp / playStampAnimation 调用）、`TaskDetailActivity.java`（tvDetailStamp 字段与播放）、`TodayFragment.java`（tv_interrupt_stamp / tv_mark_stamp 引用与「内」「外」文字设置）、`ReviewFragment.java`（ropeStamp 字段、playStampIfVisible 盖章动画、lastStampText 状态、renderStats 中的印章分支）、`SettingsFragment.java`（页头徽标相关字段与动画）。`ui/CardStackView.java` 的 prevStamp / nextStamp 属滑动提示贴纸功能，非印章，保留不动。
+- 设置页页头清除（用户要求「回顾和设置两个页面上面的字去掉」）：`fragment_settings.xml` 删除 `settings_header` 整块（「设置」标题 + `iv_header_badge` 玻璃徽标 + 「账号、计时、同步与数据备份。」副标题）；ScrollView 内 LinearLayout 的 paddingTop 12dp → 18dp，row_account / card_prefs / card_data / card_about 的 marginTop 14dp → 4dp，顶部不再留空。`SettingsFragment.java` 删除 headerView / headerBadgeView / headerBadge 字段与 findViewById、页头徽标背景创建、环境动画中的旋转 / 呼吸与 playEntrance 里对 headerView 的 Motion.enterUp3D（避免 NPE）。
+- 回顾页页头清除：`fragment_review.xml` 删除 `review_header` 整块（「回顾」标题 + 「记录、统计与每日四步回顾。」副标题）；`ReviewFragment.java` 删除 header 字段 / findViewById 与入场动画中的引用，ScrollView 内 paddingTop 12dp → 10dp。
+- 保留：全部业务 id（row_account、tv_avatar、tv_account_name、card_prefs、row_timer、tv_timer_summary、row_sync、tv_sync_summary、sw_background_ring、card_data、row_export、row_import、card_about、row_about、tv_about_version、settings_scroll 等）、全部文案、全部跳转与开关逻辑。
+- 文件：res/layout/activity_onboarding.xml、activity_task_detail.xml、dialog_activity.xml、dialog_mark.xml、sheet_interrupt.xml、sheet_today_stats.xml、fragment_settings.xml、fragment_review.xml；java ui/ListFragment.java、TaskDetailActivity.java、TodayFragment.java、SettingsFragment.java、ReviewFragment.java；删除 res/drawable/bg_stamp_ring.xml、ui/StampView.java。未改 colors.xml / values-night / 业务层语义 / Windows 端；未加依赖；未 commit / restore / clean。
+
+### 29.2 PLAN-19：每页「按钮外方框」修复（2026-12-28 追加）
+
+- 根因（模拟器实拍定位）：底栏 `BottomNavigationView`（id=nav，activity_main.xml）背景为 `@android:color/transparent`，却带 `android:elevation="2dp"` 与 `app:elevation="2dp"`；透明背景的 outline 退化为控件矩形，于是沿导航条矩形边界投出方形阴影，越出圆角 Dock 的四个圆角，形成每页可见的矩形框。`nav_shell` 的 `android:elevation="@dimen/elevation_nav"`（12dp）同理。
+- 修复：activity_main.xml 中 nav 的 `android:elevation` 与 `app:elevation` 均改为 0dp，nav_shell 的 `android:elevation` 改为 0dp（落影由 NavDockDrawable 自绘）；MainActivity 仍在运行时设 navShell.setElevation(0f)（自绘落影，不依赖系统阴影）。
+- 第二处：回顾页四步按钮容器 `stage_tabs` 的 `android:background="@drawable/bg_ticket_input"` 会在 4 个液态玻璃按钮外露出一圈矩形框——移除该背景（四个按钮各自已有 JellyButtonDrawable + TabsIndicatorView 液态滑块），容器改由 ReviewFragment 设置的 GlassPanelDrawable（r18dp）承担底托。
+- 文件：res/layout/activity_main.xml（LF）、res/layout/fragment_review.xml（LF）。未改 colors.xml / 业务层 / 其他页面 / Windows 端；未 commit / restore / clean。
+
+### 29.3 PLAN-19 T1：回顾页「深色水光玻璃日历」（白色碎冰裂纹网纹）（2026-12-28 追加）
+
+- 新增 ui/CausticNetDrawable.java（CRLF）：「白色碎冰 / 泳池水底光网」引擎。纹理为程序生成的 256×256 **可平铺周期 Voronoi 边缘场**——按环绕距离求每个像素到最近 / 次近种子的距离差（d2 − d1 = 到胞界距离），近胞界处生成细亮丝（core = exp(−t²·1.9) + halo = exp(−t·1.35)，亮丝宽 EDGE_WIDTH 1.72 纹素），胞内保持透明；叠加低频亮度调制（0.55~1.0）使网纹疏密明暗不均；白色 RGB + alpha，static 共享缓存只生成一次。绘制为 3 层 BitmapShader 错速 / 错向 / 错缩放叠加（基础角 0° / 41° / 83°，旋转 0.55 / −0.85 / 0.32 °/s，缩放 1 / 1.46 / 2.12，漂移 3.2 / −4.4 / 1.7 与 1.3 / 2.7 / −3.2 dp/s，呼吸 6.4 / 8.2 / 10.6s，层 α 1 / 0.70 / 0.46；色相 on_primary 白两层 + on_primary 混 indigo 0.45 冷调一层）；接口 setIntensity / setSpeed / setTileDp / setAlpha / getTimeSec；Animatable + setVisible 单 ticker（1s INFINITE Linear + SystemClock）；Motion.animationsEnabled() 关闭画静态 t=0；drawAt(canvas, timeSec) 供父级共享时间轴；onDraw 不分配对象。
+- ui/GlassCalendarView.java（CRLF，保留全部公开 API 与既有行为）：由「浅色玻璃面板 + 靛蓝大理石焦散」改为**自绘深色水光玻璃板**——
+  - 板体：dispatchDraw 先画板（3 层外落影 ink α42/31/20 → 厚底 lip（deep 混 ink 0.62，α244，下移 2.6dp）→ 板体渐变（deep 混 indigo 0.24 / deep 混 ink 0.22 / deep 混 ink 0.52，α252 / 248 / 244）→ 顶部高光 → 底部内阴影 ink α48 → 底部内反射 on_primary α30 → 左上镜面椭圆高光 on_primary α104 → 亮边 1.6dp（左上 on_primary α252 → 中段 96 → 右下 186）），圆角 PLATE_RADIUS_DP 26dp；视图内边距 14 / 12dp。
+  - 网纹：板内裁切绘制 CausticNetDrawable（intensity 104、tile 146dp、speed 1.0，3 层流动）；原浅色软焦散 GlassCausticDrawable 停止绘制（保留字段与生命周期调用，不再启动 ticker）。
+  - 文字与控件改深色板配色：月标题白色 18sp Nunito ExtraBold（原 ink 15sp）；星期行 on_deep_muted；上 / 下月圆钮改半透明白玻璃圆钮（face on_primary α104→48，lip on_primary 混 indigo 0.70 α120，rim on_primary α198，chevron 白色）；日期格改乳白玻璃块（card 混 on_primary 0.55，α238 / card α216 / card 混 indigo 0.06 α200，细亮边 on_primary α226，有记录 indigo_soft α128）；选中块改高亮乳白玻璃（α254 / 242 / 228）+ tomato 描边 1.8dp + 抬升影（ink α92 / 44）并整体抬升 SELECT_LIFT_DP 2.6dp（配合既有的红色短横指示 = 参考图的「抬升 + 红色下划线」）；按压 / 涟漪光圈改白色。
+  - 版面：按当月实际占用行数收高（末行不用时 GONE 并同步调整网格容器高度），避免板面下方出现空行。
+- ui/ReviewFragment.java（CRLF）：card_calendar 不再叠 GlassPanelDrawable（改 setBackground(null)，板体由日历自绘），日历卡入场改 Motion.enterUp3D(cardCalendar, 40ms, 18dp, 0.96, 8°, 460ms)；其余卡片、票根、四步按钮、统计 chip、记录行、轻浮 / 倾斜 / 按压反馈与业务逻辑不变。
+- res/layout/fragment_review.xml（LF）：card_calendar 的 marginTop 14dp → 0dp、四边 padding 归零（日历板与当日摘要票根贴页排布）。
+- 文件：ui/CausticNetDrawable.java（新增，CRLF）、ui/GlassCalendarView.java（CRLF）、ui/ReviewFragment.java（CRLF）、res/layout/fragment_review.xml（LF）、docs/SPEC.md（仅追加本节）、docs/PLAN/PLAN-19.md（LF，新增）。未改 colors.xml / values-night / strings.xml / 业务层语义 / 清单页 / 计时页 / 设置页 / 底栏 / Windows 端；未加 Gradle 依赖；未 commit / restore / clean。
+
+### 29.4 PLAN-19 T3：底栏主题图标重设计 + 选中待机微动效（2026-12-28 追加）
+
+- 四个底栏图标改为动植物主题（24×24 单色矢量，fill 统一 @color/ink，由 BottomNavigationView 的 itemIconTint=@color/nav_item_tint 统一着色；文件行尾保持 LF）：
+  - 清单 ic_nav_list：单片 45° 斜置叶片，主体实心 + fillType="evenOdd" 挖出中脉与 4 条侧脉（孔洞均落在叶片内部，避免 evenOdd 相互抵消产生实心毛刺）；
+  - 计时 ic_nav_today：圆润番茄果身 + 顶部 5 瓣萼片尖冠（萼与果同色合并，轮廓即番茄）；
+  - 回顾 ic_nav_review：单条闭合轮廓画双上翅 + 双下翅 + 触角（1.25 描边、圆头端），翅间留深 V 缺口保证 22dp 下可辨；
+  - 设置 ic_nav_settings：6 枚圆头花瓣 + 中心花蕊圆点。
+  - 复用点保持原引用不变（清单页「全部任务」36dp 色块、设置页 / 计时设置页「计时设置」36dp 色块、回顾页 / 计时设置页「每日记录」36dp 色块），未改这些布局。
+- MainActivity.java（CRLF）：新增单 ValueAnimator 驱动「当前选中图标」的待机微动效 updateNavIdle()（INFINITE + LinearInterpolator，相位 0→2π 取正弦角度）——清单 rotationZ ±6° / 3.4s、计时 rotationX ±4° / 2.2s、回顾 rotationY ±8° / 2.8s、设置 rotationZ ±10° / 6s；只动 rotation 类属性，不触碰 scaleX / scaleY 与上抬占用的 translationY（番茄的「浮动」以 rotationX 呼吸表达，避开同属性冲突）；切 Tab 时 stopNavIdle() 先把全部图标旋转归零，再由新选中图标从 0 接管，无跳变；Motion.animationsEnabled() 为 false 时直接停在静态终态；onStart / onResume 恢复、onStop / onDestroy 停止；动画回调内只做 Math.sin 与属性赋值，监听器为复用单例，无对象分配。
+- 文件：res/drawable/ic_nav_list.xml / ic_nav_today.xml / ic_nav_review.xml / ic_nav_settings.xml（LF）、java/com/xy/promisepromise/MainActivity.java（CRLF）。未改 menu id / 标题 / 顺序、colors.xml、values-night、业务逻辑；未加依赖；未 commit / restore / clean。
+
+### 29.5 PLAN-19 实拍验收与缺陷修复（2026-12-28 追加）
+
+- 实拍结论（模拟器 pp-pixel / API 37 / 1080×2340，截图 images/android/r4/r19_list.png、r19_timer.png、r19_review.png、r19_settings.png）：
+  - 每页底部不再出现矩形框；回顾页四步按钮外不再有框；回顾页与设置页顶部页头文字已移除；全站印章已清除；日历为深色玻璃板 + 白色流动裂纹网纹 + 乳白日期块 + 选中抬升与红色下划线；底栏四枚动植物图标与选中待机动效生效。
+- 缺陷与修复（ui/GlassCalendarView.java，CRLF）：新增板面绘制时，亮边画笔 plateRimPaint 未设置 Paint.Style.STROKE（默认 FILL），导致「亮边」一步用白色斜向渐变把整块板面填成半透明白色（板体被洗成灰白，深色玻璃与白色网纹都失去对比）。修复为构造时显式 setStyle(Paint.Style.STROKE) + ROUND 连接 / 端点；修复后板体恢复为 deep 混 indigo / ink 的深蓝灰玻璃，网格网纹清晰可辨。
+- 数值微调：网纹亮丝宽度 EDGE_WIDTH 1.72 → 2.05、core 指数 1.9 → 1.55、halo 权重 0.12 → 0.20、板面网纹强度 PLATE_CAUSTIC_ALPHA 104 → 138；日期格改更乳白（card 混 on_primary 0.72 / 0.42，α252 / 244 / 232，块影 ink α26 → 72）；选中块改高亮乳白（card 混 on_primary 0.86 / 0.60，α255 / 252 / 246，tomato 描边 1.8dp → 1.4dp）。
+- 验证：cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures）；node tools/contrast-check.js → 36 行配对 / 31 token，0 未达标 / 0 不一致；git diff --numstat docs/SPEC.md → 删除列 0；回顾页 gfxinfo：425 帧 / 7s（约 61fps），Janky 1（0.24%）、90th percentile 24ms、Missed Vsync 0；改动文件无新增 color token、无硬编码 #RRGGBB。
+## 29.6 按压水波纹方框修复（收尾验收补项）
+
+### 29.6.1 现象与定位
+
+回顾页底部四步按钮、清单页三卡在模拟器实拍中确认无方框残留后，继续对清单页做「按住不放」中间帧抓取（长按 1400ms，中途 screencap），发现**卡片按下时在圆角卡片外侧出现矩形色块**：
+
+- 证据：tmp/press_cards.png（修复前），中间「全部任务」卡片上方出现一块灰白色矩形，四个直角完全暴露在 22dp 圆角之外。
+- 根因：7 处布局使用 android:foreground="?attr/selectableItemBackground"。该属性是**无 mask 的系统 ripple**，水波纹按 View 的矩形边界裁剪，不跟随背景 shape 的圆角，因此按下时必然露出直角矩形。
+- 影响范围（grep 全部命中点）：
+  - fragment_list.xml:347 / 402 / 457（三张入口卡，bg_float_card 22dp）
+  - item_task_card.xml:19（bg_card 24dp）
+  - item_activity.xml:13（bg_card 24dp）
+  - item_today_task_row.xml:26（bg_card 24dp）
+  - item_today_pick.xml:10（bg_ticket_input 12dp）
+  - sheet_interrupt.xml:56 / 120（bg_ticket_input 12dp）
+  - fragment_account.xml:103（背景位使用 selectableItemBackground）
+
+### 29.6.2 修法
+
+新增 3 个带 mask 的 ripple drawable，用圆角 shape 作为 @android:id/mask 限定水波纹轮廓，使其与各自背景的圆角半径一致：
+
+- res/drawable/bg_press_ripple_22.xml（22dp，对齐 bg_float_card / bg_group_card）
+- res/drawable/bg_press_ripple_24.xml（@dimen/card_radius = 24dp，对齐 bg_card）
+- res/drawable/bg_press_ripple_12.xml（12dp，对齐 bg_ticket_input）
+
+水波纹颜色统一用既有 token @color/glass_shadow（#29000000），不新增 color token、无硬编码 #RRGGBB。
+
+7 份布局的矩形前景全部替换为对应圆角 ripple；fragment_account.xml 的背景位使用改为 foreground 位（该行是分组卡内的条目行，无独立圆角底，用 12dp mask）。
+
+### 29.6.3 遗留清理
+
+- strings.xml 删除 8 条印章/页头遗留的无引用字符串：onboarding_stamp、dialog_activity_stamp、sheet_interrupt_stamp、sheet_today_stamp、dialog_mark_stamp、detail_stamp_tasks、settings_title、settings_hint（grep 全仓确认引用数为 0）。
+- GlassBadgeDrawable：删除已无调用点的 setStarMark(boolean) 及其 starMark 分支、starPath / buildStarPath，徽章固定绘制高光点（页头已移除，星芒装饰随之失去用途）。
+- 保留项：CardStackView 的 prevStamp / nextStamp 属滑动提示贴纸，非印章；sheet_interrupt 的「内 / 外」是普通圆角色块标签。
+
+### 29.6.4 实拍验收
+
+- tmp/press_cards2.png（修复后）：长按「全部任务」卡片，中间帧水波纹完整贴合 22dp 圆角，四角不再出现直角矩形。
+- tmp/stages_bottom.png：回顾页底部四步按钮与底栏 Dock 均为圆角玻璃，无方形描边残留。
+
+### 29.6.5 验证
+
+- cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）。
+- node tools/contrast-check.js → 36 行配对 / 31 token；对比度未达标 0 项；token 不一致 0 项。
+- git diff --numstat docs/SPEC.md → 删除列 0（前文未改）。
+- grep selectableItemBackground 于 android/app/src/main → 仅剩新增 drawable 的注释文字，无实际引用。
+- 新增 3 个 drawable 无 #RRGGBB 硬编码。
+### 29.7 本轮 UI 迭代：底栏去框 / 清澈水纹 / 番茄园装饰 / 设置页重设计
+
+#### 29.7.1 底栏去掉整条大玻璃框
+
+- 根因：上一轮为消除「按钮外面有方框」，把 nav_shell 的背景换成了自绘的通栏玻璃胶囊（ui/NavDockDrawable.java），结果变成用户所说的「导航栏在一个方框上面」。
+- 处理：删除 ui/NavDockDrawable.java（整条通栏外壳）；activity_main.xml 的 nav_shell 背景改为 @android:color/transparent、去掉 outline 阴影色、padding 4dp → 2dp；nav_indicator 由 0dp/match_parent 改为固定 40dp × 40dp。
+- 选中指示器重写为**正圆玻璃珠**（ui/NavIndicatorDrawable.java）：呼吸柔光外晕（tomato）→ 2 层落影 → 圆形玻璃珠本体（卡白 + 番茄微染 / 顶部高光 / 底部内阴影 / 左上镜面高光）→ 亮边 rim → burst 两圈圆形涟漪；getOutline 改为圆形轮廓。
+- 定位方式由 itemWidth 推算改为**实测图标中心**（getLocationInWindow 相对 nav_shell），并按 nav_shell 的 padding 偏移设置 translationX / translationY；滑动时叠加轻微 scaleX / scaleY 液态拉伸。
+
+#### 29.7.2 回顾页日历：浅色透明玻璃板 + 清澈水纹
+
+- 板体：厚底 lip → 半透明白玻璃渐变（blend(paper, on_primary, 0.34) α236 → blend(paper, indigo, 0.075) α222 → blend(paper, muted_ink, 0.15) α210），页面背景可微微透出；顶部高光 on_primary 152→52→0、底部内阴影、内反射亮线、镜面高光、亮边双层（ink α30 + on_primary 255-148-214）、5 层落影；四周留白 6 / 6 / 10dp。
+- 配色随板体反相：月标题 on_primary → ink、星期行 on_deep_muted → muted_ink、日期格改半透明白磨砂方块、选中块抬升 + tomato 描边 + 红色下划线保留、上下月圆钮 lip 改浅色。
+- 水纹引擎 ui/CausticNetDrawable.java 的纹理生成由「周期 Voronoi 胞界亮丝（碎冰裂纹）」改为「**5 组整数方向正弦波干涉场**」：波场等值线化为细亮水丝（pow(s,6)）叠一层大面积柔光（pow(s,2)），低频亮度调制同样使用整数频率，保证 256×256 无缝平铺。着色改为 blend(indigo, on_primary, 0.42)，强度 PLATE_CAUSTIC_ALPHA 62 → 44。
+
+#### 29.7.3 删除各页水波纹，改为番茄园主题元素
+
+- ui/TimerAmbientView.java：删除 2 层 GlassCausticDrawable 焦散光带，改为「**番茄园日光**」——自圆环左上透出的暖色漫射光晕（tomato α30 / amber α16，单位径向 + Matrix 缩放平移），随时间缓慢漂移与呼吸。
+- ui/LiquidButtonDrawable.java：删除正面裁剪内的焦散层，改为「**番茄果肉高光**」——白色柔光在按钮内缓慢漂移（周期 11s），随 surge 同步。
+- ui/TimerRingView.java：删除盘内两层焦散（白 + 末段泛红），改为「**番茄果肉温润光**」——盘内暖白柔光沿轨道缓慢环绕游走（周期 14s），末段叠加番茄暖光。
+- ui/ReviewBackdropDrawable.java：删除 2 条流动水光焦散带，改为「**番茄园**」——4 片柔边大叶影（teal / ok 径向渐变 + 叶脉线，缓慢漂移轻摆）+ 3 枚番茄果（柔光红晕 + 果实 + 左上高光 + 顶部两片小叶）。
+- ui/ReviewFragment.java：ropeCard 面板的 setCausticEnabled(true) → false；设置页不再使用任何焦散面板。
+
+#### 29.7.4 设置页重设计
+
+- **去「框上叠框」**：4 个分组容器改用项目既有的 bg_group_card（22dp 圆角 + card 实底 + 1dp 细边 + 顶部柔光 + 6dp 投影）；组内每一行不再有自己的玻璃键帽，改为平铺行 + 1dp 发丝线（@color/line）分隔；Java 侧删除全部 10 个 GlassPanelDrawable 面板。
+- **配色统一**：ui/SettingsBackdropDrawable.java 重写为纸色版——底色 header_start → header_end → paper 暖纸渐变，叠 3 枚极淡植物色光斑、128px 极细纸纹颗粒、2 片极淡叶片剪影、3 枚微光点；琥珀 token 退出本页。
+- **框上装饰（植物动物）**：4 张分组卡右上角骑在卡边（父容器 clipChildren=false）：账号 = 幼芽（缩放呼吸 5.4s）、偏好 = 叶片（绕柄部旋转 ±5°，4.2s）、数据 = 番茄果实（缩放呼吸 3.6s）、关于 = 小鸟（上浮 ±3dp + 点头 ±3°，5.0s）。四者周期与初相全部错开，由页面既有的单一 ambient ticker 驱动；系统关闭动画时 resetAmbient() 复位到静态终态。
+- **行与按钮动画**：行按压 scale 0.985 + springInterpolator 回弹（pivot 设到视图中心，避免文字往左上跑）、徽章 Q 弹 1.12× / 8°、chevron 右移 3dp；新增 bg_settings_row_press（矩形 mask + @color/line）承接组内平铺行的按压水波。
+- ui/GlassBadgeDrawable.java 重写为纸感圆徽章（淡色圆底 + 底部内阴影 + 细亮边 + 左上高光 + 呼吸外环），保留 setAccentColor / setBreath 公开 API。
+
+#### 29.7.5 文件增删
+
+- 新增：res/drawable/deco_settings_sprout.xml、deco_settings_leaf.xml、deco_settings_berry.xml、deco_settings_bird.xml、bg_settings_row_press.xml
+- 删除：ui/NavDockDrawable.java
+- 命名说明：Android 资源名不允许连字符，四枚装饰改用下划线命名，与项目既有 deco_float_leaf.xml 等保持一致。
+- 未改动：ui/GlassPanelDrawable.java（设置页不再使用，但回顾页仍在用）、res/layout/fragment_account.xml。
+
+#### 29.7.6 验证
+
+- cd android && ./gradlew.bat --offline :app:assembleDebug :app:testDebugUnitTest → BUILD SUCCESSFUL（68 tests / 0 failures / 0 errors）。
+- node tools/contrast-check.js → 36 行配对 / 31 token；对比度未达标 0 项；token 不一致 0 项。
+- git diff --numstat docs/SPEC.md → 删除列 0（前文未改）。
+- 模拟器实拍：images/android/r4/r21_list.png、r21_timer.png、r21_review.png、r21_settings.png、r21_settings_scrolled.png。

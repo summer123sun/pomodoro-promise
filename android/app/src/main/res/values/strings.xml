@@ -43,6 +43,7 @@
     <string name="today_external_desc">外部中断，记一个减号</string>
     <string name="today_reestimate">追加预估格</string>
     <string name="today_lock_notice">计时进行中，当前活动已锁定；响铃或休息结束后可切换。</string>
+    <string name="today_lock_notice_paused">计时已暂停，当前活动仍锁定；继续或结束后可切换。</string>
     <string name="today_pick_lock_reason">番茄钟进行中，不能切换当前活动（等响铃后再切换）</string>
     <string name="today_pick_desc">设为当前活动：%1$s</string>
     <string name="today_current_desc">当前活动：%1$s</string>
@@ -91,8 +92,8 @@
     <string name="list_deleted">已删除「%1$s」</string>
     <string name="list_estimate">预估 %1$d 个番茄钟</string>
     <string name="list_deadline">预估 %1$d 个番茄钟 · 期限 %2$s</string>
-    <string name="dialog_activity_new_title">新增活动</string>
-    <string name="dialog_activity_edit_title">编辑活动</string>
+    <string name="dialog_activity_new_title">设计任务</string>
+    <string name="dialog_activity_edit_title">编辑任务</string>
     <string name="dialog_activity_title_hint">完成后的状态，例如「客厅整洁」</string>
     <string name="dialog_activity_estimate_hint">预估番茄数（整数）</string>
     <string name="dialog_activity_deadline_hint">最后期限（可留空）</string>
@@ -103,14 +104,14 @@
     <!-- 回顾 -->
     <string name="review_title">回顾</string>
     <string name="review_hint">记录、统计与每日四步回顾。</string>
-    <string name="review_section_records">记录表</string>
+    <string name="review_section_records">每日记录</string>
     <string name="review_section_stats">统计</string>
-    <string name="review_section_rope">鼓 · 缓冲区 · 绳子</string>
-    <string name="review_section_daily">每日回顾</string>
+    <string name="review_section_rope">节奏与余量</string>
+    <string name="review_section_daily">今日回顾</string>
     <string name="review_col_date">日期</string>
     <string name="review_col_pomodoros">番茄数</string>
-    <string name="review_col_error">预估误差</string>
-    <string name="review_col_reestimates">重估次数</string>
+    <string name="review_col_error">预估偏差</string>
+    <string name="review_col_reestimates">追加预估次数</string>
     <string name="review_empty">还没有记录。今天的回顾走完四步后，这里会出现一行。</string>
     <string name="review_empty_action">去完成今日回顾</string>
     <string name="review_stat_daily">日均番茄数：%1$s</string>
@@ -119,8 +120,20 @@
     <string name="review_stat_pending">日均番茄数：—</string>
     <string name="review_stat_per_activity_pending">平均每活动番茄数：—</string>
     <string name="review_stat_lead_pending">平均滞留天数：—</string>
-    <string name="review_rope_fmt">鼓 %1$s · 缓冲区 %2$d · 目标 %3$d（%4$d 天）· 状态：%5$s · 今日番茄 %6$d</string>
-    <string name="review_rope_pending">鼓 · 缓冲区 · 绳子：—</string>
+    <string name="review_rope_fmt">近 7 日日均 %1$s 个 · 待办预估 %2$d 个 · 建议上限 %3$d 个（按 %4$d 天）· %5$s · 今日已完成 %6$d 个</string>
+    <string name="review_rope_pending">节奏与余量：—</string>
+    <string name="review_status_surplus">待办偏多</string>
+    <string name="review_status_scarce">待办偏少</string>
+    <string name="review_status_balanced">节奏正常</string>
+    <string name="review_day_empty_fmt">%1$s · 这一天还没有记录</string>
+    <string name="review_day_summary_fmt">%1$s · 番茄 %2$d 个 · 预估偏差 %3$d · 追加预估 %4$d 次 · 回顾 %5$d/4 步</string>
+    <string name="calendar_month_fmt">%1$d 年 %2$d 月</string>
+    <string name="calendar_weekdays">日,一,二,三,四,五,六</string>
+    <string name="calendar_prev_month">上个月</string>
+    <string name="calendar_next_month">下个月</string>
+    <string name="calendar_day_desc">%1$d年%2$d月%3$d日 周%4$s</string>
+    <string name="calendar_today">今天</string>
+    <string name="calendar_has_record">有记录</string>
     <string name="review_stage_tracked">跟踪</string>
     <string name="review_stage_recorded">记录</string>
     <string name="review_stage_processed">处理</string>
@@ -132,8 +145,6 @@
     <string name="review_stage_sent">已记录「%1$s」阶段</string>
 
     <!-- 设置 -->
-    <string name="settings_title">设置</string>
-    <string name="settings_hint">账号、计时、同步与数据备份。</string>
     <string name="settings_account_hint">本地账号 · 仅保存在本机</string>
     <string name="settings_timer_title">计时设置</string>
     <string name="settings_timer_summary">%1$d 分钟 · 休息 %2$d/%3$d</string>
@@ -146,6 +157,8 @@
     <string name="settings_background_ring_on">已开启后台响铃</string>
     <string name="settings_background_ring_off">已关闭后台响铃</string>
     <string name="settings_section_data">数据</string>
+    <string name="settings_section_account">账号</string>
+    <string name="settings_section_prefs">偏好</string>
     <string name="settings_export">导出本机数据</string>
     <string name="settings_export_hint">生成 JSON 文件备份</string>
     <string name="settings_import">导入数据（覆盖当前）</string>
@@ -249,4 +262,170 @@
     <string name="backup_read_failed">读取文件失败：%1$s</string>
     <string name="backup_not_loaded">本机数据尚未加载完成，请稍后再试</string>
     <string name="notice_warn_prefix">提醒：</string>
+    <!-- PLAN-7 首页精简 / 清单页迁移 新增文案 -->
+    <string name="today_date_overline">今天 · %1$s</string>
+    <string name="today_btn_go_list">去清单选活动</string>
+    <string name="list_current_empty">还没有当前活动。先提交今日承诺，再在今日待办里点 ○ 设为当前活动。</string>
+    <string name="list_section_activities">活动清单</string>
+    <string name="list_check_desc">选择活动：%1$s</string>
+
+    <!-- PLAN-8 阶段 1：计时页样板（Liquid Glass 3D UI）新增文案 -->
+    <string name="timer_hero_title">计时</string>
+    <string name="timer_header_count">今日番茄 %1$d</string>
+    <string name="timer_stat_today">今日番茄</string>
+    <string name="timer_stat_voided">作废</string>
+    <string name="timer_stat_remaining">预估剩余</string>
+    <string name="timer_card_title">当前活动</string>
+    <string name="timer_card_estimate">预估 %1$d 个番茄</string>
+    <string name="timer_card_progress">已完成 %1$d 个番茄</string>
+    <string name="timer_card_more">还有 %1$d 项</string>
+    <string name="timer_card_completed">已完成</string>
+    <string name="timer_card_empty_title">还没有今日承诺</string>
+    <string name="timer_card_empty_sub">去清单挑选一件最想完成的活动</string>
+    <string name="timer_swipe_hint">左右滑动切换当前活动</string>
+    <string name="timer_swipe_prev">上一项</string>
+    <string name="timer_swipe_next">下一项</string>
+
+    <!-- PLAN-9 步骤 B：清单页卡片化 + 弹出面板 + 计时页联动 -->
+    <string name="list_hero_title">清单</string>
+    <string name="list_promise_badge">今日承诺 %1$d/%2$d</string>
+    <string name="list_start_focus">开始专注</string>
+    <string name="list_back_to_timer">回到计时</string>
+    <string name="list_btn_more">更多操作</string>
+    <string name="list_activity_add_desc">新增活动</string>
+    <string name="list_todo_summary">已承诺 %1$d 项 · 已完成 %2$d 项</string>
+    <string name="list_todo_current">当前活动：%1$s</string>
+    <string name="list_todo_no_current">还没有选择当前活动</string>
+    <string name="list_todo_pick_entry">选择今日任务</string>
+    <string name="list_todo_empty_hint">今日待办是空的。去清单挑选今天最想完成的活动。</string>
+    <string name="list_todo_empty_action">去挑选活动</string>
+    <string name="list_urgent_summary">%1$d 项 · 待处理 %2$d 项</string>
+    <string name="list_urgent_empty_summary">暂无计划外紧急</string>
+    <string name="list_activity_count">共 %1$d 项</string>
+    <string name="sheet_actions_title">当前活动操作</string>
+    <string name="sheet_actions_close">关闭</string>
+    <string name="sheet_todo_title">选择今日任务</string>
+    <string name="sheet_todo_hint">点 ○ 设为当前活动</string>
+    <string name="sheet_urgent_title">计划外紧急</string>
+    <string name="sheet_urgent_hint">中断时记下的事项，稍后处理</string>
+    <string name="timer_current_overline">当前活动</string>
+    <string name="timer_no_current">还没有当前活动</string>
+    <string name="timer_go_list">去清单挑选</string>
+    <string name="timer_current_metrics">预估 %1$d 个番茄 · 已完成 %2$d</string>
+    <string name="timer_btn_start">开始专注</string>
+
+    <!-- PLAN-10 D1：清单页重构（紧凑页头 / 竖版今日任务卡 / 设计任务日期 / 任务简况 / 入口卡与弹层） -->
+    <string name="list_date_fmt">%1$s · %2$s</string>
+    <string name="list_btn_design_task">＋ 设计任务</string>
+    <string name="list_design_task_desc">设计任务</string>
+    <string name="list_section_today_tasks">今日任务</string>
+    <string name="list_today_empty_title">还没有今日任务</string>
+    <string name="list_today_empty_action">设计任务</string>
+    <string name="list_task_progress">已完成 %1$d / 预估 %2$d</string>
+    <string name="list_task_marks">打断 %1$d</string>
+    <string name="list_detail_overline">任务简况</string>
+    <string name="list_detail_empty">还没有今日任务。点「＋」新建任务，或从「全部任务」提交今日承诺。</string>
+    <string name="list_marks_summary">内部打断 %1$d · 外部打断 %2$d</string>
+    <string name="list_marks_latest">· 最近：%1$s</string>
+    <string name="list_future_title">未来任务</string>
+    <string name="list_future_summary">%1$d 项未来任务</string>
+    <string name="list_future_empty_summary">暂无未来任务</string>
+    <string name="list_future_hint">勾选后可提交到今日承诺；点击任务编辑，⋮ 删除</string>
+    <string name="list_future_empty">还没有未来任务。设计任务时选「未来」并挑选日期。</string>
+    <string name="sheet_future_title">未来任务</string>
+    <string name="sheet_activities_title">全部任务</string>
+    <string name="list_date_today">今天</string>
+    <string name="list_date_tomorrow">明天</string>
+    <string name="dialog_activity_date_label">日期</string>
+    <string name="dialog_activity_date_today">今天</string>
+    <string name="dialog_activity_date_future">未来</string>
+    <string name="dialog_activity_deadline_pick">选择日期</string>
+
+    <!-- PLAN-10 D2：计时页重构（打断选择窗口 / 今日番茄小按钮弹层） -->
+    <string name="sheet_interrupt_title">是什么打断了你？</string>
+    <string name="sheet_interrupt_hint">先记录打断事项，确认后再暂停计时；取消则继续专注。</string>
+    <string name="interrupt_internal">内部打断（走神 / 想起别的事）</string>
+    <string name="interrupt_external">外部打断（别人 / 突发事情）</string>
+    <string name="interrupt_cancel">取消（继续专注）</string>
+    <string name="sheet_today_title">今日番茄</string>
+    <string name="sheet_today_pick_title">设置当前任务</string>
+    <string name="sheet_today_no_committed">今日还没有承诺任务，先去清单设计任务或提交今日承诺。</string>
+    <string name="sheet_today_go_list">去清单</string>
+    <string name="sheet_today_close">关闭</string>
+    <string name="list_task_focusing">专注中</string>
+    <string name="dialog_activity_estimate_label">预估番茄</string>
+    <!-- PLAN-11 E2：计时页 / 弹层 / 回顾 / 设置票根风新增文案 -->
+    <string name="interrupt_stamp_internal">内</string>
+    <string name="interrupt_stamp_external">外</string>
+    <string name="interrupt_option_sub">记下事项后再暂停计时</string>
+    <string name="review_ticket_weekday_fmt">周%1$s</string>
+    <string name="review_ticket_pomodoros_fmt">%1$d 个番茄 · 已完成 %2$d</string>
+    <string name="review_ticket_empty">这一天还没有记录</string>
+    <string name="review_stage_numbered">%1$d %2$s</string>
+    <string name="review_stage_numbered_done">%1$d %2$s ✓</string>
+    <string name="settings_timer_hint">番茄钟、休息与缓冲</string>
+    <string name="settings_sync_hint">与电脑端双向合并</string>
+    <string name="settings_about_hint">版本、来源与许可</string>
+
+    <!-- PLAN-12 F1：卡片舞台加号卡 / 任务详情页 -->
+    <string name="card_add_new">新建任务</string>
+    <string name="card_add_desc">新建任务</string>
+    <string name="card_add_plus">＋</string>
+    <string name="detail_title_edit">任务详情</string>
+    <string name="detail_title_new">新建任务</string>
+    <string name="detail_label_name">任务名称</string>
+    <string name="detail_label_estimate">预估番茄</string>
+    <string name="detail_label_progress">进度</string>
+    <string name="detail_label_actions">操作</string>
+    <string name="detail_step_minus">−</string>
+    <string name="detail_step_plus">＋</string>
+    <string name="detail_step_minus_desc">减少预估番茄</string>
+    <string name="detail_step_plus_desc">增加预估番茄</string>
+    <string name="detail_estimate_invalid">预估番茄请输入 1~99 的整数</string>
+    <string name="detail_save_new">创建任务</string>
+    <string name="detail_btn_commit">加入今日承诺</string>
+    <string name="detail_btn_delete">删除任务</string>
+    <string name="detail_uncommitted_today">这项任务还没有加入今日承诺，加入后即可开始专注。</string>
+    <string name="detail_uncommitted_future">未来任务：到日期当天加入今日承诺后即可开始专注。</string>
+    <string name="detail_done_hint">这项任务已完成。</string>
+
+    <!-- PLAN-12 F2：今日活动大卡 / 今日总览浮卡 / 当前任务浮卡 / 快捷入口浮卡 -->
+    <string name="activity_panel_title">今日活动</string>
+    <string name="overview_label_pomos">今日番茄</string>
+    <string name="overview_done_fmt">已完成 %1$d/%2$d</string>
+    <string name="overview_marks_fmt">打断 %1$d 次</string>
+    <string name="current_section_title">当前任务</string>
+    <string name="current_detail_entry">详情 ›</string>
+    <string name="list_urgent_card_title">紧急事项</string>
+    <string name="list_urgent_empty_card">暂无紧急事项</string>
+    <!-- PLAN-13 G1：今日任务清单页（TaskDetailActivity 重写） -->
+    <string name="detail_title_tasks">今日任务</string>
+    <string name="detail_hint_double_tap">双击任务可编辑</string>
+    <string name="detail_empty_tasks">今天还没有任务，点下面新建一个</string>
+    <string name="detail_add_task">＋ 新建任务</string>
+    <string name="detail_estimate_fmt">预估 %1$d 个番茄</string>
+    <!-- PLAN-13 G2：今日总览 / 当前任务卡图形化 -->
+    <string name="overview_marks_today_fmt">今日打断 %1$d 次</string>
+    <string name="current_tokens_fmt">共需 %1$d 个番茄 · 已完成 %2$d</string>
+    <string name="current_inner_fmt">内部 %1$d</string>
+    <string name="current_outer_fmt">外部 %1$d</string>
+    <!-- PLAN-13 G3：今日总览口径统一为今日番茄进度 -->
+    <string name="overview_pomo_progress_fmt">已完成 %1$d / %2$d 个番茄</string>
+    <string name="overview_pomo_empty">今日还没有番茄计划</string>
+
+    <!-- PLAN-14 H2：今日任务页页尾信息签 -->
+    <string name="detail_footer_fmt">今日共 %1$d 个任务 · 预计 %2$d 个番茄</string>
+    <string name="detail_footer_empty">今天还是一张白纸，先写下一个吧</string>
+
+    <!-- PLAN-15 I1：计时页大圆环 + 单一主按钮 -->
+    <string name="timer_btn_start_focus">开始任务</string>
+    <string name="timer_btn_pause_focus">暂停任务</string>
+    <string name="timer_btn_resume_focus">继续任务</string>
+    <string name="timer_btn_go_list">去清单选任务</string>
+    <string name="timer_ring_no_task">还没有选择任务</string>
+    <string name="timer_ring_status_idle">待开始</string>
+    <string name="timer_ring_status_running">专注中</string>
+    <string name="timer_ring_status_paused">已暂停</string>
+    <!-- PLAN-15 I2：休息类型运行中状态小字 -->
+    <string name="timer_ring_status_rest">休息中</string>
 </resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 内部打断图标（PLAN-13 G2）：思想 / 走神气泡（云朵 + 两个小圆点），着色色值只用既有 token。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/tomato_text"
+        android:pathData="M12,3C7.86,3 4.5,5.91 4.5,9.5c0,1.62 0.71,3.1 1.89,4.23C6.14,14.1 6,14.55 6,15c0,0.9 0.8,1.6 1.8,1.4C8.94,17.42 10.42,18 12,18c4.14,0 7.5,-2.91 7.5,-6.5S16.14,3 12,3z" />
+    <path
+        android:fillColor="@color/tomato_text"
+        android:pathData="M7.6,19.6m-1.5,0a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0" />
+    <path
+        android:fillColor="@color/tomato_text"
+        android:pathData="M4.4,21.9m-1,0a1,1 0,1 0,2 0a1,1 0,1 0,-2 0" />
+</vector>

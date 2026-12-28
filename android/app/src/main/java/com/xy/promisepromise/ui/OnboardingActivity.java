@@ -112,6 +112,24 @@ public class OnboardingActivity extends AppCompatActivity {
                 complete(false);
             }
         });
+        final View header = findViewById(R.id.onboarding_header);
+        final View step1 = findViewById(R.id.card_step1);
+        final View step2 = findViewById(R.id.card_step2);
+        final View step3 = findViewById(R.id.card_step3);
+        final View profileCard = findViewById(R.id.card_profile);
+        findViewById(R.id.root).post(new Runnable() {
+            @Override
+            public void run() {
+                Motion.enterStagger(70L, header, step1, step2, step3, profileCard, btnStart, btnSkip);
+                profileCard.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        Motion.sheen(profileCard, 24f);
+                        Motion.sheen(btnStart, 28f);
+                    }
+                }, 140L);
+            }
+        });
     }
 
     private void selectAvatar(String key) {
@@ -120,9 +138,22 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void refreshAvatarOptions() {
-        Ui.styleAvatarOption(optTomato, Profile.AVATAR_TOMATO.equals(avatarKey));
-        Ui.styleAvatarOption(optOk, Profile.AVATAR_OK.equals(avatarKey));
-        Ui.styleAvatarOption(optInk, Profile.AVATAR_INK.equals(avatarKey));
+        applyAvatarOption(optTomato, Profile.AVATAR_TOMATO.equals(avatarKey));
+        applyAvatarOption(optOk, Profile.AVATAR_OK.equals(avatarKey));
+        applyAvatarOption(optInk, Profile.AVATAR_INK.equals(avatarKey));
+    }
+
+    /** 头像色选项：选中 = tomato_soft 底 + tomato 描边 + ink 字 + 弹簧放大 1.04；尊重系统动画开关。 */
+    private void applyAvatarOption(MaterialButton button, boolean selected) {
+        Ui.styleAvatarOption(button, selected);
+        float target = selected ? 1.04f : 1f;
+        if (Motion.animationsEnabled(this)) {
+            button.animate().scaleX(target).scaleY(target)
+                    .setDuration(260L).setInterpolator(Motion.springInterpolator()).start();
+        } else {
+            button.setScaleX(target);
+            button.setScaleY(target);
+        }
     }
 
     private void complete(boolean saveInput) {

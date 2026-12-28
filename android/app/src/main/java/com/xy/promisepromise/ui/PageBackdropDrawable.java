@@ -1,0 +1,318 @@
+package com.xy.promisepromise.ui;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
+import android.view.animation.LinearInterpolator;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+
+import com.xy.promisepromise.R;
+
+/**
+ * 清单页自绘氛围背景（PLAN-14 §1.1）。
+ *
+ * 自上而下：暖纸渐变（header_start → header_end → paper，同 bg_page_gradient）→
+ * 3 枚大尺寸柔光色斑（tile_tomato / indigo / teal + RadialGradient 柔边，12.5~17s 漂移呼吸）→
+ * 极细纸纹颗粒（预生成 128px tile Bitmap + BitmapShader 平铺，ink / line_strong 约 4~6% α）→
+ * 底部轻微暗角（line_strong 低 α）→ 2 枚极低存在感小光点（舞台右上 / 刻度尺左侧，缓慢游动）。
+ * 色彩全部来自 R.color.* token，透明度由 Paint.setAlpha / Color.argb 计算，无硬编码 hex。
+ *
+ * 视差：setScrollOffset(scrollY) 把滚动量传入，色斑按 0.15、纸纹 0.18、光点 0.10 系数反向缓移。
+ * 动画：单个 ValueAnimator ticker 仅负责 invalidateSelf；通过 setVisible 启停（View 背景
+ * attach / detach / 可见性变化都会调用）；Motion.animationsEnabled() 关闭时不启动 ticker，
+ * 仍绘制静态色斑 / 纸纹 / 暗角 / 光点。Shader / Paint / Bitmap 全部缓存，onDraw 只做少量绘制。
+ */
+public class PageBackdropDrawable extends Drawable {
+
+    private static final int GRAIN_TILE = 128;
+    private static final int BLOB_COUNT = 3;
+    private static final int MOTE_COUNT = 2;
+    private static final float BLOB_PARALLAX = 0.15f;
+    private static final float GRAIN_PARALLAX = 0.18f;
+    private static final float MOTE_PARALLAX = 0.10f;
+    private static final long TICKER_FRAME_MS = 16000L;
+
+    private static final int[] BLOB_COLOR_RES = { R.color.tile_tomato, R.color.indigo, R.color.teal };
+    private static final int[] BLOB_ALPHA = { 236, 40, 28 };
+    private static final float[] BLOB_CX_FRAC = { 0.16f, 0.94f, 0.62f };
+    private static final float[] BLOB_CY_FRAC = { 0.10f, 0.24f, 0.96f };
+    private static final float[] BLOB_RADIUS_FRAC = { 0.62f, 0.54f, 0.56f };
+    private static final float[] BLOB_DRIFT_X_DP = { 24f, 18f, 20f };
+    private static final float[] BLOB_DRIFT_Y_DP = { 18f, 16f, 14f };
+    private static final float[] BLOB_PERIOD_S = { 15f, 17f, 12.5f };
+    private static final float[] BLOB_PHASE = { 0f, 2.1f, 4.3f };
+
+    private static final int[] MOTE_COLOR_RES = { R.color.amber, R.color.teal };
+    private static final int[] MOTE_ALPHA = { 58, 66 };
+    private static final float[] MOTE_CX_FRAC = { 0.86f, 0.10f };
+    private static final float[] MOTE_CY_FRAC = { 0.14f, 0.46f };
+    private static final float[] MOTE_RADIUS_DP = { 16f, 13f };
+    private static final float[] MOTE_DRIFT_X_DP = { 10f, 8f };
+    private static final float[] MOTE_DRIFT_Y_DP = { 8f, 7f };
+    private static final float[] MOTE_PERIOD_S = { 9.5f, 11.5f };
+    private static final float[] MOTE_PHASE = { 0.4f, 2.8f };
+
+    private final Context appContext;
+    private final float density;
+    private final Paint basePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint blobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint vignettePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint motePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final BitmapShader grainShader;
+    private final Matrix grainMatrix = new Matrix();
+    private final RadialGradient[] blobShaders = new RadialGradient[BLOB_COUNT];
+    private final float[] blobRadiiPx = new float[BLOB_COUNT];
+    private final RadialGradient[] moteShaders = new RadialGradient[MOTE_COUNT];
+    private final float[] moteRadiiPx = new float[MOTE_COUNT];
+
+    private final int headerStartColor;
+    private final int headerEndColor;
+    private final int paperColor;
+    private final int lineStrongColor;
+
+    private LinearGradient baseShader;
+    private LinearGradient vignetteShader;
+    private float widthPx;
+    private float heightPx;
+    private boolean shadersReady;
+    private int scrollOffset;
+    private int alpha = 255;
+    private ValueAnimator ticker;
+    private long startMs;
+
+    public PageBackdropDrawable(Context context) {
+        appContext = context.getApplicationContext();
+        density = context.getResources().getDisplayMetrics().density;
+        headerStartColor = ContextCompat.getColor(context, R.color.header_start);
+        headerEndColor = ContextCompat.getColor(context, R.color.header_end);
+        paperColor = ContextCompat.getColor(context, R.color.paper);
+        lineStrongColor = ContextCompat.getColor(context, R.color.line_strong);
+        int inkColor = ContextCompat.getColor(context, R.color.ink);
+        basePaint.setStyle(Paint.Style.FILL);
+        blobPaint.setStyle(Paint.Style.FILL);
+        grainPaint.setStyle(Paint.Style.FILL);
+        vignettePaint.setStyle(Paint.Style.FILL);
+        motePaint.setStyle(Paint.Style.FILL);
+        Bitmap grain = buildGrain(inkColor, lineStrongColor);
+        grainShader = new BitmapShader(grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+        grainPaint.setShader(grainShader);
+    }
+
+    /** 预生成极细纸纹 tile：ink / line_strong 随机颗粒，α 约 4~6.7%（确定性 LCG，无闪烁）。 */
+    private static Bitmap buildGrain(int inkColor, int lineColor) {
+        int size = GRAIN_TILE;
+        int[] pixels = new int[size * size];
+        int inkR = Color.red(inkColor);
+        int inkG = Color.green(inkColor);
+        int inkB = Color.blue(inkColor);
+        int lineR = Color.red(lineColor);
+        int lineG = Color.green(lineColor);
+        int lineB = Color.blue(lineColor);
+        long state = 0x9E3779B97F4A7C15L;
+        for (int i = 0; i < pixels.length; i++) {
+            state = state * 6364136223846793005L + 1442695040888963407L;
+            int bits = (int) (state >>> 33);
+            int a = 0;
+            if ((bits & 0x0F) < 6) {
+                a = 10 + ((bits >>> 4) & 0x07);
+            }
+            if (((bits >>> 8) & 1) == 0) {
+                pixels[i] = Color.argb(a, inkR, inkG, inkB);
+            } else {
+                pixels[i] = Color.argb(a, lineR, lineG, lineB);
+            }
+        }
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        bitmap.setPixels(pixels, 0, size, 0, 0, size, size);
+        return bitmap;
+    }
+
+    @Override
+    protected void onBoundsChange(Rect bounds) {
+        super.onBoundsChange(bounds);
+        int w = bounds.width();
+        int h = bounds.height();
+        if (w <= 0 || h <= 0) {
+            shadersReady = false;
+            return;
+        }
+        widthPx = w;
+        heightPx = h;
+        baseShader = new LinearGradient(0f, 0f, 0f, h,
+                new int[]{ headerStartColor, headerEndColor, paperColor },
+                new float[]{ 0f, 0.35f, 1f }, Shader.TileMode.CLAMP);
+        vignetteShader = new LinearGradient(0f, h * 0.86f, 0f, h,
+                withAlpha(lineStrongColor, 0), withAlpha(lineStrongColor, 22), Shader.TileMode.CLAMP);
+        for (int i = 0; i < BLOB_COUNT; i++) {
+            int color = ContextCompat.getColor(appContext, BLOB_COLOR_RES[i]);
+            float radius = Math.max(1f, w * BLOB_RADIUS_FRAC[i]);
+            blobRadiiPx[i] = radius;
+            blobShaders[i] = new RadialGradient(0f, 0f, radius,
+                    withAlpha(color, 255), withAlpha(color, 0), Shader.TileMode.CLAMP);
+        }
+        for (int i = 0; i < MOTE_COUNT; i++) {
+            int color = ContextCompat.getColor(appContext, MOTE_COLOR_RES[i]);
+            float radius = Math.max(1f, MOTE_RADIUS_DP[i] * density);
+            moteRadiiPx[i] = radius;
+            moteShaders[i] = new RadialGradient(0f, 0f, radius,
+                    withAlpha(color, 255), withAlpha(color, 0), Shader.TileMode.CLAMP);
+        }
+        shadersReady = true;
+    }
+
+    /** 滚动视差：把 ScrollView 的 scrollY 传入，色斑 / 纸纹 / 光点按低系数反向缓移。 */
+    public void setScrollOffset(int dy) {
+        if (scrollOffset == dy) return;
+        scrollOffset = dy;
+        invalidateSelf();
+    }
+
+    @Override
+    public boolean setVisible(boolean visible, boolean restart) {
+        boolean changed = super.setVisible(visible, restart);
+        if (visible && Motion.animationsEnabled(appContext)) {
+            startTicker();
+        } else {
+            stopTicker();
+        }
+        if (changed) invalidateSelf();
+        return changed;
+    }
+
+    private void startTicker() {
+        if (ticker != null) return;
+        startMs = SystemClock.uptimeMillis();
+        ticker = ValueAnimator.ofFloat(0f, 1f);
+        ticker.setDuration(TICKER_FRAME_MS);
+        ticker.setRepeatCount(ValueAnimator.INFINITE);
+        ticker.setRepeatMode(ValueAnimator.RESTART);
+        ticker.setInterpolator(new LinearInterpolator());
+        ticker.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                invalidateSelf();
+            }
+        });
+        ticker.start();
+    }
+
+    private void stopTicker() {
+        if (ticker != null) {
+            ticker.cancel();
+            ticker = null;
+        }
+    }
+
+    @Override
+    public void draw(@NonNull Canvas canvas) {
+        Rect bounds = getBounds();
+        if (bounds.isEmpty() || !shadersReady) return;
+        final float w = widthPx;
+        final float h = heightPx;
+        final float alphaScale = alpha / 255f;
+        final float seconds = (ticker != null) ? (SystemClock.uptimeMillis() - startMs) / 1000f : 0f;
+
+        basePaint.setShader(baseShader);
+        basePaint.setAlpha(alpha);
+        canvas.drawRect(0f, 0f, w, h, basePaint);
+        basePaint.setShader(null);
+
+        final float blobShift = scrollOffset * BLOB_PARALLAX;
+        for (int i = 0; i < BLOB_COUNT; i++) {
+            float phase = seconds * (float) (2.0 * Math.PI) / BLOB_PERIOD_S[i] + BLOB_PHASE[i];
+            float cx = BLOB_CX_FRAC[i] * w
+                    + (float) Math.sin(phase) * BLOB_DRIFT_X_DP[i] * density;
+            float cy = BLOB_CY_FRAC[i] * h
+                    + (float) Math.cos(phase * 0.82f + 1.3f) * BLOB_DRIFT_Y_DP[i] * density
+                    + blobShift;
+            float breathe = 0.72f + 0.28f * (0.5f + 0.5f * (float) Math.sin(phase * 0.7f + 0.6f));
+            blobPaint.setShader(blobShaders[i]);
+            blobPaint.setAlpha(clampAlpha(Math.round(BLOB_ALPHA[i] * breathe * alphaScale)));
+            int save = canvas.save();
+            canvas.translate(cx, cy);
+            canvas.drawCircle(0f, 0f, blobRadiiPx[i], blobPaint);
+            canvas.restoreToCount(save);
+        }
+        blobPaint.setShader(null);
+
+        float grainDy = (scrollOffset * GRAIN_PARALLAX) % GRAIN_TILE;
+        if (grainDy < 0f) grainDy += GRAIN_TILE;
+        grainMatrix.setTranslate(0f, grainDy);
+        grainShader.setLocalMatrix(grainMatrix);
+        grainPaint.setAlpha(alpha);
+        canvas.drawRect(0f, 0f, w, h, grainPaint);
+
+        vignettePaint.setShader(vignetteShader);
+        vignettePaint.setAlpha(alpha);
+        canvas.drawRect(0f, h * 0.86f, w, h, vignettePaint);
+        vignettePaint.setShader(null);
+
+        final float moteShift = scrollOffset * MOTE_PARALLAX;
+        for (int i = 0; i < MOTE_COUNT; i++) {
+            float phase = seconds * (float) (2.0 * Math.PI) / MOTE_PERIOD_S[i] + MOTE_PHASE[i];
+            float cx = MOTE_CX_FRAC[i] * w
+                    + (float) Math.sin(phase) * MOTE_DRIFT_X_DP[i] * density;
+            float cy = MOTE_CY_FRAC[i] * h
+                    + (float) Math.cos(phase * 0.9f + 1.1f) * MOTE_DRIFT_Y_DP[i] * density
+                    + moteShift;
+            float breathe = 0.55f + 0.40f * (0.5f + 0.5f * (float) Math.sin(phase * 0.8f + 0.3f));
+            motePaint.setShader(moteShaders[i]);
+            motePaint.setAlpha(clampAlpha(Math.round(MOTE_ALPHA[i] * breathe * alphaScale)));
+            int save = canvas.save();
+            canvas.translate(cx, cy);
+            canvas.drawCircle(0f, 0f, moteRadiiPx[i], motePaint);
+            canvas.restoreToCount(save);
+        }
+        motePaint.setShader(null);
+    }
+
+    private static int clampAlpha(int value) {
+        return Math.max(0, Math.min(255, value));
+    }
+
+    private static int withAlpha(int color, int a) {
+        return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color));
+    }
+
+    @Override
+    public void setAlpha(int alpha) {
+        this.alpha = clampAlpha(alpha);
+        invalidateSelf();
+    }
+
+    @Override
+    public int getAlpha() {
+        return alpha;
+    }
+
+    @Override
+    public void setColorFilter(ColorFilter colorFilter) {
+        basePaint.setColorFilter(colorFilter);
+        blobPaint.setColorFilter(colorFilter);
+        grainPaint.setColorFilter(colorFilter);
+        vignettePaint.setColorFilter(colorFilter);
+        motePaint.setColorFilter(colorFilter);
+        invalidateSelf();
+    }
+
+    @Override
+    public int getOpacity() {
+        return PixelFormat.TRANSLUCENT;
+    }
+}

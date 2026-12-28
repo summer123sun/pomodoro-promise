@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_float_cloud：任务票根卡漂浮小装饰（PLAN-12 F4 小云朵），颜色仅用 @color token，可由 ImageView tint 换色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@color/indigo" android:pathData="M6.2,17.5 C3.9,17.5 2,15.6 2,13.3 C2,11.2 3.6,9.5 5.6,9.3 C6.2,6.6 8.5,4.7 11.2,4.7 C13.7,4.7 15.8,6.1 16.7,8.3 C17.2,8.1 17.8,8 18.3,8 C21.1,8 23.3,10.2 23.3,13.1 C23.3,15.5 21.4,17.5 19,17.5 Z" />
+</vector>

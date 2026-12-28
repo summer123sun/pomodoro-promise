@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:id="@+id/nav_today"
-        android:icon="@drawable/ic_nav_today"
-        android:title="今日" />
+    <!-- 第 1 Tab：清单（默认页，PLAN-9 §4.1 / SPEC §20.5） -->
     <item
         android:id="@+id/nav_list"
         android:icon="@drawable/ic_nav_list"
         android:title="清单" />
+    <!-- 第 2 Tab：计时（id 保留 nav_today，标题「计时」，PLAN-9 §4.2） -->
+    <item
+        android:id="@+id/nav_today"
+        android:icon="@drawable/ic_nav_today"
+        android:title="计时" />
     <item
         android:id="@+id/nav_review"
         android:icon="@drawable/ic_nav_review"

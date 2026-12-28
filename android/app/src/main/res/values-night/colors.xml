@@ -1,19 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 深色主题色板（SPEC §15.1 / §15.3）。
-     tomato 在深色下提亮为 #FF6B45 以保住对比度；
-     on_primary 改为深墨色 #1C1A17（白字在 #FF6B45 上仅 2.82:1，不合格）。 -->
+<!-- 深色主题资源：Tomato Focus Design System 单配色（PLAN-9 §2.5 / SPEC §20.5）。
+     当前只用一套配色（用户决定：深浅切换后续再做），故 values-night 与 values 逐项同值；
+     values-night 保留独立文件是为了 theme / bool（light_system_bars）与后续主题切换的接缝。 -->
 <resources>
-    <color name="tomato">#FF6B45</color>
-    <color name="tomato_dark">#E25630</color>
-    <color name="tomato_soft">#29FF6B45</color>
-    <color name="on_primary">#1C1A17</color>
-    <color name="paper">#1C1A17</color>
-    <color name="card">#232120</color>
-    <color name="ink">#F2EEE7</color>
-    <color name="muted">#A39B90</color>
-    <color name="line">#3A3733</color>
-    <color name="line_strong">#7A7368</color>
-    <color name="ok">#5DA97A</color>
-    <color name="warn">#E0A24A</color>
-    <color name="danger">#FF6B5E</color>
+    <!-- 核心 12 token（PLAN-9 §2.1 / §2.2） -->
+    <color name="tomato">#E76F51</color>
+    <color name="tomato_dark">#C95D48</color>
+    <color name="tomato_soft">#26E76F51</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="paper">#F7F3ED</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#292724</color>
+    <color name="muted">#96918A</color>
+    <color name="line">#ECE5DB</color>
+    <color name="line_strong">#938A7E</color>
+    <color name="ok">#6D9B78</color>
+    <color name="warn">#E6A15D</color>
+    <color name="danger">#B8432E</color>
+
+    <!-- 派生可读色 5 token（PLAN-9 §2.2） -->
+    <color name="muted_ink">#726D66</color>
+    <color name="tomato_text">#B04E38</color>
+    <color name="ok_text">#48745A</color>
+    <color name="warn_text">#965E1C</color>
+    <color name="stat_text">#5E5A8F</color>
+
+    <!-- 共享 14 token（PLAN-9 §2.3；与 Windows Theme/Colors.Dark.xaml 及 tools/contrast-check.js 同步） -->
+    <color name="indigo">#7887C8</color>
+    <color name="indigo_soft">#E9EBF7</color>
+    <color name="amber">#E6A15D</color>
+    <color name="teal">#A8B8A0</color>
+    <color name="deep">#47527A</color>
+    <color name="deep_2">#586494</color>
+    <color name="on_deep">#FFFFFF</color>
+    <color name="on_deep_muted">#E4E8F6</color>
+    <color name="tile_tomato">#FBE7E1</color>
+    <color name="tile_indigo">#EAECF8</color>
+    <color name="tile_amber">#FCF1E2</color>
+    <color name="tile_teal">#EBF1E7</color>
+    <color name="header_start">#FCEDE6</color>
+    <color name="header_end">#F7F3ED</color>
+
+    <!-- Android 独有材质 token（PLAN-9 §2.4；不进 Windows / contrast-check） -->
+    <color name="glass_fill">#CCFFFFFF</color>
+    <color name="glass_line">#F2FFFFFF</color>
+    <color name="glass_g1">#B3FFFFFF</color>
+    <color name="glass_g2">#4DFFFFFF</color>
+    <color name="glass_g3">#80FFFFFF</color>
+    <color name="glass_hi">#F2FFFFFF</color>
+    <color name="glass_rim">#B3FFFFFF</color>
+    <color name="glass_shadow">#29000000</color>
+    <color name="nav_glass">#F2FFFFFF</color>
+    <color name="glass_glow_warm">#4DE76F51</color>
+    <color name="glass_glow_cool">#3D7887C8</color>
+    <color name="glass_glow_rose">#33E6A15D</color>
+    <color name="glass_stroke">#F2FFFFFF</color>
+    <color name="glass_highlight">#66FFFFFF</color>
+    <color name="sheet_strip">#EFE9E0</color>
+    <color name="scrim">#66292420</color>
 </resources>

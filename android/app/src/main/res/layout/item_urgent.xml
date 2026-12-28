@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 计划外紧急行（PLAN-9 步骤 C）：标记 + 标题；保留 id mark / title。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:minHeight="44dp"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingTop="4dp"
     android:paddingBottom="4dp">
@@ -11,12 +14,14 @@
         style="@style/PP.Body"
         android:layout_width="20dp"
         android:layout_height="wrap_content"
-        android:textColor="@color/tomato" />
+        android:textColor="@color/tomato_text"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/title"
         style="@style/PP.Body"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:textColor="@color/ink" />
 </LinearLayout>

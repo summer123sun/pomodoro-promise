@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 视图 tag 键（PLAN-8 阶段 1：Motion.pressScale 防止重复绑定 OnTouchListener）。 -->
+<resources>
+    <item name="tag_press_scale" type="id" />
+    <item name="tag_press_squash" type="id" />
+</resources>

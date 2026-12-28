@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 竖版任务卡样式 B 珊瑚进度条填充（PLAN-10 D1）：2dp 圆角 tomato 色条。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/tomato" />
+    <corners android:radius="2dp" />
+</shape>

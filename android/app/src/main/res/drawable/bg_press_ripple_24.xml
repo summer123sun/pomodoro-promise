@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 按压水波纹（24dp 圆角）：贴合 bg_card（@dimen/card_radius = 24dp），替代矩形前景。 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/glass_shadow">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+</ripple>

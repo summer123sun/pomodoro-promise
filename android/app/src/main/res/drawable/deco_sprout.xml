@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_sprout：任务票根存根区装饰插画（PLAN-12 F1）。填充 / 描边全部使用 @color 引用，不出现硬编码色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="72dp"
+    android:viewportWidth="108"
+    android:viewportHeight="72">
+    <path android:fillColor="@color/ok" android:pathData="M54,44 C40,44 30,36 28,24 C42,22 52,30 54,44 Z" />
+    <path android:fillColor="@color/ok_text" android:pathData="M54,38 C64,24 80,20 92,24 C88,38 72,44 54,38 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M54,60 C54,50 54,42 54,34" />
+    <path android:fillColor="@color/tile_teal" android:pathData="M62,54 C65,54 67,56 67,59 C67,62 65,64 62,64 C59,64 57,62 57,59 C57,56 59,54 62,54 Z" />
+    <path android:fillColor="@color/tomato" android:pathData="M38,62 C42,60 48,60 52,62 C48,66 42,66 38,62 Z" />
+</vector>

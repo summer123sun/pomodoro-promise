@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 底部导航：选中 = 番茄红，未选中 = 次要墨色（SPEC §15.1） -->
+<!-- 底部导航（PLAN-11 E2）：选中 = tomato_text（白底可读的番茄红，>=4.5）；未选中 = muted_ink。 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/tomato" android:state_checked="true" />
-    <item android:color="@color/muted" />
+    <item android:color="@color/tomato_text" android:state_checked="true" />
+    <item android:color="@color/muted_ink" />
 </selector>

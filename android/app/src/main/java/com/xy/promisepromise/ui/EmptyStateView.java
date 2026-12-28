@@ -2,7 +2,7 @@ package com.xy.promisepromise.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.View;
@@ -48,9 +48,10 @@ public class EmptyStateView extends LinearLayout {
         message.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         message.setGravity(Gravity.CENTER);
         message.setTextSize(13f);
-        message.setTextColor(ContextCompat.getColor(context, R.color.muted));
+        message.setTextColor(ContextCompat.getColor(context, R.color.muted_ink));
         message.setLineSpacing(dp(3), 1f);
-        message.setPadding(0, dp(10), 0, 0);
+        message.setLetterSpacing(0.02f);
+        message.setPadding(0, dp(12), 0, 0);
         addView(message);
 
         action = new MaterialButton(context);
@@ -60,7 +61,11 @@ public class EmptyStateView extends LinearLayout {
         action.setMinHeight(dp(48));
         action.setInsetTop(0);
         action.setInsetBottom(0);
-        action.setCornerRadius(dp(12));
+        action.setCornerRadius(dp(22));
+        action.setTextSize(14f);
+        action.setAllCaps(false);
+        action.setLetterSpacing(0.04f);
+        action.setElevation(0);
         styleAction(false);
         addView(action);
     }
@@ -99,13 +104,19 @@ public class EmptyStateView extends LinearLayout {
 
     private void styleAction(boolean secondary) {
         Context context = getContext();
+        action.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         if (secondary) {
+            // 次级：玻璃胶囊（paper 浅底 + 1dp line_strong 细边 + ink 字，14sp bold；ink/paper 13.47:1）
+            action.setTextSize(14f);
             action.setTextColor(ContextCompat.getColor(context, R.color.ink));
-            action.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+            action.setBackgroundTintList(ColorStateList.valueOf(
+                    ContextCompat.getColor(context, R.color.paper)));
             action.setStrokeColor(ColorStateList.valueOf(
                     ContextCompat.getColor(context, R.color.line_strong)));
             action.setStrokeWidth(dp(1));
         } else {
+            // 主行动：实心胶囊（tomato_dark 实底 + on_primary 白字，18sp bold，按大字号 3:1；实测 4.08:1）
+            action.setTextSize(18f);
             action.setTextColor(ContextCompat.getColor(context, R.color.on_primary));
             action.setBackgroundTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(context, R.color.tomato_dark)));

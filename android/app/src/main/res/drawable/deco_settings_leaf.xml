@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_settings_leaf：设置页偏好分组卡右上角装饰（叶片）。填充 / 描边全部使用 @color token。
+     由 SettingsFragment 驱动「叶片轻摆」：绕柄部左右摆动 ±5°（周期约 4.2s）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="34dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@color/teal" android:pathData="M5,20 C4,12 8.4,5.2 19.5,4 C20.4,12.2 14.4,19 5,20 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M6,19 C9,14.4 12.6,9.4 18.4,5.2" />
+    <path android:fillColor="@color/ok" android:pathData="M18.6,4.2 C19.6,6.4 18.6,8.4 16.6,9.2 C15.4,7.4 16,5.2 18.6,4.2 Z" />
+</vector>

@@ -34,6 +34,7 @@ public class AccountFragment extends Fragment implements AppController.Listener 
     private TextView tvNickname;
     private TextView tvJoined;
     private TextView tvPomodoros;
+    private boolean entered;
 
     @Nullable
     @Override
@@ -76,6 +77,31 @@ public class AccountFragment extends Fragment implements AppController.Listener 
                 confirmReset();
             }
         });
+        v.post(new Runnable() {
+            @Override
+            public void run() {
+                if (getView() == null || !isAdded()) return;
+                playEntrance();
+            }
+        });
+    }
+
+    /** 页面进入：返回标题 + 头像玻璃卡 + 操作卡错峰 3D 上浮，头像卡高光扫过一次（尊重系统动画开关）。 */
+    private void playEntrance() {
+        if (entered || getView() == null) return;
+        entered = true;
+        final View card = getView().findViewById(R.id.account_card);
+        Motion.enterStagger(70L, getView().findViewById(R.id.account_header), card,
+                getView().findViewById(R.id.account_actions));
+        if (card != null) {
+            card.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (getView() == null) return;
+                    Motion.sheen(card, 24f);
+                }
+            }, 140L);
+        }
     }
 
     @Override

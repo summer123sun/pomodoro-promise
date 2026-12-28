@@ -1,26 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 中断标记弹窗（PLAN-9 步骤 C / PLAN-11 E2 票根纸面）：AlertDialog 窗口背景由 TodayFragment 设为 TicketDrawable 白纸（含按钮区）；
+     保留 id hint / input 与 AlertDialog 三个按钮机制；标题（撕痕虚线由窗口 TicketDrawable 绘制，布局内不再重复画线）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialog_mark_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingStart="22dp"
+    android:paddingTop="20dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_mark_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/misans"
+            android:textColor="@color/ink"
+            android:textFontWeight="700"
+            android:textSize="20sp" />
+
+    </LinearLayout>
 
     <TextView
         android:id="@+id/hint"
         style="@style/PP.Muted"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" />
 
     <EditText
         android:id="@+id/input"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_input"
+        android:background="@drawable/bg_ticket_input"
+        android:fontFamily="@font/misans"
         android:importantForAutofill="no"
         android:inputType="text"
-        android:paddingLeft="12dp"
-        android:paddingRight="12dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
         android:singleLine="true"
+        android:textColor="@color/ink"
+        android:textColorHint="@color/muted"
         android:textSize="15sp" />
 </LinearLayout>

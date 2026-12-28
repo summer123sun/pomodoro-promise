@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 专注 / 计时圆环图标（24dp，fill 由 tint 控制）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/ink"
+        android:fillType="evenOdd"
+        android:pathData="M12,3a9,9 0 1,0 0,18a9,9 0 1,0 0,-18zM12,5.2a6.8,6.8 0 1,1 0,13.6a6.8,6.8 0 1,1 0,-13.6z" />
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M12,8a4,4 0 1,0 0,8a4,4 0 1,0 0,-8z" />
+</vector>

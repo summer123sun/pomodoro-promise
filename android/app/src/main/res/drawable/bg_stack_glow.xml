@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucian UX/UI Prompt #474 Glass music player · MIT License · https://lucianlabs.dev/uxui-prompt/#474 -->
+<!-- 卡堆背后静态光晕（#474 的三个径向光斑，颜色走 glass_glow_* token）：
+     暖 @30% 40%、玫红 @70% 45%、冷紫 @50% 75%；静态不呼吸，径向半径 74dp（较原 110dp 约 -33%）保持柔和光晕。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.3"
+                android:centerY="0.4"
+                android:endColor="@android:color/transparent"
+                android:gradientRadius="74dp"
+                android:startColor="@color/glass_glow_warm"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.7"
+                android:centerY="0.45"
+                android:endColor="@android:color/transparent"
+                android:gradientRadius="74dp"
+                android:startColor="@color/glass_glow_rose"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.5"
+                android:centerY="0.75"
+                android:endColor="@android:color/transparent"
+                android:gradientRadius="74dp"
+                android:startColor="@color/glass_glow_cool"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

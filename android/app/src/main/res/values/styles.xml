@@ -1,83 +1,184 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 排版层级（SPEC §15.2 / §15.3）。 -->
+<!-- 排版与组件样式（SPEC §15.2 / §15.3 / §20.1 / §20.2）。
+     PLAN-8 起统一为系统无衬线（sans-serif）字阶 + 大圆角卡片 + 胶囊按钮；
+     保留全部既有 PP.* 样式名，未改页面仍可引用。 -->
 <resources>
     <!-- 基础样式：PP.* 系列的隐式父样式 -->
     <style name="PP" />
 
-    <!-- 页面标题（各页页头 / 账号昵称） -->
-    <style name="PP.ScreenTitle">
-        <item name="android:textSize">20sp</item>
+    <!-- 大号无衬线展示标题 / 统计数字（bold，页面大标题） -->
+    <style name="PP.Display">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">44sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">@color/ink</item>
     </style>
 
-    <!-- 分区标题：14sp bold，letterSpacing 0.04，上 24 / 下 8（SPEC §15.2） -->
-    <style name="PP.SectionTitle">
+    <!-- 三格统计里的等宽数字（避免滚动跳字，SPEC §15.2） -->
+    <style name="PP.Display.Stat" parent="PP.Display">
+        <item name="android:textSize">26sp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 页面头部大标题（计时页「计时」；头部为浅色柔光 header_start → header_end，文字用 ink） -->
+    <style name="PP.Display.Hero" parent="PP.Display">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">44sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 页面标题：无衬线粗体 28sp -->
+    <style name="PP.ScreenTitle">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- 头部次要文字（日期 / 星期，muted_ink） -->
+    <style name="PP.HeaderSub">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textFontWeight">600</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/muted_ink</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+
+    <!-- 小号说明 / 标签：11sp、字距 0.08、大写、muted_ink（实际次要文字） -->
+    <style name="PP.Overline">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/muted_ink</item>
+        <item name="android:fontFamily">@font/misans</item>
+    </style>
+
+    <!-- 统计数字下方的小标注 -->
+    <style name="PP.StatLabel" parent="PP.Overline">
+        <item name="android:gravity">center</item>
+    </style>
+
+    <!-- 分区标题：15sp bold，letterSpacing 0.04，上 24 / 下 8 -->
+    <style name="PP.SectionTitle">
+        <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.04</item>
         <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:paddingTop">24dp</item>
         <item name="android:paddingBottom">8dp</item>
     </style>
 
     <!-- 正文 15sp（SPEC §15.2） -->
     <style name="PP.Body">
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:lineSpacingExtra">4dp</item>
     </style>
 
     <style name="PP.BodyLarge">
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:lineSpacingExtra">4dp</item>
     </style>
 
-    <!-- 次要文字 13sp -->
+    <!-- 次要文字 13sp（muted_ink 保证 4.5:1） -->
     <style name="PP.Muted">
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/muted</item>
+        <item name="android:textColor">@color/muted_ink</item>
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
 
-    <!-- 数字：等宽数字特性，避免倒计时跳字 -->
+    <!-- 数字：无衬线粗体 + 等宽数字特性，避免倒计时跳字 -->
     <style name="PP.Numeric">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textColor">@color/ink</item>
     </style>
 
+    <!-- 白卡：24dp 圆角 + 微玻璃描边 + 20dp 内边距 + 6dp 投影 -->
     <style name="PP.Card">
         <item name="android:background">@drawable/bg_card</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:layout_marginTop">10dp</item>
-        <!-- 层级：纸感卡片用极轻的投影（SPEC §15.2 elevation 1~2） -->
-        <item name="android:elevation">1dp</item>
+        <item name="android:padding">20dp</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:elevation">@dimen/elevation_card</item>
+        <item name="android:outlineAmbientShadowColor">@color/glass_shadow</item>
+        <item name="android:outlineSpotShadowColor">@color/glass_shadow</item>
     </style>
 
-    <!-- 主按钮：实心 tomato_dark + on_primary（SPEC §15.7 主按钮口径） -->
+    <!-- 奶油白顶部圆角面板（计时页下部 sheet） -->
+    <style name="PP.Sheet">
+        <item name="android:background">@drawable/bg_sheet_top</item>
+        <item name="android:padding">20dp</item>
+        <item name="android:elevation">@dimen/elevation_glass</item>
+        <item name="android:outlineAmbientShadowColor">@color/glass_shadow</item>
+        <item name="android:outlineSpotShadowColor">@color/glass_shadow</item>
+    </style>
+
+    <!-- 头部玻璃胶囊徽章（背景 bg_glass_capsule；文字色按所在底取 ink / on_deep） -->
+    <style name="PP.GlassPill">
+        <item name="android:background">@drawable/bg_glass_capsule</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+    <!-- 彩色图标块内的标题文字 -->
+    <style name="PP.TileLabel">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- 主按钮：胶囊形（cornerRadius 28dp）+ tomato_dark 实心底 + on_primary 白字（18sp bold，按 WCAG 大字号 3:1 判定） -->
     <style name="PP.Button.Primary" parent="Widget.Material3.Button">
         <item name="android:layout_height">52dp</item>
         <item name="android:minHeight">@dimen/touch_target</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.04</item>
         <item name="backgroundTint">@color/tomato_dark</item>
         <item name="android:textColor">@color/on_primary</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:elevation">@dimen/elevation_card</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:outlineAmbientShadowColor">@color/glass_shadow</item>
+        <item name="android:outlineSpotShadowColor">@color/glass_shadow</item>
     </style>
 
-    <!-- 次级按钮：描边 + 墨色文字 -->
+    <!-- 次级按钮：玻璃胶囊（22dp 圆角）+ paper 浅底 + 1dp line_strong 细边 + ink 字（14sp bold，ink/paper 13.47:1） -->
     <style name="PP.Button.Secondary" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/touch_target</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/ink</item>
-        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="backgroundTint">@color/paper</item>
         <item name="strokeColor">@color/line_strong</item>
         <item name="strokeWidth">1dp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 
     <!-- 文字按钮：无边框，墨色文字 -->
@@ -85,25 +186,35 @@
         <item name="android:minHeight">@dimen/touch_target</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/ink</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">16dp</item>
     </style>
 
-    <!-- 危险操作按钮：描边 + 错误色文字 -->
+    <!-- 危险操作按钮：玻璃胶囊（22dp 圆角）+ paper 浅底 + 1dp line_strong 细边 + danger 字（danger/paper 4.90:1） -->
     <style name="PP.Button.Danger" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/touch_target</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/danger</item>
-        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="backgroundTint">@color/paper</item>
         <item name="strokeColor">@color/line_strong</item>
         <item name="strokeWidth">1dp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <!-- 紧凑操作按钮（卡片内成组操作，高度仍满足 48dp 触控目标） -->
+    <!-- 紧凑玻璃胶囊按钮（卡片内成组操作 / 弹层操作，高度仍满足 48dp 触控目标）：
+         22dp 圆角 + paper 浅底 + 1dp line_strong 细边 + ink 字（14sp bold） -->
     <style name="PP.Button.Compact" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:minHeight">@dimen/touch_target</item>
         <item name="android:minWidth">0dp</item>
@@ -111,15 +222,20 @@
         <item name="android:insetBottom">0dp</item>
         <item name="android:insetLeft">0dp</item>
         <item name="android:insetRight">0dp</item>
-        <item name="android:paddingLeft">4dp</item>
-        <item name="android:paddingRight">4dp</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:maxLines">1</item>
-        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="backgroundTint">@color/paper</item>
         <item name="strokeColor">@color/line_strong</item>
         <item name="strokeWidth">1dp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 
     <!-- 分段筛选按钮 -->
@@ -132,13 +248,35 @@
         <item name="android:insetRight">0dp</item>
         <item name="android:paddingLeft">0dp</item>
         <item name="android:paddingRight">0dp</item>
+        <item name="android:fontFamily">@font/misans</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/muted</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/muted_ink</item>
         <item name="android:maxLines">1</item>
         <item name="backgroundTint">@android:color/transparent</item>
         <item name="strokeColor">@color/line_strong</item>
         <item name="strokeWidth">1dp</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+
+    <!-- 回顾四步 Tab（无描边、透明底，选中由下划线滑块表达） -->
+    <style name="PP.Button.Tab" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/muted_ink</item>
+        <item name="android:maxLines">1</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="cornerRadius">0dp</item>
     </style>
 
     <!-- 设置 / 列表行 -->
@@ -148,8 +286,8 @@
         <item name="android:minHeight">@dimen/touch_target</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingTop">10dp</item>
-        <item name="android:paddingBottom">10dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
     </style>
 
     <style name="PP.RowLabel">
@@ -158,8 +296,200 @@
     </style>
 
     <style name="PP.RowValue">
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/muted</item>
+        <item name="android:textColor">@color/muted_ink</item>
         <item name="android:gravity">end</item>
+    </style>
+
+    <!-- 底部导航：Material 自带指示器隐藏（改用自绘滑动指示器 nav_indicator，PLAN-8 §3） -->
+    <style name="PP.NavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">0dp</item>
+        <item name="android:height">0dp</item>
+        <item name="android:color">@android:color/transparent</item>
+    </style>
+
+    <style name="PP.NavLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <!-- ===== PLAN-9 步骤 B：Tomato Focus 卡片 / 玻璃 / BottomSheet 组件样式 ===== -->
+
+    <!-- 深色重点卡上的白色胶囊主按钮（开始专注）：card 实底 + tomato_text 强调字 -->
+    <style name="PP.Button.OnDeep" parent="Widget.Material3.Button">
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="backgroundTint">@color/card</item>
+        <item name="android:textColor">@color/tomato_text</item>
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- 玻璃胶囊按钮（深色卡上的「更多操作」等）：glass_fill 半透明底 + glass_rim 描边 + ink 字 -->
+    <style name="PP.Button.Glass" parent="Widget.Material3.Button">
+        <item name="android:layout_height">48dp</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="backgroundTint">@color/glass_fill</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="strokeColor">@color/glass_rim</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- BottomSheet 面板标题（18sp bold ink） -->
+    <style name="PP.SheetTitle">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- 悬浮玻璃小芯片（计时页三格统计 / 摘要计数）：bg_glass_capsule + 轻阴影 -->
+    <style name="PP.GlassChip">
+        <item name="android:background">@drawable/bg_glass_capsule</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:elevation">@dimen/elevation_card</item>
+        <item name="android:outlineAmbientShadowColor">@color/glass_shadow</item>
+        <item name="android:outlineSpotShadowColor">@color/glass_shadow</item>
+    </style>
+
+    <!-- 卡片内分区标题（16sp bold ink） -->
+    <style name="PP.CardTitle">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+
+    <!-- 次级胶囊按钮（PLAN-9 步骤 C 子页 / 弹窗 / 空态）：玻璃胶囊（22dp 圆角）+ paper 浅底 + 1dp line_strong 细边 + ink 字（14sp bold） -->
+    <style name="PP.Button.Pill" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="backgroundTint">@color/paper</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- 实心主操作胶囊（BottomSheet 主操作如「完成活动」）：tomato_dark 实底 + on_primary 白字（18sp bold，按大字号 3:1；
+         on_primary/tomato_dark = 4.08:1）+ 22dp 胶囊圆角 -->
+    <!-- PLAN-10 D2：计时页幽灵主按钮（融入背景）：透明底 + 1dp line_strong 细边 + ink 字 / 图标，
+         50dp 高胶囊，无 elevation（按压 squash 由 Motion.pressSquash 负责） -->
+    <style name="PP.Button.Ghost" parent="Widget.Material3.Button">
+        <item name="android:layout_height">50dp</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="iconTint">@color/ink</item>
+        <item name="strokeColor">@color/line_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">25dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="PP.Button.PillPrimary" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.04</item>
+        <item name="backgroundTint">@color/tomato_dark</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- ===== PLAN-11 E1：Nunito 数字样式（视觉主角数字统一 Nunito，文本颜色继承主题 / 调用处按底色设置） ===== -->
+    <!-- 大号数字：Nunito ExtraBold 800 + tnum -->
+    <style name="PP.Number">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="android:textFontWeight">800</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- 小号数字 / 日号 / 票根进度：Nunito Bold 700 + tnum -->
+    <style name="PP.NumberSmall">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- ===== PLAN-15 I1：计时页唯一主按钮（主色填充胶囊：tomato 底 + on_primary 白字 / 图标，58dp 高，暖灰 outline shadow） ===== -->
+    <style name="PP.Button.Focus" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:paddingLeft">24dp</item>
+        <item name="android:paddingRight">24dp</item>
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="backgroundTint">@color/tomato</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="iconTint">@color/on_primary</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">10dp</item>
+        <item name="iconSize">22dp</item>
+        <item name="cornerRadius">29dp</item>
+        <item name="android:elevation">8dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:outlineAmbientShadowColor">@color/line_strong</item>
+        <item name="android:outlineSpotShadowColor">@color/line_strong</item>
     </style>
 </resources>

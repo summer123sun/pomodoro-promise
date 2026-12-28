@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_paper_rabbit：任务票根存根区装饰插画（PLAN-12 F1）。填充 / 描边全部使用 @color 引用，不出现硬编码色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="72dp"
+    android:viewportWidth="108"
+    android:viewportHeight="72">
+    <path android:fillColor="@color/card" android:strokeColor="@color/line_strong" android:strokeWidth="2" android:pathData="M42,36 C38,20 40,10 46,10 C52,10 52,22 50,34 Z" />
+    <path android:fillColor="@color/tile_tomato" android:pathData="M44,32 C42,22 43,15 46,15 C49,15 49,23 48,32 Z" />
+    <path android:fillColor="@color/card" android:strokeColor="@color/line_strong" android:strokeWidth="2" android:pathData="M54,34 C56,20 62,12 66,14 C70,18 64,28 60,38 Z" />
+    <path android:fillColor="@color/tile_tomato" android:pathData="M57,33 C58,24 62,18 64,19 C66,21 62,28 59,35 Z" />
+    <path android:fillColor="@color/card" android:strokeColor="@color/line_strong" android:strokeWidth="2" android:pathData="M38,48 C36,38 44,32 54,32 C64,32 70,40 69,50 C68,60 60,66 52,66 C44,66 39,58 38,48 Z" />
+    <path android:fillColor="@color/ink" android:pathData="M45,46 C46.3,46 47,47 47,48 C47,49 46.3,50 45,50 C43.7,50 43,49 43,48 C43,47 43.7,46 45,46 Z" />
+    <path android:fillColor="@color/ink" android:pathData="M60,46 C61.3,46 62,47 62,48 C62,49 61.3,50 60,50 C58.7,50 58,49 58,48 C58,47 58.7,46 60,46 Z" />
+    <path android:fillColor="@color/tomato" android:pathData="M50,53 L55,53 L52.5,56 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/line_strong" android:strokeWidth="1.5" android:strokeLineCap="round" android:pathData="M52.5,56 L52.5,59 M52.5,59 C50,61 48,60 47,59 M52.5,59 C55,61 57,60 58,59" />
+    <path android:fillColor="@color/tile_tomato" android:pathData="M41,54 C43,54 44,55 44,57 C44,59 43,60 41,60 C39,60 38,59 38,57 C38,55 39,54 41,54 Z" />
+    <path android:fillColor="@color/tile_tomato" android:pathData="M64,54 C66,54 67,55 67,57 C67,59 66,60 64,60 C62,60 61,59 61,57 C61,55 62,54 64,54 Z" />
+    <path android:fillColor="@color/tomato" android:pathData="M80,44 L98,52 L84,62 Z" />
+    <path android:fillColor="@color/ok" android:pathData="M80,44 C76,38 79,34 83,36 C84,32 89,33 88,38 C92,38 92,43 88,45 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M92,42 C92,36 94,32 97,28" />
+    <path android:fillColor="@color/warn" android:pathData="M97,26 C99,26 100.5,27.5 100.5,29 C100.5,30.5 99,32 97,32 C95,32 93.5,30.5 93.5,29 C93.5,27.5 95,26 97,26 Z" />
+</vector>

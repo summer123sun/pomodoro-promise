@@ -1,31 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 主壳（PLAN-8 §5 / SPEC §20.2）：FrameLayout 根 + 全屏容器 + 底部悬浮玻璃胶囊底栏（自绘滑动指示器）。
+     保留 id：root / container / nav / nav_today / nav_list / nav_review / nav_settings。
+     本轮菜单顺序与默认页保持现状（nav_today 第一、默认 nav_today），阶段 2 再调换。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper"
-    android:orientation="vertical">
+    android:background="@color/paper">
 
+    <!-- 页面容器：底部预留 104dp 给悬浮底栏（MainActivity 会再加系统底部 inset） -->
     <FrameLayout
         android:id="@+id/container"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="match_parent"
+        android:paddingBottom="104dp" />
 
-    <View
+    <!-- 悬浮玻璃胶囊底栏 -->
+    <FrameLayout
+        android:id="@+id/nav_shell"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/line" />
+        android:layout_height="@dimen/nav_height"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="@dimen/nav_margin"
+        android:layout_marginEnd="@dimen/nav_margin"
+        android:layout_marginBottom="14dp"
+        android:background="@android:color/transparent"
+        android:elevation="0dp"
+        android:padding="2dp">
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/nav"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/card"
-        app:elevation="3dp"
-        app:itemIconTint="@color/nav_item_tint"
-        app:itemTextColor="@color/nav_item_tint"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/menu_bottom_nav" />
-</LinearLayout>
+        <!-- 滑动选中指示器：宽度 / translationX 由 MainActivity 按 nav 的 item 宽度计算 -->
+        <!-- 选中态圆形玻璃珠（PLAN-19 §4.4）：直径 40dp，由 MainActivity 对齐到选中图标中心 -->
+        <View
+            android:id="@+id/nav_indicator"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_nav_indicator" />
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/nav"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:elevation="0dp"
+            android:outlineAmbientShadowColor="@color/glass_shadow"
+            android:outlineSpotShadowColor="@color/glass_shadow"
+            app:elevation="0dp"
+            app:itemActiveIndicatorStyle="@style/PP.NavActiveIndicator"
+            app:itemIconSize="22dp"
+            app:itemIconTint="@color/nav_item_tint"
+            app:itemPaddingBottom="7dp"
+            app:itemPaddingTop="7dp"
+            app:itemTextAppearanceActive="@style/PP.NavLabel"
+            app:itemTextAppearanceInactive="@style/PP.NavLabel"
+            app:itemTextColor="@color/nav_item_tint"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/menu_bottom_nav" />
+    </FrameLayout>
+</FrameLayout>

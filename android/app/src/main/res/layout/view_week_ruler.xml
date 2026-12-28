@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 一周刻度尺（PLAN-11 §1 / §4.1 / E1）：周一~周日 7 个刻度列由 ListFragment.setupWeekRuler 动态填充（纯装饰无点击）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/week_ruler"
+    android:layout_width="match_parent"
+    android:layout_height="54dp"
+    android:gravity="bottom"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/page_padding"
+    android:paddingEnd="@dimen/page_padding"
+    android:paddingBottom="4dp" />

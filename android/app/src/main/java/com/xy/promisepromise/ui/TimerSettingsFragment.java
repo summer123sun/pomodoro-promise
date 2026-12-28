@@ -38,6 +38,7 @@ public class TimerSettingsFragment extends Fragment implements AppController.Lis
     /** 只在首次进入时用本机数据填充，避免刷新时覆盖用户正在输入的内容 */
     private boolean initialized;
     private boolean savePending;
+    private boolean entered;
 
     @Nullable
     @Override
@@ -68,6 +69,30 @@ public class TimerSettingsFragment extends Fragment implements AppController.Lis
                 saveTimerSettings();
             }
         });
+        v.post(new Runnable() {
+            @Override
+            public void run() {
+                if (getView() == null || !isAdded()) return;
+                playEntrance();
+            }
+        });
+    }
+
+    /** 页面进入：返回标题 + 表单卡 + 保存主按钮错峰 3D 上浮，主按钮高光扫过一次（尊重系统动画开关）。 */
+    private void playEntrance() {
+        if (entered || getView() == null) return;
+        entered = true;
+        Motion.enterStagger(70L, getView().findViewById(R.id.timer_header),
+                getView().findViewById(R.id.timer_form_card), btnSaveSettings);
+        if (btnSaveSettings != null) {
+            btnSaveSettings.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (getView() == null) return;
+                    Motion.sheen(btnSaveSettings, 28f);
+                }
+            }, 140L);
+        }
     }
 
     @Override

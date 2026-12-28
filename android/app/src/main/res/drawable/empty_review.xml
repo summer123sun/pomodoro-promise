@@ -1,27 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 空状态：回顾页（自绘矢量，不引图片资源）。 -->
+<!-- 空状态：回顾页（编辑风细线插画，自绘矢量，不引图片资源）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="112dp"
     android:height="112dp"
     android:viewportWidth="120"
     android:viewportHeight="120">
     <path
-        android:fillColor="#00000000"
-        android:strokeColor="@color/line_strong"
-        android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:pathData="M20,98 L100,98" />
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/line"
+        android:strokeWidth="1.5"
+        android:pathData="M18,30 L102,30 M18,56 L102,56 M18,82 L102,82" />
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@android:color/transparent"
         android:strokeColor="@color/line_strong"
-        android:strokeWidth="6"
+        android:strokeWidth="1.5"
         android:strokeLineCap="round"
-        android:pathData="M36,94 L36,72 M58,94 L58,54 M80,94 L80,64" />
+        android:pathData="M20,100 L100,100" />
     <path
-        android:fillColor="#00000000"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/line_strong"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M36,96 L36,70 M58,96 L58,44 M80,96 L80,58" />
+    <path
+        android:fillColor="@android:color/transparent"
         android:strokeColor="@color/tomato"
-        android:strokeWidth="5"
+        android:strokeWidth="2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M66,28 L76,38 L94,18" />
+        android:pathData="M64,22 L74,32 L94,12" />
 </vector>

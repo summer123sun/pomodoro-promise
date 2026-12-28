@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 页面背景（PLAN-9 §2.6）：顶部柔光渐变 header_start → header_end（约 35%）向下过渡到页面底 paper。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="@color/header_end"
+        android:centerX="0.5"
+        android:centerY="0.35"
+        android:endColor="@color/paper"
+        android:startColor="@color/header_start"
+        android:type="linear" />
+</shape>

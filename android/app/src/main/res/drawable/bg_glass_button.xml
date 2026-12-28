@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucian UX/UI Prompt #001 Liquid glass button · MIT License · https://lucianlabs.dev/uxui-prompt/#001 -->
+<!-- 玻璃按钮底（#001 配方，矩形 28dp 圆角，备用）：150° 三段渐变 + 顶部 42% 高光 + 1dp glass_rim 描边。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 底层：150° 三段渐变（CSS linear-gradient(150deg) ≈ Android angle 300）：g1 → g2(55%) → g3 -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <gradient
+                android:angle="300"
+                android:centerColor="@color/glass_g2"
+                android:centerY="0.55"
+                android:endColor="@color/glass_g3"
+                android:startColor="@color/glass_g1"
+                android:type="linear" />
+        </shape>
+    </item>
+    <!-- 上层：顶部高光带 glass_hi → 透明（约 42% 高） -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:centerY="0.42"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_hi"
+                android:type="linear" />
+        </shape>
+    </item>
+    <!-- 最上：1dp glass_rim 内描边 -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="28dp" />
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="@color/glass_rim" />
+        </shape>
+    </item>
+</layer-list>

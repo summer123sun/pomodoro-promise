@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 存根式分组白卡（PLAN-11 §4.4 / E2）：22dp 圆角 + card 实底 + 1dp line 细边 + 顶部柔和高光。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/line" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:centerY="0.28"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_hi"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

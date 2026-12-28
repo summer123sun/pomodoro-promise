@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 竖版任务卡样式 C 底（PLAN-10 D1）：24dp 圆角纯色 tile 底；实际颜色由代码 backgroundTint 在 tile_tomato / tile_indigo / tile_teal / tile_amber 间切换。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/tile_tomato" />
+    <corners android:radius="24dp" />
+</shape>

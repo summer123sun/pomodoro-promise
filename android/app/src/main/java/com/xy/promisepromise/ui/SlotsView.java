@@ -37,6 +37,8 @@ public class SlotsView extends View {
 
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint crossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 深色卡上使用浅色笔迹（on_deep 描边 + tile_tomato 的 X），默认浅底用 ink / tomato。 */
+    private boolean onDeep = false;
     private final float density;
     private final float shape;
     private final float gap;
@@ -66,14 +68,22 @@ public class SlotsView extends View {
     private void applyThemeColors() {
         Context c = getContext();
         if (c == null) return;
-        strokePaint.setColor(ContextCompat.getColor(c, R.color.ink));
-        crossPaint.setColor(ContextCompat.getColor(c, R.color.tomato));
+        strokePaint.setColor(ContextCompat.getColor(c, onDeep ? R.color.on_deep : R.color.ink));
+        crossPaint.setColor(ContextCompat.getColor(c, onDeep ? R.color.tile_tomato : R.color.tomato));
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         applyThemeColors();
+    }
+
+    /** 是否画在深蓝灰重点卡上（on_deep 描边 + tile_tomato 的 X；浅色卡保持 ink / tomato）。 */
+    public void setOnDeep(boolean value) {
+        if (this.onDeep == value) return;
+        this.onDeep = value;
+        applyThemeColors();
+        invalidate();
     }
 
     /** 设置要渲染的预估格（保持传入顺序） */

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_mint_leaf：任务票根存根区装饰插画（PLAN-12 F1）。填充 / 描边全部使用 @color 引用，不出现硬编码色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="72dp"
+    android:viewportWidth="108"
+    android:viewportHeight="72">
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M54,66 C56,50 60,36 66,24" />
+    <path android:fillColor="@color/ok" android:pathData="M66,28 C76,12 94,12 100,26 C94,42 76,44 66,28 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M70,29 C78,27 86,27 94,26" />
+    <path android:fillColor="@color/teal" android:pathData="M42,42 C30,26 12,28 8,42 C12,56 30,56 42,42 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/ok_text" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M38,43 C30,41 22,41 14,42" />
+    <path android:fillColor="@color/ok_text" android:pathData="M64,56 C74,46 88,48 92,58 C86,66 72,66 64,56 Z" />
+    <path android:fillColor="@color/amber" android:pathData="M24,24 C27,24 29,26 29,29 C29,32 27,34 24,34 C21,34 19,32 19,29 C19,26 21,24 24,24 Z" />
+</vector>

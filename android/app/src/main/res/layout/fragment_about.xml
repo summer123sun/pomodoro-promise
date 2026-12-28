@@ -1,131 +1,183 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 关于页（PLAN-9 §4.4 / PLAN-11 E2 分组白卡）：版本卡 + 规则来源 / 本地账号 / 同步说明 / 许可证 分组白卡；
+     保留 id about_version_card / about_version / about_build / about_package / card_source / card_account / card_sync /
+     card_license / about_header。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper"
-    android:fillViewport="true">
+    android:background="@drawable/bg_page_gradient">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <include layout="@layout/view_subpage_header" />
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
         <LinearLayout
-            style="@style/PP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingStart="@dimen/page_padding"
+            android:paddingTop="10dp"
+            android:paddingEnd="@dimen/page_padding"
+            android:paddingBottom="104dp">
 
-            <TextView
-                style="@style/PP.BodyLarge"
+            <include
+                android:id="@+id/about_header"
+                layout="@layout/view_subpage_header" />
+
+            <LinearLayout
+                android:id="@+id/about_version_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/about_app_name"
-                android:textStyle="bold" />
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="horizontal"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_tile_tomato"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_info"
+                    android:tint="@color/tomato_text" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/PP.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/about_app_name" />
+
+                    <TextView
+                        android:id="@+id/about_version"
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+
+                    <TextView
+                        android:id="@+id/about_build"
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <TextView
+                        android:id="@+id/about_package"
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/about_version"
-                style="@style/PP.Muted"
+                style="@style/PP.SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" />
+                android:text="@string/about_section_source" />
+
+            <LinearLayout
+                android:id="@+id/card_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/PP.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/about_source_body" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/about_build"
-                style="@style/PP.Muted"
+                style="@style/PP.SectionTitle"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:text="@string/about_section_account" />
+
+            <LinearLayout
+                android:id="@+id/card_account"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/PP.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/about_account_body" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/about_package"
-                style="@style/PP.Muted"
+                style="@style/PP.SectionTitle"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:text="@string/about_section_sync" />
+
+            <LinearLayout
+                android:id="@+id/card_sync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/PP.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/about_sync_body" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/PP.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/about_section_license" />
+
+            <LinearLayout
+                android:id="@+id/card_license"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_group_card"
+                android:elevation="@dimen/elevation_card"
+                android:orientation="vertical"
+                android:outlineAmbientShadowColor="@color/glass_shadow"
+                android:outlineSpotShadowColor="@color/glass_shadow"
+                android:padding="16dp">
+
+                <TextView
+                    style="@style/PP.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/about_license_body" />
+            </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/about_section_source" />
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/PP.Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/about_source_body" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/about_section_account" />
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/PP.Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/about_account_body" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/about_section_sync" />
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/PP.Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/about_sync_body" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/about_section_license" />
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/PP.Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/about_license_body" />
-        </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</FrameLayout>

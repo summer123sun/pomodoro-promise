@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 今日任务空态引导票根（PLAN-11 §4.1 / E1）：150×212dp，与任务票根同尺寸；背景 TicketDrawable 由 ListFragment 设置；
+     点击票根或按钮打开「设计任务」。保留 id：task_card_empty_body、btn_empty_design。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="150dp"
+    android:layout_height="212dp"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:id="@+id/task_card_empty_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_tile_tomato"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
+            android:src="@drawable/ic_plus"
+            android:tint="@color/tomato_text" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="@font/misans"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
+            android:text="@string/list_today_empty_title"
+            android:textColor="@color/ink"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_empty_design"
+            style="@style/PP.Button.Pill"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/list_today_empty_action" />
+    </LinearLayout>
+</FrameLayout>

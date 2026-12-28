@@ -80,7 +80,7 @@ public final class Ui {
             button.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.tomato)));
         } else {
             button.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-            button.setTextColor(ContextCompat.getColor(ctx, R.color.muted));
+            button.setTextColor(ContextCompat.getColor(ctx, R.color.muted_ink));
             button.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.line_strong)));
         }
     }

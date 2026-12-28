@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 刻度尺单日列（PLAN-11 E1）：顶部番茄红细针（仅今天可见）+ 周几 + 日号（Nunito 12sp）+ 小圆点。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/week_pin"
+        android:layout_width="2dp"
+        android:layout_height="8dp"
+        android:background="@color/tomato"
+        android:visibility="invisible" />
+
+    <TextView
+        android:id="@+id/week_weekday"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:fontFamily="@font/misans"
+        android:textColor="@color/muted_ink"
+        android:textSize="10sp" />
+
+    <TextView
+        android:id="@+id/week_day"
+        style="@style/PP.NumberSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:textSize="12sp" />
+
+    <View
+        android:id="@+id/week_dot"
+        android:layout_width="4dp"
+        android:layout_height="4dp"
+        android:layout_marginTop="3dp"
+        android:background="@drawable/bg_dot" />
+</LinearLayout>

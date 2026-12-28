@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nunito 数字字体族（PLAN-11 §2 / E1）：Bold 700 / ExtraBold 800 / Black 900；OFL 许可见 assets/licenses/Nunito-OFL.txt。 -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:font="@font/nunito_bold"
+        android:fontStyle="normal"
+        android:fontWeight="700" />
+    <font
+        android:font="@font/nunito_extrabold"
+        android:fontStyle="normal"
+        android:fontWeight="800" />
+    <font
+        android:font="@font/nunito_black"
+        android:fontStyle="normal"
+        android:fontWeight="900" />
+</font-family>

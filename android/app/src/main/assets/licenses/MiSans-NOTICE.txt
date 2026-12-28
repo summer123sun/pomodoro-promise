@@ -1,0 +1,19 @@
+MiSans 字体说明
+================
+
+本应用在 android/app/src/main/res/font/ 内置 MiSans 字体的以下字重：
+- misans_regular.ttf  (MiSans Regular, 400)
+- misans_medium.ttf   (MiSans Medium, 500)
+- misans_semibold.ttf (MiSans Semibold, 600)
+- misans_bold.ttf     (MiSans Bold, 700)
+
+来源：
+- 字体文件提取自参考应用「存根」（Flutter 资源 assets/fonts/MiSans-*.ttf，版本 0.8.6.1）。
+- MiSans 由小米（Xiaomi）设计并发布，官方发布页：https://hyperos.mi.com/font
+
+许可与商用：
+- MiSans 为免费商用字体，允许个人与企业免费使用（包括商业用途），无需另行付费或申请授权；
+  具体授权范围与限制以小米官方发布页的《MiSans 字体授权许可》为准。
+- 本项目不修改字体文件本身，仅按原样打包使用并重命名为全小写 ASCII 文件名（Android 资源命名要求）。
+
+数字字体 Nunito 的许可文件见同目录 Nunito-OFL.txt（SIL Open Font License 1.1）。

@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 今日任务清单行（PLAN-13 G1 / PLAN-14 H2）：票根纸面行（背景 TicketDrawable 深度模式由 TaskDetailActivity 设置，
+     近距 contact + 远距 ambient 投影 / 纸面垂直渐变 / 顶部 1dp 内高光 / 底部纸厚线；撕口虚线落在名称与预估之间）：
+     task_row_view 为 FrameLayout：内容列只显示任务名称（MiSans Bold 16sp）+ 小号「预估 n 个番茄」；
+     右上角票根号 task_row_no（NO.01，muted_ink 10sp Nunito Bold，轻呼吸）与右下角极淡小装饰 task_row_deco
+     （deco_float_sparkle，低 α、不拦截触摸，轻漂浮 / 摇摆，关闭动画静态）；
+     单击仅按压反馈（前景 ripple），双击整行原地切换为 task_row_edit 编辑卡片
+     （名称 / 预估 1~99 步进 / 计划外 / 保存 / 取消 / 删除；不提供日期切换，保持原 deadline）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/task_row_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/task_row_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/bg_press_ripple_24"
+        android:paddingStart="18dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/task_row_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="44dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/misans"
+                android:maxLines="2"
+                android:textColor="@color/ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/task_row_estimate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/misans"
+                android:textColor="@color/muted_ink"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/task_row_no"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="3dp"
+            android:alpha="0.72"
+            android:fontFamily="@font/nunito"
+            android:importantForAccessibility="no"
+            android:letterSpacing="0.06"
+            android:textColor="@color/muted_ink"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/task_row_deco"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="bottom|end"
+            android:alpha="0.5"
+            android:importantForAccessibility="no"
+            android:src="@drawable/deco_float_sparkle" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/task_row_edit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
+
+        <TextView
+            style="@style/PP.Overline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/detail_label_name" />
+
+        <EditText
+            android:id="@+id/et_title"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_ticket_input"
+            android:fontFamily="@font/misans"
+            android:gravity="center_vertical"
+            android:hint="@string/dialog_activity_title_hint"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:textColor="@color/ink"
+            android:textColorHint="@color/muted"
+            android:textSize="15sp" />
+
+        <TextView
+            style="@style/PP.Overline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/detail_label_estimate" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_estimate_minus"
+                style="@style/PP.Button.Pill"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/detail_step_minus_desc"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="@string/detail_step_minus" />
+
+            <EditText
+                android:id="@+id/et_estimate"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_ticket_input"
+                android:fontFamily="@font/nunito"
+                android:gravity="center"
+                android:hint="@string/dialog_activity_estimate_hint"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:maxLength="2"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:singleLine="true"
+                android:textColor="@color/ink"
+                android:textColorHint="@color/muted"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_estimate_plus"
+                style="@style/PP.Button.Pill"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/detail_step_plus_desc"
+                android:paddingLeft="0dp"
+                android:paddingRight="0dp"
+                android:text="@string/detail_step_plus" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/sw_unplanned"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="@string/dialog_activity_unplanned"
+            android:textColor="@color/ink"
+            android:textSize="14sp"
+            app:thumbTint="@color/switch_thumb"
+            app:trackTint="@color/switch_track" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_detail_cancel"
+                style="@style/PP.Button.Pill"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/common_cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_detail_save"
+                style="@style/PP.Button.PillPrimary"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/common_save" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_detail_delete"
+            style="@style/PP.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/detail_btn_delete"
+            android:textColor="@color/danger" />
+    </LinearLayout>
+</LinearLayout>

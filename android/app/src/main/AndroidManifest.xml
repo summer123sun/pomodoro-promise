@@ -28,6 +28,13 @@
             </intent-filter>
         </activity>
 
+        <!-- 任务详情页（PLAN-12 F1：新建 / 编辑 / 操作 / 开始专注；不显示底部导航） -->
+        <activity
+            android:name=".ui.TaskDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PomodoroPromise"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 首次启动引导（完成或跳过后进入主界面；重看引导也复用此页面） -->
         <activity
             android:name=".ui.OnboardingActivity"

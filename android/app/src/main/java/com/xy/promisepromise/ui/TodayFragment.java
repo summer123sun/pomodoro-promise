@@ -1,116 +1,123 @@
 package com.xy.promisepromise.ui;
 
+import android.animation.ValueAnimator;
 import android.app.AlertDialog;
-import android.graphics.Paint;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
 import android.widget.EditText;
-import android.widget.LinearLayout;
+import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.button.MaterialButton;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
-import com.xy.promisepromise.account.Profile;
 import com.xy.promisepromise.model.AppState;
-import com.xy.promisepromise.model.CommittedEntry;
-import com.xy.promisepromise.model.Slot;
 import com.xy.promisepromise.model.TimerState;
-import com.xy.promisepromise.model.UnplannedItem;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Collections;
-import java.util.Date;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * 今日视图：问候与账号入口 → 计时环 → 当前活动 → 单主按钮 → 次级操作 → 今日待办 → 计划外紧急。
- * 预估格严格按引擎返回的 slots 顺序渲染（SlotsView），本端不重排、不另立标记规则。
+ * 计时页（PLAN-15 I1 重做）：整页只有一个大圆环计时器 + 唯一主按钮。
+ *
+ * 结构：
+ *  - 根 FrameLayout 背景 = {@link PageBackdropDrawable}（纸纹 + 柔光色斑 + 暗角；onStart / onStop 启停 ticker，滚动视差）；
+ *  - 大圆环 ring（{@link TimerRingView}，默认 356dp，窄屏按 屏宽−24dp 收缩）：环内只显示类型小标签 + 超大倒计时
+ *      + 状态小字 + 番茄苗成长插画（PLAN-16 J1 不再绘制任务名，长任务名不再有越界风险）；
+ *      空闲时环显示完整番茄时长（沿用原口径）；
+ *  - 唯一主按钮 btn_primary（PLAN-16 J2 液态玻璃胶囊：LiquidButtonDrawable 自绘背景 + lucian #007 播放/暂停变形图标；
+ *      空闲 / 暂停中（继续）/ 无当前任务 = 番茄液态玻璃 tomato→tomato_dark，运行中（暂停）= 深蓝液态玻璃 deep→deep_2，
+ *      白字 on_primary 粗体 18sp + 轻阴影）四态文案：
+ *      空闲有任务「开始任务」→ POST /api/timer/start（activityId = today.currentActivityId）；
+ *      运行中「暂停任务」→ 先打开打断选择窗口（不直接暂停）；暂停中「继续任务」→ POST /api/timer/resume；
+ *      无当前任务「去清单选任务」→ 切清单 Tab + Toast；
+ *  - 点击圆环 = 与主按钮相同的 onPrimaryClick；按住 / 拖动环面只做高亮光弧拖尾（纯视觉，不改计时 / 不发请求）。
+ *
+ * 打断流程（保留）：运行中点暂停 → sheet_interrupt.xml 选择内部 / 外部打断 → dialog_mark.xml 记录事项 →
+ * 先 POST /api/today/mark（type / title / place）→ 成功后再 POST /api/timer/pause；取消记录或关闭窗口则计时保持运行。
  */
 public class TodayFragment extends Fragment implements AppController.Listener {
 
-    private int colorTomato() {
-        return ContextCompat.getColor(requireContext(), R.color.tomato);
-    }
-
-    private int colorMuted() {
-        return ContextCompat.getColor(requireContext(), R.color.muted);
-    }
-
-    private int colorWarn() {
-        return ContextCompat.getColor(requireContext(), R.color.warn);
-    }
-
-    private int colorInk() {
-        return ContextCompat.getColor(requireContext(), R.color.ink);
-    }
-
     private AppController controller;
+    private ScrollView todayScroll;
+    private View ringWrap;
+    private TimerRingView ring;
+    private View btnPrimary;
+    private TextView btnPrimaryLabel;
+    private ImageView btnPrimaryIcon;
+    private LiquidButtonDrawable liquid;
+    private PlayPauseDrawable playPause;
+    private PageBackdropDrawable backdrop;
+    private TimerAmbientView ambientBack;
+    private TimerAmbientView ambientFront;
+    private View todayRoot;
+    private final int[] rootLoc = new int[2];
+    private final int[] ringLoc = new int[2];
 
-    /** 同步冲突 / 拒绝提示的常驻条（SPEC §16.8 SY-15-AC3 / AC4） */
-    private final NoticeHolder noticeHolder = new NoticeHolder();
+    /** 滚动视差：today_scroll 的 scrollY 传给背景（色斑 / 纸纹 / 光点 / 氛围层按不同系数缓移），并重算 ring 中心 */
+    private final ViewTreeObserver.OnScrollChangedListener scrollListener =
+            new ViewTreeObserver.OnScrollChangedListener() {
+                @Override
+                public void onScrollChanged() {
+                    if (todayScroll == null) return;
+                    int sy = todayScroll.getScrollY();
+                    if (backdrop != null) backdrop.setScrollOffset(sy);
+                    if (ambientBack != null) ambientBack.setScrollOffset(sy);
+                    if (ambientFront != null) ambientFront.setScrollOffset(sy);
+                    updateAmbientFocus();
+                }
+            };
 
-    /** 常驻提示条到期后触发一次刷新，让它按期消失 */
-    private final Handler noticeHandler = new Handler(Looper.getMainLooper());
+    /** 布局 / 尺寸变化（首帧、旋转、分屏、insets 变化）后把 ring 中心与环外半径重算给两层氛围背景 */
+    private final View.OnLayoutChangeListener rootLayoutListener =
+            new View.OnLayoutChangeListener() {
+                @Override
+                public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                           int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                    updateAmbientFocus();
+                }
+            };
 
-    private final Runnable noticeExpiry = new Runnable() {
+    /** 上一次按钮图标形态，用于只在状态切换时播放 #007 变形（首次不播） */
+    private Boolean lastPlaying;
+    /** 上一次主按钮文案资源（变化时轻微淡入） */
+    private int lastBtnTextRes;
+    private ValueAnimator btnTextAnimator;
+    private boolean entered;
+    /** 上一次主按钮计时态（-1 首次不脉冲；0 空闲 / 1 暂停 / 2 运行），用于状态切换触发液面涌动 */
+    private int lastBtnState = -1;
+
+    /** 入场一次高光（首屏 240ms 后扫过一次；周期扫光由 LiquidButtonDrawable 自己实现，不重复叠加） */
+    private final Runnable entranceSheen = new Runnable() {
         @Override
         public void run() {
-            if (getContext() == null) return;
-            render();
+            if (getView() == null || !isAdded() || btnPrimary == null || btnPrimary.getParent() == null) return;
+            Motion.sheen(btnPrimary, 30f, 110, 4f, 2f, 4f, 4f);
         }
     };
 
-    private TextView greeting;
-    private TextView dateText;
-    private TextView avatar;
-    private TimerRingView ring;
-    private TextView timerStatus;
-    private TextView timerMeta;
-    private TextView currentTitle;
-    private TextView currentMarks;
-    private TextView currentNotice;
-    private SlotsView currentSlots;
-    private LinearLayout currentActions;
-    private LinearLayout reestimateRow;
-    private LinearLayout currentContainer;
-    private LinearLayout todoContainer;
-    private LinearLayout urgentContainer;
-    private TextView noticeBanner;
-    private TextView todoLockNotice;
-
-    /** 已经播过进场动画的条目 id（避免轮询刷新时反复重播，SPEC §15.5） */
-    private final Set<String> animatedTodoIds = new LinkedHashSet<String>();
-    private final Set<String> animatedUrgentIds = new LinkedHashSet<String>();
-
-    private MaterialButton btnPrimary;
-    private MaterialButton btnTransaction;
-    private MaterialButton btnStop;
-    private MaterialButton btnFinish;
-    private MaterialButton btnUndoFinish;
-    private MaterialButton btnInternal;
-    private MaterialButton btnExternal;
-    private MaterialButton btnReestimate;
-    private EditText reestimateCount;
-
-    private CommittedEntry reestimateTarget;
+    // ---- 打断选择窗口 / 记录对话框 ----
+    private BottomSheetDialog interruptSheet;
+    private AlertDialog markDialog;
 
     @Nullable
     @Override
@@ -121,101 +128,121 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     @Override
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
-        greeting = v.findViewById(R.id.tv_greeting);
-        dateText = v.findViewById(R.id.tv_date);
-        avatar = v.findViewById(R.id.tv_avatar);
+        todayScroll = v.findViewById(R.id.today_scroll);
+        ringWrap = v.findViewById(R.id.ring_wrap);
         ring = v.findViewById(R.id.ring);
-        timerStatus = v.findViewById(R.id.timer_status);
-        timerMeta = v.findViewById(R.id.timer_meta);
-        currentTitle = v.findViewById(R.id.current_title);
-        currentMarks = v.findViewById(R.id.current_marks);
-        currentNotice = v.findViewById(R.id.current_notice);
-        currentSlots = v.findViewById(R.id.current_slots);
-        currentActions = v.findViewById(R.id.current_actions);
-        currentContainer = v.findViewById(R.id.current_container);
-        reestimateRow = v.findViewById(R.id.reestimate_row);
-        todoContainer = v.findViewById(R.id.todo_container);
-        urgentContainer = v.findViewById(R.id.urgent_container);
-        noticeBanner = v.findViewById(R.id.notice_banner);
-        todoLockNotice = v.findViewById(R.id.todo_lock_notice);
         btnPrimary = v.findViewById(R.id.btn_primary);
-        btnTransaction = v.findViewById(R.id.btn_transaction);
-        btnStop = v.findViewById(R.id.btn_stop);
-        btnFinish = v.findViewById(R.id.btn_finish);
-        btnUndoFinish = v.findViewById(R.id.btn_undo_finish);
-        btnInternal = v.findViewById(R.id.btn_internal);
-        btnExternal = v.findViewById(R.id.btn_external);
-        btnReestimate = v.findViewById(R.id.btn_reestimate);
-        reestimateCount = v.findViewById(R.id.reestimate_count);
+        btnPrimaryLabel = v.findViewById(R.id.btn_primary_label);
+        btnPrimaryIcon = v.findViewById(R.id.btn_primary_icon);
 
-        avatar.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).showAccount();
-                }
+        // PLAN-17 K1：分层动态氛围背景（ambient_back 在 today_scroll 之下；ambient_front 在其之上，触摸穿透）
+        todayRoot = v;
+        ambientBack = v.findViewById(R.id.ambient_back);
+        ambientFront = v.findViewById(R.id.ambient_front);
+        if (ambientBack != null) {
+            ambientBack.setMode(TimerAmbientView.MODE_BACK);
+            ambientBack.setScrollOffset(todayScroll == null ? 0 : todayScroll.getScrollY());
+        }
+        if (ambientFront != null) {
+            ambientFront.setMode(TimerAmbientView.MODE_FRONT);
+            ambientFront.setScrollOffset(todayScroll == null ? 0 : todayScroll.getScrollY());
+        }
+        v.addOnLayoutChangeListener(rootLayoutListener);
+
+        // 大圆环自适应（PLAN-16 §1.2 / PLAN-17 K2）：默认 356dp（环外径约 328dp），窄屏按 min(屏宽 − 24dp, 356dp) 收缩
+        if (ringWrap != null) {
+            float density = getResources().getDisplayMetrics().density;
+            int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / density);
+            int ringDp = Math.max(220, Math.min(356, screenDp - 24));
+            ViewGroup.LayoutParams lp = ringWrap.getLayoutParams();
+            if (lp != null) {
+                lp.width = dp(ringDp);
+                lp.height = dp(ringDp);
+                ringWrap.setLayoutParams(lp);
             }
-        });
-        btnPrimary.setOnClickListener(new View.OnClickListener() {
+        }
+
+        // 页面氛围背景（同清单页 / 今日任务页）：纸纹 + 柔光色斑 + 暗角，随滚动视差
+        backdrop = new PageBackdropDrawable(requireContext());
+        v.setBackground(backdrop);
+        if (todayScroll != null) {
+            todayScroll.getViewTreeObserver().addOnScrollChangedListener(scrollListener);
+            backdrop.setScrollOffset(todayScroll.getScrollY());
+        }
+
+        // PLAN-16 J2：主按钮液态玻璃背景（番茄液态玻璃默认；运行中由 render 切深蓝）
+        liquid = new LiquidButtonDrawable(requireContext());
+        liquid.setStyle(LiquidButtonDrawable.STYLE_TOMATO);
+        if (btnPrimary != null) btnPrimary.setBackground(liquid);
+
+        // lucian #007：主按钮上的播放 / 暂停变形图标（on_primary 白色，番茄 / 深蓝玻璃底）
+        playPause = new PlayPauseDrawable(requireContext());
+        if (btnPrimaryIcon != null) btnPrimaryIcon.setImageDrawable(playPause);
+        if (btnPrimary != null) {
+            btnPrimary.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onPrimaryClick();
+                }
+            });
+            // lucian #001：按压回弹挂到主按钮
+            Motion.pressSquash(btnPrimary);
+        }
+
+        // 点击圆环本体 = 与主按钮相同的 onPrimaryClick（拖尾为纯视觉，不触发业务）
+        ring.setOnRingClickListener(new TimerRingView.OnRingClickListener() {
             @Override
-            public void onClick(View view) {
+            public void onRingClick() {
                 onPrimaryClick();
             }
         });
-        btnTransaction.setOnClickListener(new View.OnClickListener() {
+
+        v.post(new Runnable() {
             @Override
-            public void onClick(View view) {
-                requestNotificationPermission();
-                Map<String, Object> body = new LinkedHashMap<String, Object>();
-                body.put("kind", "transaction");
-                body.put("minutes", 40);
-                controller.write("POST", "/api/timer/start", body);
+            public void run() {
+                if (getView() == null || !isAdded()) return;
+                updateAmbientFocus();
+                playEntrance();
             }
         });
-        btnStop.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                confirmVoid();
-            }
-        });
-        btnFinish.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                CommittedEntry cur = currentEntry();
-                if (cur == null) return;
-                Map<String, Object> body = new LinkedHashMap<String, Object>();
-                body.put("activityId", cur.activityId);
-                controller.write("POST", "/api/today/finish", body);
-            }
-        });
-        btnUndoFinish.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                CommittedEntry cur = currentEntry();
-                if (cur == null) return;
-                Map<String, Object> body = new LinkedHashMap<String, Object>();
-                body.put("activityId", cur.activityId);
-                controller.write("POST", "/api/today/undo-finish", body);
-            }
-        });
-        btnInternal.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                showMarkDialog("internal");
-            }
-        });
-        btnExternal.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                showMarkDialog("external");
-            }
-        });
-        btnReestimate.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                applyReestimate();
-            }
-        });
+    }
+
+    /** PLAN-17 K1：把 ring 中心与环外半径传给两层氛围背景（坐标相对 today_root：getLocationInWindow 差值）。 */
+    private void updateAmbientFocus() {
+        if (ambientBack == null && ambientFront == null) return;
+        View root = todayRoot != null ? todayRoot : getView();
+        if (root == null || ring == null) return;
+        int rw = ring.getWidth();
+        int rh = ring.getHeight();
+        if (rw <= 0 || rh <= 0) return;
+        root.getLocationInWindow(rootLoc);
+        ring.getLocationInWindow(ringLoc);
+        float cx = ringLoc[0] - rootLoc[0] + rw * 0.5f;
+        float cy = ringLoc[1] - rootLoc[1] + rh * 0.5f;
+        float outerR = ring.getOuterRadiusPx();
+        if (outerR <= 0f) outerR = Math.max(1f, Math.min(rw, rh) * 0.5f - dp(14));
+        if (ambientBack != null) ambientBack.setFocus(cx, cy, outerR);
+        if (ambientFront != null) ambientFront.setFocus(cx, cy, outerR);
+    }
+
+    /** 页面进入：圆环 → 主按钮错峰 3D 上浮淡入（ring_wrap 入场避免与圆环自身按压缩放冲突），按钮高光扫过一次（周期扫光由 LiquidButtonDrawable 负责）。 */
+    private void playEntrance() {
+        if (entered) return;
+        entered = true;
+        Motion.enterStagger(90L, ringWrap != null ? ringWrap : ring, btnPrimary);
+        if (btnPrimary == null) return;
+        btnPrimary.postDelayed(entranceSheen, 240L);
+    }
+
+    private void cancelEntranceSheen() {
+        if (btnPrimary != null) btnPrimary.removeCallbacks(entranceSheen);
+    }
+
+    private void cancelBtnTextAnimator() {
+        if (btnTextAnimator != null) {
+            btnTextAnimator.cancel();
+            btnTextAnimator = null;
+        }
     }
 
     @Override
@@ -223,6 +250,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         super.onStart();
         controller = ((MainActivity) requireActivity()).controller();
         controller.addListener(this);
+        if (backdrop != null) backdrop.setVisible(true, false);
+        if (liquid != null) {
+            liquid.setVisible(true, false);
+            liquid.start();
+        }
         if (controller.state() == null) {
             controller.refresh();
         } else {
@@ -233,18 +265,54 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     @Override
     public void onStop() {
         super.onStop();
-        noticeHandler.removeCallbacksAndMessages(null);
         if (controller != null) {
             controller.removeListener(this);
         }
+        cancelEntranceSheen();
+        cancelBtnTextAnimator();
+        if (liquid != null) {
+            liquid.setVisible(false, false);
+            liquid.stop();
+        }
+        if (backdrop != null) backdrop.setVisible(false, false);
+        // 离开页面时关闭仍打开的弹层 / 对话框，避免窗口泄漏
+        if (interruptSheet != null) {
+            interruptSheet.dismiss();
+            interruptSheet = null;
+        }
+        if (markDialog != null && markDialog.isShowing()) {
+            markDialog.dismiss();
+        }
+        markDialog = null;
     }
 
     @Override
     public void onDestroyView() {
+        cancelEntranceSheen();
+        cancelBtnTextAnimator();
+        if (liquid != null) {
+            liquid.stop();
+            liquid.setVisible(false, false);
+        }
+        if (todayScroll != null) {
+            ViewTreeObserver vto = todayScroll.getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnScrollChangedListener(scrollListener);
+        }
+        if (todayRoot != null) {
+            todayRoot.removeOnLayoutChangeListener(rootLayoutListener);
+        }
+        ambientBack = null;
+        ambientFront = null;
+        todayRoot = null;
+        backdrop = null;
+        liquid = null;
+        todayScroll = null;
+        ringWrap = null;
+        ring = null;
+        btnPrimaryLabel = null;
+        btnPrimaryIcon = null;
+        btnPrimary = null;
         super.onDestroyView();
-        noticeHandler.removeCallbacksAndMessages(null);
-        noticeBanner = null;
-        todoLockNotice = null;
     }
 
     // ---------------- 渲染 ----------------
@@ -261,288 +329,109 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     @Override
     public void onNotice(String message) {
-        // 重要提醒常驻 15 秒，且不被后续普通提示冲掉（SPEC §16.8 SY-15-AC3 / AC4）
-        long now = System.currentTimeMillis();
-        if (noticeHolder.show(message, now)) {
-            scheduleNoticeExpiry();
-        }
-        renderNotice(now);
+        if (message == null || message.isEmpty() || getContext() == null) return;
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
     }
 
     private void render() {
-        long now = System.currentTimeMillis();
-        noticeHolder.expireIfNeeded(now);
-        renderNotice(now);
-
-        final AppState s = controller.state();
+        final AppState s = controller == null ? null : controller.state();
         if (s == null) return;
         final TimerState t = s.timer;
 
-        renderHeader();
-        ring.setProgress(t.totalSeconds(), controller.displayRemainingSeconds(), kindLabel(t.kind));
-        timerStatus.setText(statusText(t) + " · " + kindLabel(t.kind));
-        timerMeta.setText(getString(R.string.today_meta, s.today.pomodorosCompleted,
-                t.voidedCount, s.today.totalReserved()));
+        final boolean running = t.isRunning();
+        final boolean paused = t.isPaused();
+        final boolean timerBusy = running || paused;
+        // 休息（短休息 / 长休息）用休息色 teal→ok_text；专注 / 事务钟用 tomato→tomato_dark
+        final boolean rest = "shortBreak".equals(t.kind) || "longBreak".equals(t.kind);
 
-        boolean running = t.isRunning();
-        boolean paused = t.isPaused();
+        // 空闲（未运行 / 未暂停）时环显示完整的一个番茄时长（环满进度 = 1），
+        // 运行 / 暂停才用真实剩余秒数；仅显示口径，不改业务状态。
+        int ringTotal = t.totalSeconds();
+        int ringRemaining = controller.displayRemainingSeconds();
+        if (!timerBusy) {
+            ringTotal = Math.max(60, s.settings.pomodoroMinutes * 60);
+            ringRemaining = ringTotal;
+        }
+
+        if (ring != null) {
+            // 先更新状态（开始冲击波 / 弹性起转标记），再设进度（PLAN-16 J1：不再传递 / 绘制任务名）
+            ring.setTimerState(running ? TimerRingView.STATE_RUNNING
+                    : paused ? TimerRingView.STATE_PAUSED : TimerRingView.STATE_IDLE);
+            ring.setProgress(ringTotal, ringRemaining, kindLabel(t.kind), statusText(t, t.kind), rest);
+        }
+
+        // PLAN-17 K1：两层氛围背景随计时状态 / 末段紧迫感变化（0 空闲 / 1 运行 / 2 暂停；运行且剩 ≤10s = urgent）
+        int ambientState = running ? 1 : (paused ? 2 : 0);
+        boolean ambientUrgent = running && ringRemaining <= 10;
+        if (ambientBack != null) ambientBack.setTimerState(ambientState, ambientUrgent);
+        if (ambientFront != null) ambientFront.setTimerState(ambientState, ambientUrgent);
+
+        // 主按钮四态
+        final int textRes;
         if (running) {
-            btnPrimary.setText(R.string.today_btn_pause);
+            textRes = R.string.timer_btn_pause_focus;
         } else if (paused) {
-            btnPrimary.setText(R.string.today_btn_resume);
+            textRes = R.string.timer_btn_resume_focus;
+        } else if (s.today.currentActivityId == null) {
+            textRes = R.string.timer_btn_go_list;
         } else {
-            btnPrimary.setText(R.string.today_btn_start);
+            textRes = R.string.timer_btn_start_focus;
         }
-        // 空闲且没有当前活动时无法开始专注：主按钮置灰，让空状态里的「去清单挑选活动」成为唯一主行动
-        Ui.setEnabledVisible(btnPrimary, running || paused || s.today.currentActivityId != null);
-        btnTransaction.setVisibility(running || paused ? View.GONE : View.VISIBLE);
-        btnStop.setVisibility(running || paused ? View.VISIBLE : View.GONE);
+        applyPrimaryText(textRes);
 
-        renderCurrent(s);
-        renderTodo(s);
-        renderUrgent(s);
-    }
-
-    private void renderHeader() {
-        Profile profile = controller.profileStore().load();
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String text;
-        if (hour >= 5 && hour < 12) {
-            text = getString(R.string.today_greeting_morning, profile.nickname);
-        } else if (hour >= 12 && hour < 18) {
-            text = getString(R.string.today_greeting_afternoon, profile.nickname);
-        } else {
-            text = getString(R.string.today_greeting_evening, profile.nickname);
-        }
-        greeting.setText(text);
-        dateText.setText(new SimpleDateFormat("M月d日 EEEE", Locale.CHINA).format(new Date()));
-        Ui.applyAvatar(avatar, profile);
-        avatar.setContentDescription(getString(R.string.today_avatar_desc, profile.nickname));
-    }
-
-    /**
-     * 常驻提示条：只有到期才消失（SPEC §16.8 SY-15-AC3 / AC4）。
-     * 一次刷新（没有新提醒）不会把它清掉 —— 判定权在 NoticeHolder 上。
-     */
-    private void renderNotice(long now) {
-        if (noticeBanner == null) return;
-        boolean visible = noticeHolder.isVisible(now);
-        noticeBanner.setVisibility(visible ? View.VISIBLE : View.GONE);
-        if (!visible) return;
-        noticeBanner.setText(noticeHolder.message());
-        noticeBanner.setTextColor(noticeHolder.grade() == NoticeHolder.GRADE_WARN
-                ? colorWarn() : colorInk());
-    }
-
-    /** 提示条到期后刷新一次：常驻条只在这里（或用户手动关闭时）消失 */
-    private void scheduleNoticeExpiry() {
-        noticeHandler.removeCallbacks(noticeExpiry);
-        noticeHandler.postDelayed(noticeExpiry, NoticeHolder.HOLD_MS + 200L);
-    }
-
-    private void renderCurrent(AppState s) {
-        final CommittedEntry cur = s.today.currentEntry();
-        if (cur == null) {
-            reestimateTarget = null;
-            currentTitle.setVisibility(View.GONE);
-            currentMarks.setVisibility(View.GONE);
-            currentSlots.setVisibility(View.GONE);
-            currentNotice.setVisibility(View.GONE);
-            currentActions.setVisibility(View.GONE);
-            reestimateRow.setVisibility(View.GONE);
-            btnFinish.setEnabled(false);
-            btnUndoFinish.setEnabled(false);
-            btnInternal.setEnabled(false);
-            btnExternal.setEnabled(false);
-            showCurrentEmpty();
-            return;
-        }
-        currentContainer.removeAllViews();
-        currentTitle.setVisibility(View.VISIBLE);
-        currentMarks.setVisibility(View.VISIBLE);
-        currentSlots.setVisibility(View.VISIBLE);
-        currentNotice.setVisibility(View.VISIBLE);
-        currentActions.setVisibility(View.VISIBLE);
-        currentTitle.setText(cur.title);
-        currentTitle.setPaintFlags(cur.completed
-                ? (currentTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
-                : (currentTitle.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
-        currentMarks.setText(marksText(cur));
-        currentSlots.setSlots(cur.slots);
-        btnFinish.setEnabled(true);
-        btnUndoFinish.setEnabled(true);
-        btnInternal.setEnabled(true);
-        btnExternal.setEnabled(true);
-
-        reestimateTarget = null;
-        String notice = "";
-        for (CommittedEntry e : s.today.committed) {
-            if (e.needsSplit) {
-                notice = getString(R.string.today_needs_split);
-            }
-            if (e.pendingReestimate != null && reestimateTarget == null) {
-                reestimateTarget = e;
-            }
-        }
-        if (reestimateTarget != null) {
-            boolean circle = "circle".equals(reestimateTarget.pendingReestimate);
-            notice = (circle
-                    ? getString(R.string.today_reestimate_circle, reestimateTarget.title)
-                    : getString(R.string.today_reestimate_triangle, reestimateTarget.title));
-            reestimateRow.setVisibility(View.VISIBLE);
-        } else {
-            reestimateRow.setVisibility(View.GONE);
-        }
-        currentNotice.setText(notice);
-    }
-
-    /** 图形化空状态：还没有当前活动（SPEC §15.4）。 */
-    private void showCurrentEmpty() {
-        currentContainer.removeAllViews();
-        EmptyStateView empty = new EmptyStateView(requireContext());
-        empty.bind(R.drawable.empty_today,
-                getString(R.string.today_current_empty),
-                getString(R.string.today_action_go_list),
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        toListTab();
-                    }
-                });
-        currentContainer.addView(empty);
-    }
-
-    /** 中断标记：内部中断记撇号，外部中断记减号（每个标记一个字形） */
-    private CharSequence marksText(CommittedEntry entry) {
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        for (int i = 0; i < entry.internalMarks.size(); i++) {
-            int start = sb.length();
-            sb.append("'");
-            sb.setSpan(new ForegroundColorSpan(colorTomato()), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        for (int i = 0; i < entry.externalMarks.size(); i++) {
-            int start = sb.length();
-            sb.append("-");
-            sb.setSpan(new ForegroundColorSpan(colorMuted()), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        return sb;
-    }
-
-    private void renderTodo(AppState s) {
-        // 番茄钟进行中不允许切换当前活动（SPEC §16.1 R2-AC3）
-        final boolean timerBusy = s.timer != null
-                && ("running".equals(s.timer.status) || "paused".equals(s.timer.status));
-        if (todoLockNotice != null) {
-            todoLockNotice.setVisibility(timerBusy ? View.VISIBLE : View.GONE);
-        }
-        todoContainer.removeAllViews();
-        if (s.today.committed.isEmpty()) {
-            EmptyStateView empty = new EmptyStateView(requireContext());
-            empty.bind(R.drawable.empty_today,
-                    getString(R.string.today_todo_empty),
-                    getString(R.string.today_action_go_list),
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            toListTab();
-                        }
-                    }, true);
-            todoContainer.addView(empty);
-            return;
-        }
-        int newTodoIndex = Integer.MAX_VALUE;
-        LayoutInflater inflater = LayoutInflater.from(requireContext());
-        for (final CommittedEntry entry : s.today.committed) {
-            View row = inflater.inflate(R.layout.item_today_entry, todoContainer, false);
-            TextView title = row.findViewById(R.id.title);
-            TextView marks = row.findViewById(R.id.marks);
-            SlotsView slots = row.findViewById(R.id.slots);
-            MaterialButton pick = row.findViewById(R.id.btn_pick);
-
-            title.setText(entry.title);
-            title.setPaintFlags(entry.completed
-                    ? (title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
-                    : (title.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
-            marks.setText(marksText(entry));
-            slots.setSlots(entry.slots);
-
-            boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
-            pick.setText(isCurrent ? "●" : "○");
-            // 计时中禁用「设为当前活动」，并给出说明文案（SPEC §16.1 R2-AC3）
-            pick.setEnabled(!timerBusy);
-            pick.setContentDescription(timerBusy
-                    ? getString(R.string.today_pick_lock_reason)
-                    : getString(isCurrent ? R.string.today_current_desc : R.string.today_pick_desc, entry.title));
-            pick.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    if (timerBusy) return;
-                    Map<String, Object> body = new LinkedHashMap<String, Object>();
-                    body.put("activityId", entry.activityId);
-                    controller.write("POST", "/api/today/pick", body);
+        // PLAN-16 J2：运行中 = 深蓝液态玻璃（与番茄环对比）；空闲 / 暂停中 / 去清单 = 番茄液态玻璃；
+        // 状态切换瞬间触发液面涌动（开始 / 继续 = burst，其余 pulse），首次渲染不播。
+        if (liquid != null) {
+            // PLAN-17 K3：运行且剩 ≤10s 时外发光与边缘流光 0.8s 快脉冲并改 tomato 色；其余复原
+            liquid.setUrgent(ambientUrgent);
+            boolean styleChanged = liquid.setStyle(running
+                    ? LiquidButtonDrawable.STYLE_DEEP : LiquidButtonDrawable.STYLE_TOMATO);
+            liquid.setFlowBoost(running ? 1.3f : 1f);
+            int state = running ? 2 : (paused ? 1 : 0);
+            if (lastBtnState != -1 && (styleChanged || lastBtnState != state)) {
+                if (state == 2) {
+                    liquid.burst();
+                } else {
+                    liquid.pulse();
                 }
-            });
-            todoContainer.addView(row);
-            if (!animatedTodoIds.contains(entry.activityId)) {
-                animatedTodoIds.add(entry.activityId);
-                newTodoIndex = Math.min(newTodoIndex, todoContainer.getChildCount() - 1);
             }
+            lastBtnState = state;
         }
-        if (newTodoIndex < todoContainer.getChildCount()) {
-            Motion.staggerIn(todoContainer, newTodoIndex);
-        }
+
+        // 计时中 = 暂停双竖条；空闲 / 暂停 = 播放三角；只在形态变化时播放变形
+        boolean animate = lastPlaying != null && lastPlaying.booleanValue() != running;
+        if (playPause != null) playPause.setPlaying(running, animate);
+        lastPlaying = Boolean.valueOf(running);
     }
 
-    private void renderUrgent(AppState s) {
-        urgentContainer.removeAllViews();
-        if (s.today.unplannedUrgent.isEmpty()) {
-            EmptyStateView empty = new EmptyStateView(requireContext());
-            empty.bind(R.drawable.empty_today,
-                    getString(R.string.today_urgent_empty),
-                    getString(R.string.today_action_start_focus),
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            if (currentEntry() == null) {
-                                toListTab();
-                            } else {
-                                startFocus();
-                            }
-                        }
-                    }, true);
-            urgentContainer.addView(empty);
+    /** 主按钮文案切换：资源变化时轻微淡入（ValueAnimator 独立于 ViewPropertyAnimator，不与按压 squash 冲突）。 */
+    private void applyPrimaryText(int textRes) {
+        if (btnPrimary == null) return;
+        if (lastBtnTextRes == textRes) return;
+        boolean first = (lastBtnTextRes == 0);
+        lastBtnTextRes = textRes;
+        if (btnPrimaryLabel != null) btnPrimaryLabel.setText(textRes);
+        btnPrimary.setContentDescription(getString(textRes));
+        cancelBtnTextAnimator();
+        if (first || !Motion.animationsEnabled(requireContext())) {
+            btnPrimary.setAlpha(1f);
             return;
         }
-        int newUrgentIndex = Integer.MAX_VALUE;
-        LayoutInflater inflater = LayoutInflater.from(requireContext());
-        for (UnplannedItem item : s.today.unplannedUrgent) {
-            View row = inflater.inflate(R.layout.item_urgent, urgentContainer, false);
-            TextView mark = row.findViewById(R.id.mark);
-            TextView title = row.findViewById(R.id.title);
-            boolean internal = "internal".equals(item.from);
-            mark.setText(internal ? "'" : "-");
-            mark.setTextColor(internal ? colorTomato() : colorMuted());
-            title.setText(item.title);
-            if (item.done) {
-                title.setPaintFlags(title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+        btnTextAnimator = ValueAnimator.ofFloat(0.5f, 1f);
+        btnTextAnimator.setDuration(200L);
+        btnTextAnimator.setInterpolator(new DecelerateInterpolator());
+        btnTextAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                if (btnPrimary != null) {
+                    btnPrimary.setAlpha((Float) animation.getAnimatedValue());
+                }
             }
-            urgentContainer.addView(row);
-            if (!animatedUrgentIds.contains(item.id)) {
-                animatedUrgentIds.add(item.id);
-                newUrgentIndex = Math.min(newUrgentIndex, urgentContainer.getChildCount() - 1);
-            }
-        }
-        if (newUrgentIndex < urgentContainer.getChildCount()) {
-            Motion.staggerIn(urgentContainer, newUrgentIndex);
-        }
+        });
+        btnTextAnimator.start();
     }
 
     // ---------------- 交互 ----------------
-
-    private CommittedEntry currentEntry() {
-        AppState s = controller.state();
-        return (s == null) ? null : s.today.currentEntry();
-    }
 
     private void toListTab() {
         if (getActivity() instanceof MainActivity) {
@@ -557,20 +446,27 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     }
 
     private void onPrimaryClick() {
-        AppState s = controller.state();
+        AppState s = controller == null ? null : controller.state();
         if (s == null) return;
         TimerState t = s.timer;
         if (t.isRunning()) {
-            controller.write("POST", "/api/timer/pause", null);
+            // 运行中点击「暂停任务」不直接暂停：先弹出打断选择窗口
+            showInterruptSheet();
         } else if (t.isPaused()) {
             controller.write("POST", "/api/timer/resume", null);
+        } else if (s.today.currentActivityId == null) {
+            // 无当前活动：跳清单 Tab 并提示（Toast 不随页面切换消失）
+            if (getContext() != null) {
+                Toast.makeText(requireContext(), R.string.today_need_current, Toast.LENGTH_LONG).show();
+            }
+            toListTab();
         } else {
             startFocus();
         }
     }
 
     private void startFocus() {
-        AppState s = controller.state();
+        AppState s = controller == null ? null : controller.state();
         if (s == null) return;
         if (s.today.currentActivityId == null) {
             feedback(getString(R.string.today_need_current));
@@ -584,50 +480,178 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         controller.write("POST", "/api/timer/start", body);
     }
 
-    private void confirmVoid() {
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.today_void_title)
-                .setMessage(R.string.today_void_message)
-                .setNegativeButton(R.string.common_cancel, null)
-                .setPositiveButton(R.string.today_void_confirm, (dialog, which) -> {
-                    Map<String, Object> body = new LinkedHashMap<String, Object>();
-                    body.put("reason", "void");
-                    controller.write("POST", "/api/timer/stop", body);
-                    feedback(getString(R.string.today_void_done));
-                })
-                .show();
+    // ---------------- 打断选择窗口 + 记录对话框（计时页专属，保留） ----------------
+
+    /** 点击运行中的「暂停任务」→ 打断选择窗口：内部打断 / 外部打断 → 记录事项 → mark 成功后再 pause。 */
+    private void showInterruptSheet() {
+        if (getContext() == null) return;
+        if (interruptSheet != null && interruptSheet.isShowing()) return;
+        interruptSheet = GlassSheet.show(requireContext(), R.layout.sheet_interrupt, new GlassSheet.Binder() {
+            @Override
+            public void bind(View content, final BottomSheetDialog dialog) {
+                final TicketDrawable ticket = createSheetTicket(0.24f);
+                content.setBackground(ticket);
+                final View hint = content.findViewById(R.id.sheet_interrupt_hint);
+                final View internalOption = content.findViewById(R.id.btn_internal);
+                if (hint != null && internalOption != null) {
+                    content.getViewTreeObserver().addOnGlobalLayoutListener(
+                            new ViewTreeObserver.OnGlobalLayoutListener() {
+                                @Override
+                                public void onGlobalLayout() {
+                                    int height = content.getHeight();
+                                    if (height <= 0) return;
+                                    float tearY = (hint.getBottom() + internalOption.getTop()) / 2f;
+                                    float fraction = Math.max(0.06f, Math.min(0.8f, tearY / height));
+                                    ticket.setTearFraction(fraction);
+                                }
+                            });
+                }
+                content.findViewById(R.id.btn_internal).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        dialog.dismiss();
+                        showMarkDialog("internal");
+                    }
+                });
+                content.findViewById(R.id.btn_external).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        dialog.dismiss();
+                        showMarkDialog("external");
+                    }
+                });
+                content.findViewById(R.id.btn_interrupt_cancel).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        dialog.dismiss();
+                    }
+                });
+                dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface d) {
+                        interruptSheet = null;
+                    }
+                });
+            }
+        });
     }
 
-    /** 中断标记弹窗：输入事项标题后 POST /api/today/mark（place = today / list） */
+    /** 票根纸面弹层背景（PLAN-11 E2）：白纸 + 撕口 / 虚线，透明弹层根布局共用。 */
+    private TicketDrawable createSheetTicket(float tearFraction) {
+        Context ctx = requireContext();
+        TicketDrawable bg = new TicketDrawable(ctx);
+        bg.setPaperColor(ContextCompat.getColor(ctx, R.color.card));
+        bg.setEdgeColor(ContextCompat.getColor(ctx, R.color.line));
+        bg.setDashColor(ContextCompat.getColor(ctx, R.color.line_strong));
+        bg.setTearFraction(tearFraction);
+        bg.setTearRadiusDp(9f);
+        bg.setDashInsetDp(12f);
+        bg.setShadowEnabled(false);
+        return bg;
+    }
+
+    /** 中断标记弹窗（PLAN-11 E2 票根纸面弹窗，沿用原 dialog_mark.xml 与提示文案）：
+     *  记录事项标题后 POST /api/today/mark（place = today / list），保留 AlertDialog 三个按钮机制与 mark→pause 链路。 */
     private void showMarkDialog(final String type) {
+        if (getContext() == null) return;
         final boolean internal = "internal".equals(type);
         View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_mark, null, false);
+        TextView title = view.findViewById(R.id.tv_mark_title);
         TextView hint = view.findViewById(R.id.hint);
         final EditText input = view.findViewById(R.id.input);
+        if (title != null) {
+            title.setText(internal ? R.string.today_mark_internal_title : R.string.today_mark_external_title);
+        }
         hint.setText(internal ? R.string.today_mark_internal_hint : R.string.today_mark_external_hint);
 
         final AlertDialog dialog = new AlertDialog.Builder(requireContext())
-                .setTitle(internal ? R.string.today_mark_internal_title : R.string.today_mark_external_title)
                 .setView(view)
                 .setNegativeButton(R.string.common_cancel, null)
                 .setNeutralButton(R.string.today_mark_to_list, null)
                 .setPositiveButton(R.string.today_mark_to_today, null)
                 .create();
-        dialog.setOnShowListener(d -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                if (sendMark(internal, input.getText().toString(), "today")) {
-                    dialog.dismiss();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                Window window = dialog.getWindow();
+                if (window != null) {
+                    final TicketDrawable ticket = createSheetTicket(0.20f);
+                    window.setBackgroundDrawable(ticket);
+                    window.setDimAmount(0.4f);
+                    window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
+                    final View decor = window.getDecorView();
+                    decor.getViewTreeObserver().addOnGlobalLayoutListener(
+                            new ViewTreeObserver.OnGlobalLayoutListener() {
+                                @Override
+                                public void onGlobalLayout() {
+                                    updateMarkDialogTear(decor, view, ticket);
+                                }
+                            });
                 }
-            });
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                if (sendMark(internal, input.getText().toString(), "list")) {
-                    dialog.dismiss();
-                }
-            });
+                styleMarkDialogButton(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+                styleMarkDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+                styleMarkDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (sendMark(internal, input.getText().toString(), "today")) {
+                            dialog.dismiss();
+                        }
+                    }
+                });
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (sendMark(internal, input.getText().toString(), "list")) {
+                            dialog.dismiss();
+                        }
+                    }
+                });
+            }
         });
+        markDialog = dialog;
         dialog.show();
     }
 
+    /** 记录弹窗：撕痕取标题底与提示顶之间的中点（相对窗口背景坐标，键盘/字体变化时自动重算）。 */
+    private void updateMarkDialogTear(View decor, View root, TicketDrawable ticket) {
+        if (decor == null || root == null || ticket == null) return;
+        int decorHeight = decor.getHeight();
+        if (decorHeight <= 0) return;
+        View titleView = root.findViewById(R.id.tv_mark_title);
+        View hintView = root.findViewById(R.id.hint);
+        if (titleView == null || hintView == null) return;
+        int[] decorLoc = new int[2];
+        int[] titleLoc = new int[2];
+        int[] hintLoc = new int[2];
+        decor.getLocationInWindow(decorLoc);
+        titleView.getLocationInWindow(titleLoc);
+        hintView.getLocationInWindow(hintLoc);
+        float titleBottom = titleLoc[1] - decorLoc[1] + titleView.getHeight();
+        float hintTop = hintLoc[1] - decorLoc[1];
+        if (hintTop <= titleBottom) return;
+        float tearY = (titleBottom + hintTop) / 2f;
+        float fraction = Math.max(0.05f, Math.min(0.9f, tearY / decorHeight));
+        ticket.setTearFraction(fraction);
+    }
+
+    /** 记录弹窗底部三枚文字按钮：MiSans Bold + 统一字号 / 左右内边距与最小宽度。 */
+    private void styleMarkDialogButton(Button button) {
+        if (button == null) return;
+        button.setAllCaps(false);
+        Typeface bold = ResourcesCompat.getFont(requireContext(), R.font.misans_bold);
+        if (bold != null) button.setTypeface(bold);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        button.setMinWidth(dp(48));
+        button.setMinimumWidth(dp(48));
+        int padH = dp(8);
+        button.setPadding(padH, button.getPaddingTop(), padH, button.getPaddingBottom());
+    }
+
+    /**
+     * 确认记录：校验标题非空 → POST /api/today/mark（type / title / place，沿用原请求体）→
+     * 成功回调里再 POST /api/timer/pause（随后计时暂停、主按钮变「继续任务」）。
+     */
     private boolean sendMark(boolean internal, String title, String place) {
         String trimmed = title == null ? "" : title.trim();
         if (trimmed.isEmpty()) {
@@ -638,32 +662,26 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         body.put("type", internal ? "internal" : "external");
         body.put("title", trimmed);
         body.put("place", place);
-        controller.write("POST", "/api/today/mark", body);
+        controller.write("POST", "/api/today/mark", body, new AppController.WriteCallback() {
+            @Override
+            public void onSuccess(AppState state) {
+                AppState latest = controller == null ? null : controller.state();
+                if (latest != null && latest.timer.isRunning()) {
+                    controller.write("POST", "/api/timer/pause", null);
+                }
+            }
+        });
         return true;
     }
 
-    private void applyReestimate() {
-        if (reestimateTarget == null) return;
-        int n;
-        try {
-            n = Integer.parseInt(reestimateCount.getText().toString().trim());
-        } catch (NumberFormatException e) {
-            n = 0;
+    /** 环内状态小字：待开始 / 专注中（休息类运行中显示 休息中）/ 已暂停 */
+    private String statusText(TimerState t, String kind) {
+        if (t.isRunning()) {
+            boolean rest = "shortBreak".equals(kind) || "longBreak".equals(kind);
+            return getString(rest ? R.string.timer_ring_status_rest : R.string.timer_ring_status_running);
         }
-        if (n < 1) {
-            feedback(getString(R.string.today_need_reestimate_int));
-            return;
-        }
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("activityId", reestimateTarget.activityId);
-        body.put("reestimateCount", n);
-        controller.write("POST", "/api/today/slot", body);
-    }
-
-    private String statusText(TimerState t) {
-        if (t.isRunning()) return getString(R.string.today_status_running);
-        if (t.isPaused()) return getString(R.string.today_status_paused);
-        return getString(R.string.today_status_idle);
+        if (t.isPaused()) return getString(R.string.timer_ring_status_paused);
+        return getString(R.string.timer_ring_status_idle);
     }
 
     private String kindLabel(String kind) {
@@ -671,6 +689,10 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if ("longBreak".equals(kind)) return getString(R.string.today_kind_long_break);
         if ("transaction".equals(kind)) return getString(R.string.today_kind_transaction);
         return getString(R.string.today_kind_focus);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void feedback(String message) {

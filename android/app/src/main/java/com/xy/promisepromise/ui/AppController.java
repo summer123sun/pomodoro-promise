@@ -68,8 +68,15 @@ public class AppController {
         void onDone(boolean ok, String message);
     }
 
+    /** 写操作成功回调（主线程；状态已应用并通知监听者之后调用），用于链式写操作 */
+    public interface WriteCallback {
+        void onSuccess(AppState state);
+    }
+
     private static final String TAG = "PP";
     private static final long POLL_INTERVAL_MS = 1000L;
+    /** 应用内共享实例：MainActivity 创建，TaskDetailActivity 复用同一状态仓库（不新增第二套引擎） */
+    private static AppController sharedInstance;
 
     private final Context appContext;
     private final Prefs prefs;
@@ -104,6 +111,12 @@ public class AppController {
         this.profileStore = new ProfileStore(this.appContext);
         this.engine = new LocalEngine(this.appContext);
         PomodoroService.bindController(this);
+        sharedInstance = this;
+    }
+
+    /** 当前进程内共享的控制器（MainActivity 启动后可用）；未创建时返回 null。 */
+    public static AppController shared() {
+        return sharedInstance;
     }
 
     /** 应用回到前台 */
@@ -235,6 +248,11 @@ public class AppController {
 
     /** 写操作：本地引擎执行并落盘，成功后整体刷新返回的完整状态 */
     public void write(final String method, final String path, final Object body) {
+        write(method, path, body, null);
+    }
+
+    /** 写操作（带成功回调，主线程）：失败仍走既有 onError 提示；onSuccess 在状态刷新并通知监听者之后调用 */
+    public void write(final String method, final String path, final Object body, final WriteCallback callback) {
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -244,6 +262,15 @@ public class AppController {
                     applyReview(res);
                     afterWrite(method, path);
                     postChanged(warningsOf(res));
+                    if (callback != null) {
+                        final AppState snapshot = state;
+                        main.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                callback.onSuccess(snapshot);
+                            }
+                        });
+                    }
                 } catch (RuleException e) {
                     postError(e.getMessage());
                 }

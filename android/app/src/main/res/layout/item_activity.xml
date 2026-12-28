@@ -1,47 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 活动清单卡片（PLAN-9 §4.1 / 步骤 B）：每项独立白玻璃卡（bg_card + 阴影）。
+     勾选圆与删除线扫过改编 lucian #014 To-do checklist。 -->
+<!-- Lucian UX/UI Prompt #014 To-do checklist · MIT License · https://lucianlabs.dev/uxui-prompt/#014 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginTop="10dp"
+    android:background="@drawable/bg_card"
+    android:clickable="true"
+    android:elevation="@dimen/elevation_card"
+    android:focusable="true"
+    android:foreground="@drawable/bg_press_ripple_24"
     android:gravity="center_vertical"
-    android:minHeight="56dp"
+    android:minHeight="72dp"
     android:orientation="horizontal"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:outlineAmbientShadowColor="@color/glass_shadow"
+    android:outlineSpotShadowColor="@color/glass_shadow"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="2dp"
+    android:paddingBottom="10dp">
 
-    <CheckBox
-        android:id="@+id/check"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:gravity="center"
-        android:minWidth="48dp"
-        android:minHeight="48dp" />
+    <ImageView
+        android:id="@+id/activity_icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_tile_indigo"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:padding="10dp"
+        android:src="@drawable/ic_focus" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
+        <com.xy.promisepromise.ui.StrikeTextView
             android:id="@+id/title"
             style="@style/PP.Body"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/sub"
             style="@style/PP.Muted"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="12sp" />
     </LinearLayout>
+
+    <com.xy.promisepromise.ui.TodoCheckView
+        android:id="@+id/check"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:minWidth="48dp"
+        android:minHeight="48dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_more"
         style="@style/PP.Button.Text"
-        android:layout_width="48dp"
+        android:layout_width="40dp"
         android:layout_height="48dp"
         android:minWidth="0dp"
         android:paddingLeft="0dp"

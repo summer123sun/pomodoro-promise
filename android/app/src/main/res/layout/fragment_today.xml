@@ -1,296 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- 计时页（PLAN-15 I1 + PLAN-16 J1 + J2 + PLAN-17 K2）：整页只有大圆环计时器 + 单一主按钮。
+     根 FrameLayout 背景由 TodayFragment 设 PageBackdropDrawable（纸纹 + 柔光色斑 + 暗角，随滚动视差）。
+     ScrollView today_scroll（fillViewport / overScrollMode never / clipToPadding false）→ 内层 LinearLayout 垂直居中：
+       · 大圆环区 ring_wrap 356dp × 356dp（TodayFragment 窄屏按 min(屏宽−24dp, 356dp) 收缩；环外径约 328dp）内 TimerRingView id=ring：
+         自绘玻璃轨道 / 已走过轨迹 / 双色渐变进度弧 / 末端发光球 / 环内玻璃盘 / 60 刻度 /
+         番茄苗成长插画 / 环外蝴蝶与叶云 / 时间动效，
+         环内信息（类型小标签 + 超大倒计时 78sp + 状态小字 + 番茄苗）由 TimerRingView 自绘，不再绘制任务名，
+         点击圆环等价于 onPrimaryClick（视觉拖尾不改计时 / 不发请求）；
+       · 主按钮 btn_primary（PLAN-17 K3：264×74dp 液态玻璃胶囊 2.0，视图内 顶部 3dp / 左右 5dp / 底部 10dp 留白，
+         正面胶囊高约 61dp、圆角 ≈ 30.5dp，下方厚底 + 落影；背景由 TodayFragment 设
+         LiquidButtonDrawable：番茄液态玻璃 = 空闲 / 暂停中 / 去清单；深蓝液态玻璃 = 运行中「暂停任务」；
+         ImageView btn_primary_icon 承载 lucian #007 PlayPauseDrawable 变形图标，TextView btn_primary_label 承载四态文案
+         on_primary 白色粗体 18sp + 轻阴影；容器 clickable / focusable，contentDescription 随文案同步）。
+     保留 id：today_scroll、ring、btn_primary（theme-shots 依赖 ring、btn_primary）。
+     打断流程弹层 / 弹窗：sheet_interrupt.xml、dialog_mark.xml（不变）。
+     sheet_today_stats.xml / item_today_pick.xml 保留文件，但计时页不再有入口。
+     PLAN-17 K1：根 FrameLayout 内顺序 ambient_back（TimerAmbientView MODE_BACK）→ today_scroll → ambient_front（MODE_FRONT），两层均 match_parent。 -->
+<!-- Lucian UX/UI Prompt #466 Focus mode · MIT License · https://lucianlabs.dev/uxui-prompt/#466 -->
+<!-- Lucian UX/UI Prompt #007 Play–pause morph · MIT License · https://lucianlabs.dev/uxui-prompt/#007 -->
+<!-- Lucian UX/UI Prompt #001 Liquid glass button · MIT License · https://lucianlabs.dev/uxui-prompt/#001 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/today_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/paper"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
 
-    <LinearLayout
+    <!-- PLAN-17 K1：计时页分层动态氛围背景（MODE_BACK：景深背光 / 极光旋转光环 / 同心涟漪 / 草坡草叶 / 流云 / 光尘 / 星芒）；纯装饰不拦截触摸 -->
+    <com.xy.promisepromise.ui.TimerAmbientView
+        android:id="@+id/ambient_back"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
 
-        <!-- 页头：问候 + 本地账号头像入口 -->
+    <ScrollView
+        android:id="@+id/today_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:gravity="center_horizontal|center_vertical"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/page_padding"
+            android:paddingTop="24dp"
+            android:paddingEnd="@dimen/page_padding"
+            android:paddingBottom="24dp">
 
+            <FrameLayout
+                android:id="@+id/ring_wrap"
+                android:layout_width="356dp"
+                android:layout_height="356dp">
+
+                <com.xy.promisepromise.ui.TimerRingView
+                    android:id="@+id/ring"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center" />
+            </FrameLayout>
+
+            <!-- 主按钮：液态玻璃胶囊 2.0（背景由 LiquidButtonDrawable 绘制，视图内 顶部 3dp / 左右 5dp / 底部 10dp 留给厚底、落影与外发光） -->
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tv_greeting"
-                    style="@style/PP.ScreenTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <TextView
-                    android:id="@+id/tv_date"
-                    style="@style/PP.Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tv_avatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="12dp"
-                android:background="@drawable/bg_avatar"
+                android:id="@+id/btn_primary"
+                android:layout_width="264dp"
+                android:layout_height="74dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="26dp"
                 android:clickable="true"
+                android:contentDescription="@string/timer_btn_start_focus"
                 android:focusable="true"
                 android:gravity="center"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:orientation="horizontal">
 
-        <!-- 常驻提示条：重要提醒停留 15 秒，不用 Toast（SPEC §16.8 SY-15-AC3 / AC4） -->
-        <TextView
-            android:id="@+id/notice_banner"
-            style="@style/PP.Body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:textColor="@color/warn"
-            android:visibility="gone" />
+                <ImageView
+                    android:id="@+id/btn_primary_icon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter" />
 
-        <!-- 计时环：主视觉 -->
-        <com.xy.promisepromise.ui.TimerRingView
-            android:id="@+id/ring"
-            android:layout_width="210dp"
-            android:layout_height="210dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp" />
-
-        <TextView
-            android:id="@+id/timer_status"
-            style="@style/PP.BodyLarge"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center" />
-
-        <TextView
-            android:id="@+id/timer_meta"
-            style="@style/PP.Muted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFeatureSettings="tnum"
-            android:gravity="center"
-            android:layout_marginTop="2dp" />
-
-        <!-- 每屏一个主行动：开始 / 暂停 / 继续 随状态切换 -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_primary"
-            style="@style/PP.Button.Primary"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="12dp"
-            android:text="@string/today_btn_start" />
-
-        <!-- 次级操作：空闲时事务钟，计时中放弃（作废） -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_transaction"
-                style="@style/PP.Button.Secondary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/today_btn_transaction" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_stop"
-                style="@style/PP.Button.Danger"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/today_btn_stop"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/today_section_current" />
-
-        <LinearLayout
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/current_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <TextView
-                android:id="@+id/current_title"
-                style="@style/PP.BodyLarge"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/today_current_empty" />
-
-            <TextView
-                android:id="@+id/current_marks"
-                style="@style/PP.Body"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <com.xy.promisepromise.ui.SlotsView
-                android:id="@+id/current_slots"
-                android:layout_width="match_parent"
-                android:layout_height="30dp"
-                android:layout_marginTop="4dp" />
-
-            <TextView
-                android:id="@+id/current_notice"
-                style="@style/PP.Muted"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="6dp"
-                android:textColor="@color/ink" />
-
-            <LinearLayout
-                android:id="@+id/current_actions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:id="@+id/reestimate_row"
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/btn_primary_label"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
-
-                    <EditText
-                        android:id="@+id/reestimate_count"
-                        android:layout_width="72dp"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_input"
-                        android:gravity="center"
-                        android:inputType="number"
-                        android:paddingLeft="8dp"
-                        android:paddingRight="8dp"
-                        android:text="1" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_reestimate"
-                        style="@style/PP.Button.Secondary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/today_reestimate" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_finish"
-                        style="@style/PP.Button.Compact"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/today_btn_finish" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_undo_finish"
-                        style="@style/PP.Button.Compact"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/today_btn_undo_finish" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_internal"
-                        style="@style/PP.Button.Compact"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/today_internal_desc"
-                        android:text="@string/today_btn_internal" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_external"
-                        style="@style/PP.Button.Compact"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:contentDescription="@string/today_external_desc"
-                        android:text="@string/today_btn_external" />
-                </LinearLayout>
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="@font/misans"
+                    android:importantForAccessibility="no"
+                    android:letterSpacing="0.06"
+                    android:maxLines="1"
+                    android:shadowColor="@color/scrim"
+                    android:shadowDx="0"
+                    android:shadowDy="1.5"
+                    android:shadowRadius="4"
+                    android:text="@string/timer_btn_start_focus"
+                    android:textAllCaps="false"
+                    android:textColor="@color/on_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
+    </ScrollView>
 
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/today_section_todo" />
-
-        <LinearLayout
-            android:id="@+id/todo_container"
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical" />
-
-        <!-- 番茄钟进行中：当前活动已锁定，不能切换（SPEC §16.1 R2-AC3） -->
-        <TextView
-            android:id="@+id/todo_lock_notice"
-            style="@style/PP.Muted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="6dp"
-            android:text="@string/today_lock_notice"
-            android:textColor="@color/warn"
-            android:visibility="gone" />
-
-        <TextView
-            style="@style/PP.SectionTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/today_section_urgent" />
-
-        <LinearLayout
-            android:id="@+id/urgent_container"
-            style="@style/PP.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:orientation="vertical" />
-    </LinearLayout>
-</ScrollView>
+    <!-- PLAN-17 K1：前景虚化光斑 + 小星芒（MODE_FRONT 由 TodayFragment 设置；onTouchEvent 恒返回 false，触摸穿透到 ring / btn_primary / today_scroll） -->
+    <com.xy.promisepromise.ui.TimerAmbientView
+        android:id="@+id/ambient_front"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+</FrameLayout>

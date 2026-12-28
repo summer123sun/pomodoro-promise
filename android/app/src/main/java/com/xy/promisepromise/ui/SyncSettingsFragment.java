@@ -36,6 +36,7 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
     private MaterialButton btnSyncNow;
     private SwitchCompat swBackgroundRing;
     private boolean bindingRing;
+    private boolean entered;
 
     @Nullable
     @Override
@@ -96,6 +97,34 @@ public class SyncSettingsFragment extends Fragment implements AppController.List
                 }
             }
         });
+        v.post(new Runnable() {
+            @Override
+            public void run() {
+                if (getView() == null || !isAdded()) return;
+                playEntrance();
+            }
+        });
+    }
+
+    /** 页面进入：返回标题 + 配置卡 + 状态玻璃卡 + 响铃卡 + 立即同步按钮错峰 3D 上浮，状态卡高光扫过一次。 */
+    private void playEntrance() {
+        if (entered || getView() == null) return;
+        entered = true;
+        View header = getView().findViewById(R.id.sync_header);
+        View formCard = getView().findViewById(R.id.sync_form_card);
+        View statusCard = getView().findViewById(R.id.sync_status_card);
+        View ringCard = getView().findViewById(R.id.sync_ring_card);
+        Motion.enterStagger(70L, header, formCard, statusCard, ringCard, btnSyncNow);
+        if (statusCard != null) {
+            statusCard.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (getView() == null) return;
+                    Motion.sheen(getView().findViewById(R.id.sync_status_card), 24f);
+                    if (btnSyncNow != null) Motion.sheen(btnSyncNow, 28f);
+                }
+            }, 140L);
+        }
     }
 
     @Override

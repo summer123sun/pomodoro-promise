@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_cream_bird：任务票根存根区装饰插画（PLAN-12 F1）。填充 / 描边全部使用 @color 引用，不出现硬编码色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="72dp"
+    android:viewportWidth="108"
+    android:viewportHeight="72">
+    <path android:fillColor="@color/warn" android:pathData="M86,16 C92,16 96,20 96,26 C96,32 92,36 86,36 C80,36 76,32 76,26 C76,20 80,16 86,16 Z" />
+    <path android:fillColor="@color/tile_amber" android:pathData="M86,21 C89,21 91,23 91,26 C91,29 89,31 86,31 C83,31 81,29 81,26 C81,23 83,21 86,21 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/warn_text" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M6,58 C30,52 56,52 102,58" />
+    <path android:fillColor="@color/ok" android:pathData="M14,56 C18,50 26,50 30,54 C26,60 18,60 14,56 Z" />
+    <path android:fillColor="@color/ok" android:pathData="M78,55 C82,49 90,49 94,53 C90,59 82,59 78,55 Z" />
+    <path android:fillColor="@color/stat_text" android:pathData="M36,36 C48,34 60,42 60,54 C48,60 32,56 26,48 C22,42 28,36 36,36 Z" />
+    <path android:fillColor="@color/stat_text" android:pathData="M36,26 C42,26 46,30 46,36 C46,42 42,46 36,46 C30,46 26,42 26,36 C26,30 30,26 36,26 Z" />
+    <path android:fillColor="@color/indigo" android:pathData="M38,44 C46,42 54,46 54,52 C48,54 40,52 36,48 Z" />
+    <path android:fillColor="@color/warn_text" android:pathData="M26,35 L17,38 L26,41 Z" />
+    <path android:fillColor="@color/card" android:pathData="M33,31 C34.5,31 35,32.2 35,33.2 C35,34.2 34.5,35.2 33,35.2 C31.5,35.2 31,34.2 31,33.2 C31,32.2 31.5,31 33,31 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/warn_text" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M40,56 L40,62 M48,56 L48,62" />
+</vector>

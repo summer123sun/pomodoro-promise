@@ -1,21 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 色板基准：两端冻结色板（与 Windows 端 Theme/Colors.xaml 逐项一致）。SPEC §15.1（浅色）。
-     取值冻结，不得修改；tools/contrast-check.js 校验两端 token 对齐与对比度。
-     说明：Android 资源名不允许连字符，故 tomato-soft / on-primary / line-strong
-     分别写作 tomato_soft / on_primary / line_strong。 -->
+<!-- 色板基准：Tomato Focus Design System（PLAN-9 §2 / SPEC §20.5；与 Windows 端 Theme/Colors.xaml 逐项一致）。
+     当前只用这一套配色：values-night/colors.xml 写同值（深浅切换后续再做）。
+     改动须三处同步：Android（values / values-night）/ Windows Theme/Colors.xaml / tools/contrast-check.js。
+     说明：Android 资源名不允许连字符，故 tomato-soft / on-primary / line-strong / muted-ink 等写作下划线形式。 -->
 <resources>
-    <color name="tomato">#E4572E</color>
-    <color name="tomato_dark">#C4431F</color>
-    <color name="tomato_soft">#1AE4572E</color>
+    <!-- 核心 12 token（PLAN-9 §2.1 / §2.2） -->
+    <color name="tomato">#E76F51</color>
+    <color name="tomato_dark">#C95D48</color>
+    <color name="tomato_soft">#26E76F51</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="paper">#F7F3EC</color>
-    <color name="card">#FFFDF9</color>
-    <color name="ink">#33302C</color>
-    <color name="muted">#736A60</color>
-    <color name="line">#E3DCD1</color>
-    <color name="line_strong">#8A7F71</color>
-    <color name="ok">#3F7D58</color>
-    <color name="warn">#B26A1F</color>
-    <color name="danger">#C0392B</color>
+    <color name="paper">#F7F3ED</color>
+    <color name="card">#FFFFFF</color>
+    <color name="ink">#292724</color>
+    <color name="muted">#96918A</color>
+    <color name="line">#ECE5DB</color>
+    <color name="line_strong">#938A7E</color>
+    <color name="ok">#6D9B78</color>
+    <color name="warn">#E6A15D</color>
+    <color name="danger">#B8432E</color>
     <color name="ic_launcher_background">#E4572E</color>
+
+    <!-- 派生可读色 5 token（PLAN-9 §2.2） -->
+    <color name="muted_ink">#726D66</color>
+    <color name="tomato_text">#B04E38</color>
+    <color name="ok_text">#48745A</color>
+    <color name="warn_text">#965E1C</color>
+    <color name="stat_text">#5E5A8F</color>
+
+    <!-- 共享 14 token（PLAN-9 §2.3；与 Windows Theme/Colors.xaml 及 tools/contrast-check.js 同步） -->
+    <color name="indigo">#7887C8</color>
+    <color name="indigo_soft">#E9EBF7</color>
+    <color name="amber">#E6A15D</color>
+    <color name="teal">#A8B8A0</color>
+    <color name="deep">#47527A</color>
+    <color name="deep_2">#586494</color>
+    <color name="on_deep">#FFFFFF</color>
+    <color name="on_deep_muted">#E4E8F6</color>
+    <color name="tile_tomato">#FBE7E1</color>
+    <color name="tile_indigo">#EAECF8</color>
+    <color name="tile_amber">#FCF1E2</color>
+    <color name="tile_teal">#EBF1E7</color>
+    <color name="header_start">#FCEDE6</color>
+    <color name="header_end">#F7F3ED</color>
+
+    <!-- Android 独有材质 token（PLAN-9 §2.4；不进 Windows / contrast-check） -->
+    <color name="glass_fill">#CCFFFFFF</color>
+    <color name="glass_line">#F2FFFFFF</color>
+    <color name="glass_g1">#B3FFFFFF</color>
+    <color name="glass_g2">#4DFFFFFF</color>
+    <color name="glass_g3">#80FFFFFF</color>
+    <color name="glass_hi">#F2FFFFFF</color>
+    <color name="glass_rim">#B3FFFFFF</color>
+    <color name="glass_shadow">#29000000</color>
+    <color name="nav_glass">#F2FFFFFF</color>
+    <color name="glass_glow_warm">#4DE76F51</color>
+    <color name="glass_glow_cool">#3D7887C8</color>
+    <color name="glass_glow_rose">#33E6A15D</color>
+    <color name="glass_stroke">#F2FFFFFF</color>
+    <color name="glass_highlight">#66FFFFFF</color>
+    <color name="sheet_strip">#EFE9E0</color>
+    <color name="scrim">#66292420</color>
 </resources>

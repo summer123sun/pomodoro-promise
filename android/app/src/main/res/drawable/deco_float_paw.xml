@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- deco_float_paw：任务票根卡漂浮小装饰（PLAN-12 F4 小爪印），颜色仅用 @color token，可由 ImageView tint 换色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="@color/warn" android:pathData="M12,12.6 C15.2,12.6 17.6,15.1 17.6,17.6 C17.6,19.8 15.6,20.8 12,20.8 C8.4,20.8 6.4,19.8 6.4,17.6 C6.4,15.1 8.8,12.6 12,12.6 Z" />
+    <path android:fillColor="@color/warn" android:pathData="M6.2,9.2 C7.8,8.8 9.3,10.3 9.2,12.2 C9.1,13.8 7.8,14.6 6.4,14.2 C4.9,13.7 4.2,11.8 4.8,10.4 C5.1,9.7 5.6,9.3 6.2,9.2 Z" />
+    <path android:fillColor="@color/warn" android:pathData="M10,5.6 C11.7,5.6 12.9,7.4 12.6,9.4 C12.3,11.1 11,11.9 9.5,11.4 C8,10.9 7.3,8.9 7.8,7.3 C8.1,6.3 8.9,5.7 10,5.6 Z" />
+    <path android:fillColor="@color/warn" android:pathData="M14,5.6 C15.1,5.7 15.9,6.3 16.2,7.3 C16.7,8.9 16,10.9 14.5,11.4 C13,11.9 11.7,11.1 11.4,9.4 C11.1,7.4 12.3,5.6 14,5.6 Z" />
+    <path android:fillColor="@color/warn" android:pathData="M17.8,9.2 C18.4,9.3 18.9,9.7 19.2,10.4 C19.8,11.8 19.1,13.7 17.6,14.2 C16.2,14.6 14.9,13.8 14.8,12.2 C14.7,10.3 16.2,8.8 17.8,9.2 Z" />
+</vector>

@@ -255,23 +255,23 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 
 ## 视觉与无障碍（SPEC §15）
 
-**两端冻结同一套色板**（Android `values/colors.xml` + `values-night/colors.xml` 与 Windows `Theme/Colors.xaml` + `Theme/Colors.Dark.xaml`），深浅两套：
+**两端同一套色板（见 SPEC §19）**（Android `values/colors.xml` + `values-night/colors.xml` 与 Windows `Theme/Colors.xaml` + `Theme/Colors.Dark.xaml`），深浅两套：
 
 | token | 浅色 | 深色 | 用途 |
 |---|---|---|---|
-| tomato | `#E4572E` | `#FF6B45` | 非文字标记（进度环 / 图标 / 圆点） |
-| tomato-dark | `#C4431F` | `#E25630` | 浅色主题主按钮底色 |
-| on-primary | `#FFFFFF` | `#1C1A17` | 主按钮文字 |
-| paper / card | `#F7F3EC` / `#FFFDF9` | `#1C1A17` / `#232120` | 页面底 / 卡片底 |
-| ink / muted | `#33302C` / `#736A60` | `#F2EEE7` / `#A39B90` | 正文 / 次要文字 |
-| line / line-strong | `#E3DCD1` / `#8A7F71` | `#3A3733` / `#7A7368` | 装饰分隔 / 交互控件边框 |
+| tomato | `#B5432A` | `#D08462` | 非文字标记（进度环 / 图标 / 圆点） |
+| tomato-dark | `#9C3820` | `#C96A4A` | 浅色主题主按钮底色（深色主按钮用 tomato） |
+| on-primary | `#F7F2E8` | `#1A120E` | 主按钮文字 |
+| paper / card | `#F4EFE6` / `#FBF7EF` | `#16130F` / `#201C17` | 页面底 / 卡片底 |
+| ink / muted | `#1F1C18` / `#6B6358` | `#F4EFE6` / `#A79F92` | 正文 / 次要文字 |
+| line / line-strong | `#D8CFBF` / `#8A8175` | `#38322A` / `#9A9184` | 装饰分隔 / 交互控件边框 |
 | ok / warn / danger | `#3F7D58` / `#B26A1F` / `#C0392B` | `#5DA97A` / `#E0A24A` / `#FF6B5E` | 状态标记（danger 可作文字） |
 
 - 深色主题：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
   Windows 浅 / 深两套 ResourceDictionary + 设置页三选一（浅色 / 深色 / 跟随系统，默认跟随系统，
   **运行时用 `DynamicResource` 切换，StaticResource 会切不动**）。
 - 对比度是**实测**的，不是目测：`node tools/contrast-check.js` 直接读两端色板算 WCAG 比值，
-  正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记 ≥ 3:1（明细见 SPEC §15.7）。
+  正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记 ≥ 3:1（明细见 SPEC §15.7 / §19；当前实测 0 未达标 / 0 token 不一致）。
 - 空状态：四个页面都有**自绘矢量图标 + 引导语 + 可用的主行动按钮**（不引图片资源、不加依赖）。
 - 动效：环形进度 `ValueAnimator` 平滑插值、列表项 stagger 进场、切页 120ms 淡入、
   便签展开/折叠 180ms `CubicEase`；**尊重系统「移除动画」开关**。

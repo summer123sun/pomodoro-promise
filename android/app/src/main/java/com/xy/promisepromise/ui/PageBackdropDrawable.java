@@ -113,6 +113,8 @@ public class PageBackdropDrawable extends Drawable {
     private final int lineStrongColor;
     /** 奶油白基底（本轮 §4.1：暖色基底，不做灰白）。 */
     private final int ambientCreamColor;
+    /** 计时页顶部天空的淡桃色（层次坡地模式专用）。 */
+    private final int skyRoseColor;
     /** 下半柔和鼠尾草绿光影的基底色。 */
     private final int ambientSageColor;
 
@@ -131,10 +133,17 @@ public class PageBackdropDrawable extends Drawable {
     /** 色斑强度系数：开启坡地时整体压淡（1.0 = 原样），让背景更接近设计稿的奶油淡彩。 */
     private float blobAlphaScale = 1f;
     private final Paint hillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path hillPeachPath = new Path();
+    private final Path hillCreamPath = new Path();
     private final Path hillSagePath = new Path();
-    private int colorHillPeach;
+    private final Path hillSageDeepPath = new Path();
+    private int colorHillCream;
     private int colorHillSage;
+    private int colorHillSageDeep;
+    /** 计时页柔光太阳（仅层次坡地开启时绘制）。 */
+    private RadialGradient sunShader;
+    private float sunCx;
+    private float sunCy;
+    private float sunR;
 
     public PageBackdropDrawable(Context context) {
         appContext = context.getApplicationContext();
@@ -145,8 +154,10 @@ public class PageBackdropDrawable extends Drawable {
         lineStrongColor = ContextCompat.getColor(context, R.color.line_strong);
         ambientCreamColor = ContextCompat.getColor(context, R.color.ambient_cream);
         ambientSageColor = ContextCompat.getColor(context, R.color.ambient_sage);
-        colorHillPeach = ContextCompat.getColor(context, R.color.hill_peach);
+        skyRoseColor = ContextCompat.getColor(context, R.color.hero_rose);
+        colorHillCream = ContextCompat.getColor(context, R.color.hill_cream);
         colorHillSage = ContextCompat.getColor(context, R.color.hill_sage);
+        colorHillSageDeep = ContextCompat.getColor(context, R.color.hill_sage_deep);
         int inkColor = ContextCompat.getColor(context, R.color.ink);
         basePaint.setStyle(Paint.Style.FILL);
         blobPaint.setStyle(Paint.Style.FILL);
@@ -213,9 +224,12 @@ public class PageBackdropDrawable extends Drawable {
         // 基底：奶油白 → 纸色 → 下半鼠尾草绿光影（本轮 §4.1）。
         // 开启层次坡地时（计时页）：基底保持奶油到底，绿色交给坡地层，避免底色与坡地叠成一片。
         if (hillsEnabled) {
+            // 计时页：顶部一层淡桃色天空铺到圆环一带（参考图的圆环是压在桃色天空上的），
+            // 再向下渐隐到奶油基底，最后由坡地层接手下半屏
             baseShader = new LinearGradient(0f, 0f, 0f, h,
-                    new int[]{ ambientCreamColor, ambientCreamColor, paperColor, paperColor },
-                    new float[]{ 0f, 0.42f, 0.80f, 1f }, Shader.TileMode.CLAMP);
+                    new int[]{ skyRoseColor, skyRoseColor, ambientCreamColor, ambientCreamColor,
+                            paperColor },
+                    new float[]{ 0f, 0.24f, 0.48f, 0.66f, 1f }, Shader.TileMode.CLAMP);
         } else {
             baseShader = new LinearGradient(0f, 0f, 0f, h,
                     new int[]{ ambientCreamColor, paperColor, paperColor, ambientSageColor },
@@ -238,21 +252,38 @@ public class PageBackdropDrawable extends Drawable {
             moteShaders[i] = new RadialGradient(0f, 0f, radius,
                     withAlpha(color, 255), withAlpha(color, 0), Shader.TileMode.CLAMP);
         }
-        // 层次坡地落位：上层奶油坡地（起伏一次）+ 下层鼠尾草绿坡地（起伏一次），
-        // 两层都从页面左右边缘切出，形成「层次坡地」的观感。
-        hillPeachPath.reset();
-        hillPeachPath.moveTo(0f, h);
-        hillPeachPath.lineTo(0f, h * 0.64f);
-        hillPeachPath.cubicTo(w * 0.26f, h * 0.50f, w * 0.66f, h * 0.70f, w, h * 0.56f);
-        hillPeachPath.lineTo(w, h);
-        hillPeachPath.close();
+        // 层次坡地落位：上层奶油坡地（起伏一次）+ 中层鼠尾草绿坡地 + 下层更深的绿坡地，
+        // 三层都从页面左右边缘切出，形成「层次坡地」的观感。
+        hillCreamPath.reset();
+        hillCreamPath.moveTo(0f, h);
+        hillCreamPath.lineTo(0f, h * 0.60f);
+        hillCreamPath.cubicTo(w * 0.24f, h * 0.51f, w * 0.68f, h * 0.68f, w, h * 0.58f);
+        hillCreamPath.lineTo(w, h);
+        hillCreamPath.close();
 
         hillSagePath.reset();
         hillSagePath.moveTo(0f, h);
-        hillSagePath.lineTo(0f, h * 0.92f);
-        hillSagePath.cubicTo(w * 0.30f, h * 0.78f, w * 0.68f, h * 0.97f, w, h * 0.84f);
+        hillSagePath.lineTo(0f, h * 0.79f);
+        hillSagePath.cubicTo(w * 0.28f, h * 0.70f, w * 0.70f, h * 0.88f, w, h * 0.77f);
         hillSagePath.lineTo(w, h);
         hillSagePath.close();
+
+        hillSageDeepPath.reset();
+        hillSageDeepPath.moveTo(0f, h);
+        hillSageDeepPath.lineTo(0f, h * 0.93f);
+        hillSageDeepPath.cubicTo(w * 0.32f, h * 0.86f, w * 0.66f, h * 0.99f, w, h * 0.91f);
+        hillSageDeepPath.lineTo(w, h);
+        hillSageDeepPath.close();
+
+        // 计时页柔光太阳：顶部偏右一枚柔黄圆日（层次坡地模式专用）
+        sunCx = w * 0.63f;
+        sunCy = h * 0.135f;
+        sunR = Math.max(1f, w * 0.072f);
+        int sunColor = ContextCompat.getColor(appContext, R.color.hero_sun);
+        sunShader = new RadialGradient(sunCx, sunCy, sunR,
+                new int[]{ withAlpha(sunColor, 236), withAlpha(sunColor, 150),
+                        withAlpha(sunColor, 0) },
+                new float[]{ 0f, 0.58f, 1f }, Shader.TileMode.CLAMP);
 
         // 植物装饰落位（尺寸用 dp，其余按页面比例）
         for (int i = 0; i < DECOR_COUNT; i++) {
@@ -273,7 +304,7 @@ public class PageBackdropDrawable extends Drawable {
     public void setHillsEnabled(boolean enabled) {
         if (hillsEnabled == enabled) return;
         hillsEnabled = enabled;
-        blobAlphaScale = enabled ? 0.62f : 1f;
+        blobAlphaScale = enabled ? 0.42f : 1f;
         invalidateSelf();
     }
 
@@ -334,14 +365,12 @@ public class PageBackdropDrawable extends Drawable {
         canvas.drawRect(0f, 0f, w, h, basePaint);
         basePaint.setShader(null);
 
-        // 层次坡地（仅计时页开启）：奶油坡地在上、鼠尾草绿坡地在下，只作背景层
-        if (hillsEnabled) {
-            hillPaint.setColor(colorHillPeach);
-            hillPaint.setAlpha(alpha);
-            canvas.drawPath(hillPeachPath, hillPaint);
-            hillPaint.setColor(colorHillSage);
-            hillPaint.setAlpha(alpha);
-            canvas.drawPath(hillSagePath, hillPaint);
+        // 计时页柔光太阳（层次坡地模式专用）：落在天空层，不遮挡任何内容
+        if (hillsEnabled && sunShader != null) {
+            blobPaint.setShader(sunShader);
+            blobPaint.setAlpha(alpha);
+            canvas.drawCircle(sunCx, sunCy, sunR, blobPaint);
+            blobPaint.setShader(null);
         }
 
         final float blobShift = scrollOffset * BLOB_PARALLAX;
@@ -361,6 +390,20 @@ public class PageBackdropDrawable extends Drawable {
             canvas.restoreToCount(save);
         }
         blobPaint.setShader(null);
+
+        // 层次坡地（仅计时页开启）：奶油坡地在上、两层鼠尾草绿坡地在下，只作背景层。
+        // 画在色斑之后，坡地才不会被大面积柔光色斑染成一整块桃色。
+        if (hillsEnabled) {
+            hillPaint.setColor(colorHillCream);
+            hillPaint.setAlpha(alpha);
+            canvas.drawPath(hillCreamPath, hillPaint);
+            hillPaint.setColor(colorHillSage);
+            hillPaint.setAlpha(alpha);
+            canvas.drawPath(hillSagePath, hillPaint);
+            hillPaint.setColor(colorHillSageDeep);
+            hillPaint.setAlpha(alpha);
+            canvas.drawPath(hillSageDeepPath, hillPaint);
+        }
 
         // 植物装饰：叶片与幼苗，只作背景层
         for (int i = 0; i < DECOR_COUNT; i++) {

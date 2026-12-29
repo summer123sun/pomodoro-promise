@@ -21,5 +21,5 @@ android/local.properties
 android/keystore/
 
 # 本地实拍工作目录与用户参考素材（不入版本库；入库截图统一放 docs/images/）
-images/
+/images/
 参考界面图/

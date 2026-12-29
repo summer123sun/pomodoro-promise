@@ -13,7 +13,8 @@
          on_primary 白色粗体 18sp + 轻阴影；容器 clickable / focusable，contentDescription 随文案同步）；
        · 动作卡 card_actions（GlassCardView，真实背板模糊 + 半透明玻璃 + 顶部高光 + 细亮边）：
          四格 暂停 / 继续 / 完成 / 更多。暂停与继续接既有能力（打断流程 / /api/timer/resume），
-         完成与更多当前无可接的既有能力，按 Ui.setEnabledVisible 走禁用态（理由见 TodayFragment 注释）。
+         更多接既有弹层 sheet_today_stats（今日番茄统计 + 设置当前任务 + 去清单）；
+         完成恒为禁用态（引擎无「提前完成本次番茄」端点，/api/timer/stop 是作废语义，理由见 TodayFragment 注释）。
      保留 id：today_scroll、ring、btn_primary（theme-shots 依赖 ring、btn_primary）。
      打断流程弹层 / 弹窗：sheet_interrupt.xml、dialog_mark.xml（不变）。
      根 FrameLayout 内顺序 ambient_back（TimerAmbientView，聚焦圆环的柔和径向背光 + 少量上浮光尘）→ today_scroll。 -->

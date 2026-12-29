@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -25,7 +26,7 @@ import com.xy.promisepromise.R;
  *  - 冷调只留在亮边内侧一道极窄折射（glass_refract），不再整块掺进填充体；
  *  - 删除厚重的底部内阴影与「每张卡底部一条灰渐变」的统一做法；
  *  - 落影改为多层低 α 叠加（单层 α ≤ 24），偏移小、扩散大，不再是厚重灰塑料感；
- *  - 上边缘内侧补一道 1.6dp 白色高光（α 216），形成玻璃厚度感；
+ *  - 上边缘内侧补一道 1.4dp 白色高光（α 204，裁剪在卡片圆角内），形成玻璃厚度感；
  *  - 边框为 1px 半透明白（α 182~212），外侧另加一道极细暗边提轮廓，不做粗描边。
  *
  * 绘制分四步，供不同承载方式复用：
@@ -82,6 +83,8 @@ public class GlassCardDrawable extends Drawable {
 
     private final RectF tmpRect = new RectF();
     private final Matrix shaderMatrix = new Matrix();
+    /** 卡片圆角轮廓路径：顶部高光裁剪在它内部，避免圆角之外露出矩形白带。 */
+    private final Path facePath = new Path();
 
     private final LinearGradient fillShader;
     private final LinearGradient topLightShader;
@@ -162,7 +165,13 @@ public class GlassCardDrawable extends Drawable {
         fillPaint.setShader(null);
     }
 
-    /** 顶部内侧一道白色高光（最亮 1.4dp，α 216，其后平滑淡出），形成玻璃厚度感。 */
+    /**
+     * 顶部内侧一道白色高光（最亮 1.4dp，α 204，其后平滑淡出），形成玻璃厚度感。
+     *
+     * 高光带只有 6dp 高，若直接用卡片级圆角半径（22dp）走 drawRoundRect，系统会把半径夹到
+     * 高度的一半（≈3dp），高光带于是变成一个矩形，在卡片顶部圆角之外露出一条白色横带。
+     * 这里改为先按圆角半径构造裁剪路径，裁剪到圆角内部后再用 drawRect 画高光带。
+     */
     public void drawTopLight(Canvas canvas, RectF face, float radius) {
         float fade = dp(TOP_LIGHT_FADE_DP);
         shaderMatrix.reset();
@@ -171,8 +180,13 @@ public class GlassCardDrawable extends Drawable {
         topLightShader.setLocalMatrix(shaderMatrix);
         topLightPaint.setShader(topLightShader);
         topLightPaint.setAlpha(alpha);
+        facePath.reset();
+        facePath.addRoundRect(face, radius, radius, Path.Direction.CW);
+        int save = canvas.save();
+        canvas.clipPath(facePath);
         tmpRect.set(face.left, face.top, face.right, face.top + fade);
-        canvas.drawRoundRect(tmpRect, radius, radius, topLightPaint);
+        canvas.drawRect(tmpRect, topLightPaint);
+        canvas.restoreToCount(save);
         topLightPaint.setShader(null);
     }
 

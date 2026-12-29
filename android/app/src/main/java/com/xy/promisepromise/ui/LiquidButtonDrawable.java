@@ -77,10 +77,10 @@ public class LiquidButtonDrawable extends Drawable implements Animatable {
     private static final float GLOW_BREATH_AMP = 0.18f;
 
     /** 顶部柔光带厚度（按胶囊高的比例）与峰值 α */
-    private static final float SHEEN_FRAC = 0.60f;
-    private static final int SHEEN_ALPHA = 92;
+    private static final float SHEEN_FRAC = 0.46f;
+    private static final int SHEEN_ALPHA = 104;
     /** 亮边 α */
-    private static final int RIM_ALPHA = 120;
+    private static final int RIM_ALPHA = 150;
     /** 周期斜向扫光 */
     private static final float SWEEP_PERIOD_S = 6.8f;
     private static final float SWEEP_DURATION_S = 0.6f;
@@ -164,8 +164,8 @@ public class LiquidButtonDrawable extends Drawable implements Animatable {
 
     private void loadPalette() {
         Context ctx = appContext;
-        int tomato = ContextCompat.getColor(ctx, R.color.tomato);
-        int tomatoDark = ContextCompat.getColor(ctx, R.color.tomato_dark);
+        int coralSoft = ContextCompat.getColor(ctx, R.color.coral_soft);
+        int coralPeach = ContextCompat.getColor(ctx, R.color.coral_peach);
         int deep = ContextCompat.getColor(ctx, R.color.deep);
         int deep2 = ContextCompat.getColor(ctx, R.color.deep_2);
         int glassFill = ContextCompat.getColor(ctx, R.color.glass_fill);
@@ -192,9 +192,10 @@ public class LiquidButtonDrawable extends Drawable implements Animatable {
                 colorText = ink;
                 break;
             default:
-                colorStart = tomato;
-                colorEnd = tomatoDark;
-                colorGlow = tomato;
+                // 柔和珊瑚 → 浅桃：主按钮不再是饱和红，整体更接近参考图的浅色玻璃胶囊
+                colorStart = coralSoft;
+                colorEnd = coralPeach;
+                colorGlow = coralSoft;
                 colorRim = milk;
                 colorText = onPrimary;
                 break;
@@ -260,7 +261,7 @@ public class LiquidButtonDrawable extends Drawable implements Animatable {
 
     private void buildShaders() {
         if (!geometryReady) return;
-        // 正面渐变：左上浅珊瑚 → 右下珊瑚（对角线）。末端只到「番茄与番茄深色之间」的中间色，
+        // 正面渐变：左上柔和珊瑚 → 右下浅桃（对角线）。末端只到两色之间的中间色，
         // 避免整颗按钮下沿压出一条深色厚边（设计稿 §2.4「柔和光泽、去掉厚重感」）。
         baseShader = new LinearGradient(capRect.left, capRect.top,
                 capRect.right, capRect.top + capRect.height() * 0.6f,
@@ -305,17 +306,21 @@ public class LiquidButtonDrawable extends Drawable implements Animatable {
         canvas.drawRoundRect(capRect, capRadius, capRadius, basePaint);
         basePaint.setShader(null);
 
-        // 3) 顶部柔光
+        // 3) 顶部柔光：裁剪在胶囊轮廓内再画。
+        // 直接用胶囊半径走 drawRoundRect 会被系统把半径夹到高光带高度的一半，
+        // 在胶囊圆角之外露出一条矩形白带。
         float sheenH = Math.max(1f, capRect.height() * SHEEN_FRAC);
         sweepMatrix.reset();
         sweepMatrix.setScale(1f, sheenH);
         sweepMatrix.postTranslate(capRect.left, capRect.top);
         sheenShader.setLocalMatrix(sweepMatrix);
-        sheenShader.setLocalMatrix(sweepMatrix);
         sheenPaint.setShader(sheenShader);
         sheenPaint.setAlpha(Math.round(255f * alphaScale));
+        canvas.save();
+        canvas.clipPath(capPath());
         tmpRect.set(capRect.left, capRect.top, capRect.right, capRect.top + sheenH);
-        canvas.drawRoundRect(tmpRect, capRadius, capRadius, sheenPaint);
+        canvas.drawRect(tmpRect, sheenPaint);
+        canvas.restore();
         sheenPaint.setShader(null);
 
         // 4) 亮边：1dp 半透明白

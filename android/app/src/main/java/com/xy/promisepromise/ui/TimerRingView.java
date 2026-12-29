@@ -3,6 +3,7 @@ package com.xy.promisepromise.ui;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -12,6 +13,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -31,12 +33,13 @@ import com.xy.promisepromise.R;
  *
  * 与上一版「玻璃仪表盘」环的差别（设计稿要求「轻盈的圆形进度环，减少厚重感」）：
  *  - 轨道细：3dp 描边；未走部分为淡珊瑚低 α 托底（ring_track），已走部分为珊瑚渐变弧；
- *  - 去掉厚底侧壁、60 格刻度、环内玻璃盘、水光焦散与果肉涌动，环内直接透出页面背景；
+ *  - 去掉厚底侧壁、60 格刻度、水光焦散与果肉涌动；环内补一块半透明磨砂玻璃圆盘
+ *    （细亮边 + 柔内阴影 + 轻微水润感），与清单页玻璃卡共用同一套材质语言；
  *  - 环外只保留一枚柔和外光晕，不再叠蝴蝶 / 叶云等装饰（植物装饰改由页面背景层承担）；
  *  - 末端保留一枚柔光小球（径向渐变光晕 + 实心核），进度末端始终可见。
  *
  * 环内排版（相对圆心，按环半径的比例，随视图尺寸自适应）：
- *  顶部一枚小苗插画 → 超大倒计时（78sp 细字重，ink）→ 状态小字 → 一道细手绘波浪分隔线。
+ *  顶部一枚小苗插画 → 超大倒计时（78sp 细字重，ink）→ 状态小字 → 一道细手绘波浪分隔线 → 波浪下方一枚较大幼苗插画。
  *
  * 状态动效（尊重 Motion.animationsEnabled()，关闭时静态终态；不可见 / 脱离窗口停 ticker）：
  *  - 每秒剩余变化：倒计时轻脉冲（scale 1.0→1.018→1.0）；最后 10s 心跳 1.0→1.06→1.0；
@@ -65,15 +68,17 @@ public class TimerRingView extends View {
         void onRingClick();
     }
 
-    /** 进度弧描边宽度（dp）：设计稿 §2.2「轨道细（2~3dp）」。 */
-    private static final float STROKE_DP = 3.2f;
+    /** 进度弧描边宽度（dp）：参考图的珊瑚弧明显厚于轨道，这里取介于两者之间的值。 */
+    private static final float STROKE_DP = 5.6f;
     /** 未走部分（淡珊瑚低 α 细轨道）描边宽度（dp）：比进度弧更细，形成轻盈的整圈底。 */
-    private static final float TRACK_STROKE_DP = 2f;
+    private static final float TRACK_STROKE_DP = 1.4f;
     /** 视图边缘为外光晕预留的边距（dp）。 */
     private static final float HALO_PAD_DP = 12f;
-    /** 末端柔光小球半径（dp）与光晕半径（dp）。 */
-    private static final float BALL_R_DP = 4.2f;
-    private static final float BALL_GLOW_R_DP = 15f;
+    /** 末端柔光小球半径（dp）与光晕半径（dp）：参考图末端是一枚更大的发光珠。 */
+    private static final float BALL_R_DP = 6f;
+    private static final float BALL_GLOW_R_DP = 21f;
+    /** 环内玻璃盘与轨道之间留的细缝（dp）。 */
+    private static final float DISC_GAP_DP = 7f;
 
     /** 呼吸周期（秒）与旋转微光一圈时长（秒）。 */
     private static final float BREATHE_S = 2.8f;
@@ -102,13 +107,16 @@ public class TimerRingView extends View {
     private static final float STATUS_TEXT_SP = 13f;
 
     /** 环内排版相对圆心的位置（按环半径的比例）。 */
-    private static final float SPROUT_Y_FRAC = -0.55f;
+    private static final float SPROUT_Y_FRAC = -0.46f;
     private static final float CLOCK_Y_FRAC = -0.10f;
     private static final float STATUS_Y_FRAC = 0.28f;
     private static final float WAVE_Y_FRAC = 0.44f;
     /** 波浪分隔线宽度（按环半径比例）与振幅（dp）。 */
     private static final float WAVE_WIDTH_FRAC = 0.40f;
     private static final float WAVE_AMP_DP = 2.4f;
+    /** 环内底部大苗相对圆心的位置（按环半径比例）与宽度（按环半径比例）。 */
+    private static final float BIG_SPROUT_Y_FRAC = 0.78f;
+    private static final float BIG_SPROUT_W_FRAC = 0.44f;
 
     /** 番茄苗摇摆幅度与周期。 */
     private static final float SPROUT_SWAY_DEG = 3.6f;
@@ -128,14 +136,19 @@ public class TimerRingView extends View {
     private int colorMutedInk;
     private int colorLineStrong;
     private int colorGlassHi;
+    private int colorDiscWarm;
     private int colorTrack;
     private int colorGlow;
+    private int colorCoralSoft;
+    private int colorCoralPeach;
+    private int colorHillPeach;
 
     // ---- 几何 ----
     private final float density;
     private float cx;
     private float cy;
     private float arcR;
+    private float discR;
     private float ringOuterR;
     private boolean geometryReady;
     private final RectF arcRect = new RectF();
@@ -165,10 +178,22 @@ public class TimerRingView extends View {
     private final Paint spPetalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint spPetalCorePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sparklePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 环内磨砂玻璃圆盘：填充 / 接触阴影 / 柔内阴影 / 亮边 / 水润高光。 */
+    private final Paint discPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint discEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint discRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint discSpecPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 环内底部大苗插画：复用 res/drawable/deco_sprout.xml 矢量素材。 */
+    private Drawable bigSprout;
     private final Path wavePath = new Path();
 
     private RadialGradient haloShader;
     private RadialGradient ballGlowShader;
+    /** 玻璃盘填充（竖向渐变）、盘外接触阴影、盘缘柔内阴影、左上水润高光。 */
+    private LinearGradient discShader;
+    private RadialGradient discShadowShader;
+    private RadialGradient discInnerShader;
+    private RadialGradient discSpecShader;
     /** 进度弧渐变：沿弧长由浅珊瑚过渡到珊瑚深色（单位渐变，靠局部矩阵对齐弦长）。 */
     private LinearGradient arcShader;
     private SweepGradient arcGlossShader;
@@ -218,6 +243,7 @@ public class TimerRingView extends View {
         setFocusable(true);
         applyThemeColors();
         setupPaints();
+        bigSprout = ContextCompat.getDrawable(context, R.drawable.deco_sprout);
     }
 
     private void applyThemeColors() {
@@ -233,8 +259,12 @@ public class TimerRingView extends View {
         colorMutedInk = ContextCompat.getColor(ctx, R.color.muted_ink);
         colorLineStrong = ContextCompat.getColor(ctx, R.color.line_strong);
         colorGlassHi = ContextCompat.getColor(ctx, R.color.glass_hi);
+        colorDiscWarm = ContextCompat.getColor(ctx, R.color.ambient_cream);
         colorTrack = ContextCompat.getColor(ctx, R.color.ring_track);
         colorGlow = ContextCompat.getColor(ctx, R.color.ring_glow);
+        colorCoralSoft = ContextCompat.getColor(ctx, R.color.coral_soft);
+        colorCoralPeach = ContextCompat.getColor(ctx, R.color.coral_peach);
+        colorHillPeach = ContextCompat.getColor(ctx, R.color.hill_peach);
     }
 
     private void setupPaints() {
@@ -263,6 +293,11 @@ public class TimerRingView extends View {
         spPetalPaint.setStyle(Paint.Style.FILL);
         spPetalCorePaint.setStyle(Paint.Style.FILL);
         sparklePaint.setStyle(Paint.Style.FILL);
+        discPaint.setStyle(Paint.Style.FILL);
+        discEdgePaint.setStyle(Paint.Style.FILL);
+        discRimPaint.setStyle(Paint.Style.STROKE);
+        discRimPaint.setStrokeWidth(density);
+        discSpecPaint.setStyle(Paint.Style.FILL);
 
         // 倒计时：系统细字重（设计稿 §2.3「超大倒计时数字（细字重、ink、78sp 左右）」）。
         // 项目自带的 Nunito 只有 700/800/900、MiSans 最细是 400，两者笔画都偏重，
@@ -298,6 +333,8 @@ public class TimerRingView extends View {
         arcR = size / 2f - HALO_PAD_DP * density;
         ringOuterR = arcR + stroke / 2f;
         arcRect.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR);
+        // 环内磨砂玻璃圆盘：贴住轨道内缘，留一道细缝
+        discR = Math.max(1f, arcR - TRACK_STROKE_DP * density * 0.5f - DISC_GAP_DP * density);
 
         // 外光晕：半径覆盖到视图边缘的柔和径向渐变
         float haloR = size * 0.52f;
@@ -305,9 +342,27 @@ public class TimerRingView extends View {
                 withAlpha(colorTomato, 44), withAlpha(colorTomato, 0), Shader.TileMode.CLAMP);
         haloPaint.setShader(haloShader);
 
-        // 进度弧渐变：沿弧长由浅珊瑚（起点）过渡到珊瑚深色（末端）
+        // 玻璃盘填充：暖象牙色的半透明磨砂盘（参考图里环内是一块暖奶油盘，不是冷白盘）
+        discShader = new LinearGradient(0f, cy - discR, 0f, cy + discR,
+                new int[]{ withAlpha(colorDiscWarm, 152), withAlpha(colorDiscWarm, 118) },
+                new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
+        // 盘外接触阴影：盘缘外一圈极淡暖晕，靠径向渐变自然消隐（不用中性灰，避免读成灰圈）
+        discShadowShader = new RadialGradient(cx, cy, discR * 1.16f,
+                new int[]{ withAlpha(colorHillPeach, 0), withAlpha(colorHillPeach, 0),
+                        withAlpha(colorHillPeach, 92), withAlpha(colorHillPeach, 0) },
+                new float[]{ 0f, 0.84f, 0.92f, 1f }, Shader.TileMode.CLAMP);
+        // 盘缘柔内阴影：玻璃厚度感来自这一圈极淡暗边
+        discInnerShader = new RadialGradient(cx, cy, discR,
+                new int[]{ withAlpha(colorInk, 0), withAlpha(colorInk, 0), withAlpha(colorInk, 10) },
+                new float[]{ 0f, 0.86f, 1f }, Shader.TileMode.CLAMP);
+        // 左上一枚水润高光
+        discSpecShader = new RadialGradient(cx - discR * 0.32f, cy - discR * 0.42f, discR * 0.54f,
+                new int[]{ withAlpha(colorGlassHi, 52), withAlpha(colorGlassHi, 0) },
+                new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
+
+        // 进度弧渐变：沿弧长由柔和珊瑚（起点）过渡到珊瑚（末端）
         arcShader = new LinearGradient(0f, 0f, 1f, 0f,
-                new int[]{ withAlpha(colorTomato, 168), colorTomato, colorTomatoDark },
+                new int[]{ withAlpha(colorCoralSoft, 200), colorCoralSoft, colorTomato },
                 new float[]{ 0f, 0.55f, 1f }, Shader.TileMode.CLAMP);
         arcPaint.setShader(arcShader);
         arcPaint.setStrokeWidth(stroke);
@@ -321,10 +376,10 @@ public class TimerRingView extends View {
         arcGlossPaint.setShader(arcGlossShader);
         arcGlossPaint.setStrokeWidth(stroke * 0.34f);
 
-        // 末端柔光球
+        // 末端柔光球：更大的发光珠，光晕随之放大
         float glowR = BALL_GLOW_R_DP * density;
         ballGlowShader = new RadialGradient(0f, 0f, glowR,
-                withAlpha(colorGlow, 150), withAlpha(colorGlow, 0), Shader.TileMode.CLAMP);
+                withAlpha(colorGlow, 172), withAlpha(colorGlow, 0), Shader.TileMode.CLAMP);
         ballGlowPaint.setShader(ballGlowShader);
 
         geometryReady = true;
@@ -408,6 +463,9 @@ public class TimerRingView extends View {
         clockPulseAnimator = null;
         cancelAnimator(sproutAnimator);
         sproutAnimator = null;
+        // 番茄苗成长被打断时落到静态终态（完全长成），
+        // 否则苗会停在生长动画的中间帧上，看起来像环内空着
+        sproutStageAnim = 1f;
         cancelAnimator(shockAnimator);
         shockAnimator = null;
         cancelAnimator(trailAnimator);
@@ -749,12 +807,16 @@ public class TimerRingView extends View {
         haloPaint.setAlpha(Math.round(255f * haloAmp));
         canvas.drawCircle(cx, cy, arcR + 5f * density, haloPaint);
 
-        // 2) 未走部分：淡珊瑚低 α 细轨道（整圈）。ring_track token 自带 α38，直接使用不被覆写。
+        // 2) 环内磨砂玻璃圆盘（设计稿 §2.2）：半透明白玻璃盘 + 细亮边 + 柔内阴影 + 轻微水润感
+        drawGlassDisc(canvas);
+
+        // 3) 未走部分：淡珊瑚低 α 细轨道（整圈）。ring_track token 自带 α38，直接使用不被覆写。
         trackPaint.setStrokeWidth(TRACK_STROKE_DP * density);
-        trackPaint.setColor(colorTrack);
+        // 轨道再压一档：ring_track token 自带 α38，这里按比例降到约 66%，轨道更浅更细
+        trackPaint.setColor(withAlpha(colorTrack, Math.round(Color.alpha(colorTrack) * 0.66f)));
         canvas.drawCircle(cx, cy, arcR, trackPaint);
 
-        // 3) 已走部分：珊瑚渐变进度弧（沿弧长由浅到深）
+        // 4) 已走部分：珊瑚渐变进度弧（沿弧长由浅到深）
         float tipAngle = -90f + sweep;
         if (ratio > 0.001f) {
             alignArcShader(sweep);
@@ -770,7 +832,7 @@ public class TimerRingView extends View {
             arcGlossPaint.setShader(null);
         }
 
-        // 4) 末端柔光小球：始终标出弧的末端；未开始时停在正上方作为起点标记
+        // 5) 末端柔光小球：始终标出弧的末端；未开始时停在正上方作为起点标记
         double rad = Math.toRadians(tipAngle);
         float bx = cx + arcR * (float) Math.cos(rad);
         float by = cy + arcR * (float) Math.sin(rad);
@@ -778,11 +840,15 @@ public class TimerRingView extends View {
         canvas.translate(bx, by);
         ballGlowPaint.setAlpha(255);
         canvas.drawCircle(0f, 0f, BALL_GLOW_R_DP * density, ballGlowPaint);
-        ballPaint.setColor(restKind ? colorOk : colorTomato);
+        ballPaint.setColor(restKind ? colorOk : colorCoralPeach);
         canvas.drawCircle(0f, 0f, BALL_R_DP * density, ballPaint);
+        // 发光珠上缘一枚极淡高光，凑出参考图里的水润球感
+        ballPaint.setColor(withAlpha(colorGlassHi, 130));
+        canvas.drawCircle(-BALL_R_DP * density * 0.28f, -BALL_R_DP * density * 0.32f,
+                BALL_R_DP * density * 0.34f, ballPaint);
         canvas.restore();
 
-        // 5) 开始瞬间环形冲击波
+        // 6) 开始瞬间环形冲击波
         if (shock >= 0f && shock <= 1f) {
             float p = shock;
             float sr = arcR + 2f * density + p * 26f * density;
@@ -792,7 +858,7 @@ public class TimerRingView extends View {
             canvas.drawCircle(cx, cy, sr, shockPaint);
         }
 
-        // 6) 触点高亮光弧拖尾
+        // 7) 触点高亮光弧拖尾
         if (trailAlpha > 0.01f) {
             trailPaint.setColor(withAlpha(restKind ? colorOkText : colorTomato,
                     Math.round(150f * trailAlpha * 0.5f)));
@@ -800,7 +866,7 @@ public class TimerRingView extends View {
             canvas.drawArc(arcRect, trailAngle - TRAIL_HALF_DEG, TRAIL_HALF_DEG * 2f, false, trailPaint);
         }
 
-        // 7) 环内：小苗 → 倒计时 → 状态小字 → 波浪分隔线
+        // 8) 环内：小苗 → 倒计时 → 状态小字 → 波浪分隔线 → 底部大苗
         drawInterior(canvas, t, running, elapsed);
     }
 
@@ -849,6 +915,9 @@ public class TimerRingView extends View {
 
         // 细手绘波浪分隔线
         drawWave(canvas, cy + WAVE_Y_FRAC * arcR);
+
+        // 波浪分隔线下方的较大幼苗插画（设计稿 §2.3）
+        drawBigSprout(canvas);
     }
 
     /**
@@ -873,6 +942,60 @@ public class TimerRingView extends View {
         wavePaint.setColor(withAlpha(colorLineStrong, 132));
         wavePaint.setStrokeWidth(1.1f * density);
         canvas.drawPath(wavePath, wavePaint);
+    }
+
+    /**
+     * 环内磨砂玻璃圆盘（设计稿 §2.2）：一块半透明白色磨砂盘，
+     * 由「盘外接触阴影 → 半透明填充 → 盘缘柔内阴影 → 细亮边 → 左上水润高光」五层叠成，
+     * 与清单页的玻璃卡共用同一套玻璃语言（暖白填充 / 细亮边 / 柔阴影）。
+     */
+    private void drawGlassDisc(Canvas canvas) {
+        // 盘外接触阴影
+        discEdgePaint.setShader(discShadowShader);
+        canvas.drawCircle(cx, cy, discR * 1.16f, discEdgePaint);
+        discEdgePaint.setShader(null);
+
+        // 半透明玻璃填充
+        discPaint.setShader(discShader);
+        canvas.drawCircle(cx, cy, discR, discPaint);
+        discPaint.setShader(null);
+
+        // 盘缘柔内阴影
+        discEdgePaint.setShader(discInnerShader);
+        canvas.drawCircle(cx, cy, discR, discEdgePaint);
+        discEdgePaint.setShader(null);
+
+        // 细亮边：参考图的盘缘只有一道极淡的高光，不是一圈硬白圈
+        discRimPaint.setColor(withAlpha(colorGlassHi, 120));
+        canvas.drawCircle(cx, cy, discR - 0.5f * density, discRimPaint);
+
+        // 左上一枚水润高光
+        discSpecPaint.setShader(discSpecShader);
+        canvas.drawCircle(cx - discR * 0.32f, cy - discR * 0.42f, discR * 0.54f, discSpecPaint);
+        discSpecPaint.setShader(null);
+    }
+
+    /**
+     * 环内底部大苗（设计稿 §2.3）：波浪分隔线下方一枚较大的幼苗插画，
+     * 坐在一枚柔和的桃色坡地土丘上。素材复用 res/drawable/deco_sprout.xml（与背景层同一份矢量）。
+     */
+    private void drawBigSprout(Canvas canvas) {
+        if (bigSprout == null) return;
+        float baseY = cy + BIG_SPROUT_Y_FRAC * arcR;
+        float width = BIG_SPROUT_W_FRAC * arcR;
+        int w = Math.max(1, Math.round(width));
+        int h = Math.max(1, Math.round(width * (72f / 108f)));
+        // 柔和的桃色土丘
+        soilPaint.setColor(withAlpha(colorHillPeach, 210));
+        auxRect.set(cx - width * 0.34f, baseY - width * 0.09f,
+                cx + width * 0.34f, baseY + width * 0.15f);
+        canvas.drawOval(auxRect, soilPaint);
+        // 插画：矢量内容的中轴在 x=54、土丘线在 y=62，按此对齐
+        bigSprout.setBounds(0, 0, w, h);
+        canvas.save();
+        canvas.translate(cx - 54f / 108f * w, baseY - 62f / 72f * h);
+        bigSprout.draw(canvas);
+        canvas.restore();
     }
 
     /**

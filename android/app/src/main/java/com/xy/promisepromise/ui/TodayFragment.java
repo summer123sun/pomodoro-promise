@@ -31,6 +31,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
 import com.xy.promisepromise.model.AppState;
+import com.xy.promisepromise.model.CommittedEntry;
 import com.xy.promisepromise.model.TimerState;
 
 import java.util.LinkedHashMap;
@@ -74,6 +75,10 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private View actionResume;
     private View actionComplete;
     private View actionMore;
+    /** 动作行「更多」打开的今日番茄统计弹层（既有布局 sheet_today_stats）。 */
+    private BottomSheetDialog statsSheet;
+    /** 今日番茄统计弹层的内容视图：刷新统计数字与当前任务列表用。 */
+    private View statsSheetContent;
     /** 真实背板模糊：整页唯一一份磨砂背板，动作卡采样自己位置的那一块。 */
     private GlassBackdropProvider backdropProvider;
     private final int[] rootLoc = new int[2];
@@ -140,7 +145,13 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         btnPrimaryLabel = v.findViewById(R.id.btn_primary_label);
         btnPrimaryIcon = v.findViewById(R.id.btn_primary_icon);
 
-        // 动作行四格（设计稿 §2.5）：暂停与继续接既有能力；完成与更多当前无可接的既有能力，保持禁用。
+        // 动作行四格（设计稿 §2.5）：
+        //  · 暂停 = 既有能力（运行中走打断流程 → POST /api/timer/pause）；
+        //  · 继续 = 既有能力（暂停中 → POST /api/timer/resume）；
+        //  · 完成 = 引擎与本地端点都没有「提前完成本次番茄」的能力
+        //    （/api/timer/stop 的语义是作废本次番茄并计一次 voidedCount，与「完成」相反），
+        //    因此保持禁用，不凭空造业务、不改引擎与协议；
+        //  · 更多 = 接既有弹层 sheet_today_stats（今日番茄统计 + 设置当前任务 + 去清单）。
         actionPause = v.findViewById(R.id.action_pause);
         actionResume = v.findViewById(R.id.action_resume);
         actionComplete = v.findViewById(R.id.action_complete);
@@ -161,11 +172,16 @@ public class TodayFragment extends Fragment implements AppController.Listener {
                 }
             });
         }
-        // 完成：引擎没有「提前完成本次番茄」的端点（/api/timer/stop 的语义是作废本次番茄并计一次 voidedCount，
-        // 与「完成」相反），因此保持禁用，不接入既有能力。
-        // 更多：计时页当前没有「更多」菜单能力（回清单、通知权限已有独立入口），因此保持禁用。
+        if (actionMore != null) {
+            actionMore.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onActionMore();
+                }
+            });
+        }
         Ui.setEnabledVisible(actionComplete, false);
-        Ui.setEnabledVisible(actionMore, false);
+        Ui.setEnabledVisible(actionMore, true);
 
         // 真实背板模糊：氛围背景层 + 顶部插画带渲染成整页唯一一份磨砂背板，动作卡各自采样。
         backdropProvider = new GlassBackdropProvider();
@@ -319,6 +335,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             interruptSheet.dismiss();
             interruptSheet = null;
         }
+        if (statsSheet != null) {
+            statsSheet.dismiss();
+            statsSheet = null;
+        }
+        statsSheetContent = null;
         if (markDialog != null && markDialog.isShowing()) {
             markDialog.dismiss();
         }
@@ -348,6 +369,8 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         actionResume = null;
         actionComplete = null;
         actionMore = null;
+        statsSheet = null;
+        statsSheetContent = null;
         ambientBack = null;
         todayRoot = null;
         backdrop = null;
@@ -424,10 +447,19 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         }
         applyPrimaryText(textRes);
 
-        // 动作行可用态（设计稿 §2.5）：暂停仅运行中可用，继续仅暂停中可用；
-        // 完成 / 更多当前无可接的既有能力，保持禁用态（理由见 onViewCreated 的注释）。
+        // 动作行可用态（设计稿 §2.5）：
+        //  · 暂停仅运行中可用；
+        //  · 继续仅暂停中可用；
+        //  · 完成恒不可用（引擎无「提前完成本次番茄」端点，/api/timer/stop 是作废语义）；
+        //  · 更多恒可用（打开既有今日番茄统计弹层）。
         Ui.setEnabledVisible(actionPause, running);
         Ui.setEnabledVisible(actionResume, paused);
+        Ui.setEnabledVisible(actionComplete, false);
+        Ui.setEnabledVisible(actionMore, true);
+        // 弹层开着时同步刷新统计数字与当前任务列表
+        if (statsSheet != null && statsSheet.isShowing()) {
+            refreshStatsSheet();
+        }
 
         // PLAN-16 J2：运行中 = 深蓝液态玻璃（与番茄环对比）；空闲 / 暂停中 / 去清单 = 番茄液态玻璃；
         // 状态切换瞬间触发液面涌动（开始 / 继续 = burst，其余 pulse），首次渲染不播。
@@ -533,6 +565,114 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         AppState s = controller.state();
         if (s == null || !s.timer.isPaused()) return;
         controller.write("POST", "/api/timer/resume", null);
+    }
+
+    /**
+     * 动作行「更多」：打开既有弹层 sheet_today_stats。
+     * 该布局与文案（今日番茄 / 作废 / 剩余三格统计 + 设置当前任务 + 去清单 + 关闭）是项目既有资产，
+     * 此前没有入口，本轮把它接到动作行上；不新增业务，只复用既有布局与既有接口。
+     */
+    private void onActionMore() {
+        if (getContext() == null) return;
+        if (statsSheet != null && statsSheet.isShowing()) return;
+        statsSheet = GlassSheet.show(requireContext(), R.layout.sheet_today_stats, new GlassSheet.Binder() {
+            @Override
+            public void bind(View content, final BottomSheetDialog dialog) {
+                statsSheetContent = content;
+                content.setBackground(createSheetTicket(0.18f));
+                content.findViewById(R.id.btn_today_go_list).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        dialog.dismiss();
+                        toListTab();
+                    }
+                });
+                content.findViewById(R.id.btn_today_close).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        dialog.dismiss();
+                    }
+                });
+                dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface d) {
+                        statsSheet = null;
+                        statsSheetContent = null;
+                    }
+                });
+                refreshStatsSheet();
+            }
+        });
+    }
+
+    /** 刷新今日番茄统计弹层：今日番茄数 / 作废数 / 剩余方格数 + 当前任务列表。 */
+    private void refreshStatsSheet() {
+        View content = statsSheetContent;
+        if (content == null || controller == null) return;
+        AppState s = controller.state();
+        if (s == null) return;
+        TextView todayStat = (TextView) content.findViewById(R.id.tv_stat_today);
+        TextView voidedStat = (TextView) content.findViewById(R.id.tv_stat_voided);
+        TextView remainStat = (TextView) content.findViewById(R.id.tv_stat_remaining);
+        if (todayStat != null) todayStat.setText(String.valueOf(s.today.pomodorosCompleted));
+        if (voidedStat != null) voidedStat.setText(String.valueOf(s.timer.voidedCount));
+        if (remainStat != null) remainStat.setText(String.valueOf(remainingBoxes(s)));
+        // 计时中（运行或暂停）不允许切换当前任务，与清单页同一条口径
+        boolean locked = s.timer.isRunning() || s.timer.isPaused();
+        View lockHint = content.findViewById(R.id.tv_today_pick_lock);
+        if (lockHint != null) lockHint.setVisibility(locked ? View.VISIBLE : View.GONE);
+        rebuildPickList(content, s, locked);
+    }
+
+    /** 今日剩余未消耗的预估方格数 = 原始预估总数 − 已消耗方格数。 */
+    private int remainingBoxes(AppState s) {
+        int used = 0;
+        for (CommittedEntry e : s.today.committed) {
+            used += e.usedSlots();
+        }
+        return Math.max(0, s.today.totalReserved() - used);
+    }
+
+    /** 重建「设置当前任务」列表：点选一行 → POST /api/today/pick（计时中锁定并提示）。 */
+    private void rebuildPickList(View content, AppState s, boolean locked) {
+        ViewGroup container = (ViewGroup) content.findViewById(R.id.today_pick_container);
+        if (container == null) return;
+        container.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (final CommittedEntry entry : s.today.committed) {
+            View row = inflater.inflate(R.layout.item_today_pick, container, false);
+            TextView title = (TextView) row.findViewById(R.id.pick_title);
+            TextView check = (TextView) row.findViewById(R.id.pick_check);
+            if (title != null) title.setText(entry.title);
+            boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
+            if (check != null) check.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
+            if (locked) {
+                row.setEnabled(false);
+                row.setAlpha(0.45f);
+            } else {
+                row.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        pickCurrentActivity(entry.activityId);
+                    }
+                });
+            }
+            container.addView(row);
+        }
+    }
+
+    /** 切换当前任务（POST /api/today/pick）；计时中给出既有锁定提示。 */
+    private void pickCurrentActivity(String activityId) {
+        if (controller == null) return;
+        AppState s = controller.state();
+        if (s == null) return;
+        if (s.timer.isRunning() || s.timer.isPaused()) {
+            feedback(getString(R.string.today_pick_lock_reason));
+            return;
+        }
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("activityId", activityId);
+        controller.write("POST", "/api/today/pick", body);
     }
 
     private void startFocus() {

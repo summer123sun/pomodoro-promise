@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 番茄图标（20dp）：番茄红果实 + 绿叶，用于任务卡「已完成/预估」胶囊与底部汇总胶囊。
+     颜色直接绑既有 token（tomato / ok_text / glass_warm），不新增色值。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/ok_text"
+        android:pathData="M12,6.6C10.3,3.3 6.8,2.2 4.4,3.1C5.1,6 7.7,8 10.9,8Z" />
+    <path
+        android:fillColor="@color/ok_text"
+        android:pathData="M12,6.6C13.7,3.3 17.2,2.2 19.6,3.1C18.9,6 16.3,8 13.1,8Z" />
+    <path
+        android:fillColor="@color/tomato"
+        android:pathData="M12,7.4C16.4,7.4 19.7,10.4 19.7,14.1C19.7,17.8 16.3,21 12,21C7.7,21 4.3,17.8 4.3,14.1C4.3,10.4 7.7,7.4 12,7.4Z" />
+    <path
+        android:fillColor="@color/glass_warm"
+        android:pathData="M8.5,11.4C9.3,10.2 10.5,9.6 11.6,9.8C10.5,10.7 9.8,11.9 9.6,13.2C9.1,12.7 8.7,12.1 8.5,11.4Z" />
+</vector>

@@ -47,6 +47,7 @@ import com.xy.promisepromise.R;
 import com.xy.promisepromise.model.ActivityItem;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.CommittedEntry;
+import com.xy.promisepromise.model.RecordRow;
 import com.xy.promisepromise.model.TimerState;
 import com.xy.promisepromise.model.UnplannedItem;
 
@@ -63,52 +64,26 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 清单页（PLAN-12 F1 卡片舞台，业务逻辑沿用 PLAN-10 D1）：无页头卡片舞台 + 周刻度尺 + 选中任务简况票根 + 3 张票签入口行。
+ * 清单页（清单页重排 · 本轮 §C）：按参考图版式重排为「顶部插画带 → 今日任务进度卡 → 进行中的任务（标题行 + 任务卡列表）
+ * → 紧凑入口行 → ＋新建任务描边按钮 → 底部汇总胶囊」。
  *
- * 结构（PLAN-12 F2）：
- *   1) 卡片舞台（TicketFanView today_cards_container）：数据 = today.committed，item_ticket_card 190×268dp，
- *      七套纸色 + 主插画与漂浮小装饰按索引轮换，票面只显示任务名称，TicketDrawable 撕口虚线约在 0.56 处（F4）；
- *      有今日承诺时卡组只放任务卡（左上一张 + 右下一张）；无承诺时舞台居中另显示虚线加号票根卡 item_ticket_add_card
- *      （add_ticket_body 整卡点击进入今日任务清单页并自动展开新建表单；新建入口已迁入详情页，PLAN-13 G1）；
- *      点选中卡 / 「详情 ›」→ TaskDetailActivity 今日任务清单页；点侧卡或左右滑动沿用 POST /api/today/pick（计时中锁定提示）；
- *   2) 一周刻度尺（view_week_ruler，周一~周日 + 日号 + 圆点，今天番茄红细针，纯装饰）；
- *   3) 今日活动大卡 today_activity_panel（PLAN-13 G2：LiquidGlassPanelView 浅色磨砂液态玻璃，32dp 圆角，标题行 + 动态日期）：
- *      内部白色悬浮小卡：overview_card（今日总览：LiquidOrbView 番茄液面球 + RollingNumberView 滚动数字 + SegmentProgressView
- *      分段进度 + MarkBeadsView 打断珠，tv_overview_pomo/done/marks 标签保留）、
- *      current_card（当前任务：标题 / TomatoTokensView 番茄图形 / current_metrics 标签 / current_marks 内外部打断徽章；
- *      已移除「当前任务」标题行、详情入口、开始专注 / 更多操作、提示与锁定提示、SlotsView）、
- *      card_future（sheet_future）/ card_activities（sheet_activities）/ card_urgent（sheet_urgent）三张入口浮卡。
+ * 结构：
+ *   1) 顶部插画带 list_hero（ListHeroView 自绘：暖粉奶油渐变 + 柔光太阳 + 幼苗 + 飘叶，向页面底端淡出）；
+ *   2) 今日任务进度卡 today_panel（暖白玻璃 GlassPanelDrawable.warmWhite）：
+ *      左「N / M 已完成」（N = 今日承诺任务数，M = 已完成数）+ 右 TodayProgressView 番茄色圆角进度条 +
+ *      鼓励语（有进度 / 全部完成 / 尚无承诺 三态）+ 右上动态日期与日历图标；
+ *   3) 一周刻度尺 view_week_ruler（紧凑一行，保留在今日任务卡下方，纯装饰）；
+ *   4) 「进行中的任务」分组标题行 section_header（番茄色圆点 + 粗体标题 + 右侧「查看全部 ›」→ 全部任务弹层）；
+ *   5) 任务卡列表 task_list_container（每条一张暖白玻璃卡：圆形勾选 / 任务名 / 分类 chip / 计划时间 / 番茄胶囊）：
+ *      点卡片进任务详情，长按卡片设为当前活动（POST /api/today/pick，计时中锁定提示），点圆圈完成 / 撤销完成；
+ *   6) 紧凑入口行 entry_pills_row：未来任务 / 全部任务 / 紧急事项三个入口（参考图没有，但必须保持可达）；
+ *   7) 「＋ 新建任务」描边按钮 btn_add_task（进入今日任务清单页并展开新建表单，复用既有新建入口）；
+ *   8) 底部汇总胶囊 summary_capsule：今日专注番茄数 + 连续专注分钟数 + 柱状图图标。
  *
- * 任务新建 / 编辑 / 删除已迁入今日任务清单页（TaskDetailActivity，PLAN-13 G1）；原 showActivityDialog 保留供内部兼容。
+ * 任务新建 / 编辑 / 删除仍在今日任务清单页（TaskDetailActivity，PLAN-13 G1）；原 showActivityDialog 保留供内部兼容。
  */
 public class ListFragment extends Fragment implements AppController.Listener {
 
-    /** 七套票根卡装饰插画（按索引轮换，对应纸色在 bindTicketCard 中决定） */
-    private static final int[] CARD_DECO = {
-            R.drawable.deco_tomato_garden, R.drawable.deco_night_cat, R.drawable.deco_mint_leaf,
-            R.drawable.deco_cream_bird, R.drawable.deco_cloud_whale, R.drawable.deco_paper_rabbit,
-            R.drawable.deco_butterfly_garden
-    };
-    /** 每套样式右上角（task_float_a）/ 左边缘（task_float_b）的漂浮小装饰（PLAN-12 F4） */
-    private static final int[][] CARD_FLOAT_DECO = {
-            { R.drawable.deco_float_leaf, R.drawable.deco_float_sparkle },
-            { R.drawable.deco_float_sparkle, R.drawable.deco_float_bubble },
-            { R.drawable.deco_float_leaf, R.drawable.deco_float_bubble },
-            { R.drawable.deco_float_cloud, R.drawable.deco_float_sparkle },
-            { R.drawable.deco_float_bubble, R.drawable.deco_float_cloud },
-            { R.drawable.deco_float_paw, R.drawable.deco_float_leaf },
-            { R.drawable.deco_float_butterfly, R.drawable.deco_float_sparkle }
-    };
-    /** 漂浮小装饰着色（夜间猫用 tile_amber / tile_teal 浅色，浅色纸用柔和深色 token） */
-    private static final int[][] CARD_FLOAT_TINT = {
-            { R.color.ok_text, R.color.warn_text },
-            { R.color.tile_amber, R.color.tile_teal },
-            { R.color.ok_text, R.color.stat_text },
-            { R.color.stat_text, R.color.warn_text },
-            { R.color.stat_text, R.color.indigo },
-            { R.color.tomato, R.color.ok },
-            { R.color.stat_text, R.color.warn_text }
-    };
     private static final String[] WEEKDAYS = { "周一", "周二", "周三", "周四", "周五", "周六", "周日" };
 
     private AppController controller;
@@ -125,53 +100,39 @@ public class ListFragment extends Fragment implements AppController.Listener {
                     if (backdrop != null && listScroll != null) {
                         backdrop.setScrollOffset(listScroll.getScrollY());
                     }
+                    // 插画带飘叶在页面滚动后暂停（滚出视野后不再逐帧重绘）
+                    if (listHero != null) {
+                        listHero.setAnimationsPaused(listScroll != null && listScroll.getScrollY() > 0);
+                    }
                 }
             };
 
-    // ---- 今日任务卡片舞台 ----
-    private TicketFanView todayCardsContainer;
+    // ---- 顶部插画带 / 今日任务进度卡 ----
+    private ListHeroView listHero;
+    private View todayPanel;
+    private TextView tvActivityDate;
+    private TextView tvTodayRatio;
+    private TextView tvTodayEncourage;
+    private TodayProgressView todayProgress;
+
+    // ---- 任务卡列表 ----
+    private LinearLayout taskListContainer;
     private View weekRuler;
     private String selectedActivityId;
     private String lastStateCurrentId;
     private String lastCardsSignature;
-    private String lastStyledSelectedId;
-    /** 卡片存根插画漂浮 / 摇摆持续动效（重建卡片与 onDestroyView 时取消，防泄漏） */
-    private final List<Animator> cardAnimators = new ArrayList<Animator>();
 
-    // ---- 今日活动大卡 / 今日总览浮卡 ----
-    private View overviewCard;
-    private TextView tvActivityDate;
-    private LiquidOrbView overviewOrb;
-    private RollingNumberView tvOverviewPomos;
-    private TextView tvOverviewDone;
-    private TextView tvOverviewMarks;
-    private SegmentProgressView overviewSegments;
-    private MarkBeadsView overviewBeads;
-
-    // ---- 当前选中任务浮卡 ----
-    private View currentCard;
-    private TextView currentTitle;
-    private TextView currentMetrics;
-    private TextView currentEmptyHint;
-    private TomatoTokensView currentTokens;
-    private LinearLayout currentMarks;
-    private View badgeInner;
-    private View badgeOuter;
-    private TextView tvInnerMarks;
-    private TextView tvOuterMarks;
-    private int lastBadgeInner = -1;
-    private int lastBadgeOuter = -1;
-    private Animator badgeInnerBreath;
-    private Animator badgeOuterBreath;
-    private ObjectAnimator currentCardFloatAnimator;
-
-    // ---- 紧凑入口卡 ----
+    // ---- 紧凑入口 / 新建任务 / 底部汇总 ----
     private View cardFuture;
     private TextView tvFutureSummary;
     private View cardActivities;
     private TextView tvActivityCount;
     private View cardUrgent;
     private TextView tvUrgentSummary;
+    private View btnAddTask;
+    private View btnViewAll;
+    private View summaryCapsule;
+    private TextView tvSummary;
 
     // ---- BottomSheet ----
     private BottomSheetDialog activitiesSheet;
@@ -236,36 +197,29 @@ public class ListFragment extends Fragment implements AppController.Listener {
             listScroll.getViewTreeObserver().addOnScrollChangedListener(scrollListener);
             backdrop.setScrollOffset(listScroll.getScrollY());
         }
-        todayCardsContainer = v.findViewById(R.id.today_cards_container);
-        todayCardsContainer.setOnFanSelectListener(new TicketFanView.OnFanSelectListener() {
-            @Override
-            public void onFanSelect(int index) {
-                onFanStubSelect(index);
-            }
-        });
-        setupWeekRuler(v);
-
-        overviewCard = v.findViewById(R.id.overview_card);
+        listHero = v.findViewById(R.id.list_hero);
+        todayPanel = v.findViewById(R.id.today_panel);
         tvActivityDate = v.findViewById(R.id.tv_activity_date);
-        overviewOrb = v.findViewById(R.id.overview_orb);
-        tvOverviewPomos = v.findViewById(R.id.tv_overview_pomos);
-        tvOverviewDone = v.findViewById(R.id.tv_overview_done);
-        tvOverviewMarks = v.findViewById(R.id.tv_overview_marks);
-        overviewSegments = v.findViewById(R.id.overview_segments);
-        overviewBeads = v.findViewById(R.id.overview_beads);
+        tvTodayRatio = v.findViewById(R.id.tv_today_ratio);
+        tvTodayEncourage = v.findViewById(R.id.tv_today_encourage);
+        todayProgress = v.findViewById(R.id.today_progress);
+        taskListContainer = v.findViewById(R.id.task_list_container);
+        btnAddTask = v.findViewById(R.id.btn_add_task);
+        btnViewAll = v.findViewById(R.id.btn_view_all);
+        summaryCapsule = v.findViewById(R.id.summary_capsule);
+        tvSummary = v.findViewById(R.id.tv_summary);
 
-        currentCard = v.findViewById(R.id.current_card);
-        currentTitle = v.findViewById(R.id.current_title);
-        currentEmptyHint = v.findViewById(R.id.current_empty_hint);
-        currentTokens = v.findViewById(R.id.current_tokens);
-        currentMetrics = v.findViewById(R.id.current_metrics);
-        currentMarks = v.findViewById(R.id.current_marks);
-        badgeInner = v.findViewById(R.id.badge_inner_marks);
-        badgeOuter = v.findViewById(R.id.badge_outer_marks);
-        tvInnerMarks = v.findViewById(R.id.tv_inner_marks);
-        tvOuterMarks = v.findViewById(R.id.tv_outer_marks);
-        lastBadgeInner = -1;
-        lastBadgeOuter = -1;
+        // 暖白玻璃材质：今日任务卡 / 底部汇总胶囊（与回顾页同一套材质，见 GlassPanelDrawable.warmWhite）
+        if (todayPanel != null) {
+            todayPanel.setBackground(GlassPanelDrawable.warmWhite(requireContext())
+                    .setCornerRadiusDp(26f).setPressable(false));
+        }
+        if (summaryCapsule != null) {
+            summaryCapsule.setBackground(GlassPanelDrawable.warmWhite(requireContext())
+                    .setCornerRadiusDp(24f).setPressable(false));
+        }
+
+        setupWeekRuler(v);
 
         cardFuture = v.findViewById(R.id.card_future);
         tvFutureSummary = v.findViewById(R.id.tv_future_summary);
@@ -292,17 +246,31 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 showUrgentSheet();
             }
         });
+        // 「＋ 新建任务」：进入今日任务清单页并自动展开新建任务表单（复用既有新建入口）
+        if (btnAddTask != null) {
+            btnAddTask.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    openTaskDetail(null);
+                }
+            });
+        }
+        // 「查看全部 ›」：打开全部任务弹层
+        if (btnViewAll != null) {
+            btnViewAll.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showActivitiesSheet();
+                }
+            });
+        }
 
         // 按压回弹 / 玻璃高光（PLAN-9 §3）
         Motion.pressSquash(cardFuture);
         Motion.pressSquash(cardActivities);
         Motion.pressSquash(cardUrgent);
-
-        // 本轮 §A：当前任务浮卡挂一层微动装饰（叶片轻摆 + 光点闪烁）。
-        // 装饰层以 index 0 加在卡片容器内，绘制层级落在卡片内容之下，压不住卡片里的文字与数字。
-        GardenDecorView.attach(currentCard,
-                GardenDecorView.mask(GardenDecorView.KIND_LEAF, GardenDecorView.KIND_SPARKLE),
-                GardenDecorView.ANCHOR_BOTTOM_RIGHT, 11, 1, 0.8f);
+        Motion.pressSquash(btnAddTask);
+        Motion.pressSquash(btnViewAll);
 
         v.post(new Runnable() {
             @Override
@@ -353,51 +321,25 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
     }
 
-    /** 票扇滑动切换回调：交给现有点击/选中逻辑（计时忙时同样锁定提示，不改 pick 语义）。 */
-    private void onFanStubSelect(int index) {
-        AppState s = controller == null ? null : controller.state();
-        if (s == null) return;
-        List<CommittedEntry> committed = s.today.committed;
-        // 卡组只包含今日承诺任务卡（空态仅有加号卡，不会触发滑动回调）
-        if (index < 0 || index >= committed.size()) return;
-        onTaskCardClick(committed.get(index));
-    }
-
-    /** 页面进入：页头 / 分区 / 简况卡 / 入口卡错峰 3D 上浮 + 玻璃高光扫过一次（尊重系统动画开关）。 */
+    /** 页面进入：插画带 / 今日任务卡 / 刻度尺 / 入口行 / 底部胶囊错峰 3D 上浮（尊重系统动画开关）。 */
     private void playEntrance() {
         if (entered) return;
         entered = true;
         long step = 70L;
-        Motion.enterStagger(step, todayCardsContainer, weekRuler);
-        // PLAN-14 §1.3：总览卡 / 当前任务卡入场略加强（上浮 28dp + 0.94 缩放 + 11° 轻 3D 翻入）
-        Motion.enterUp3D(overviewCard, step * 2, 28f, 0.94f, 11f, 520L);
-        Motion.enterUp3D(currentCard, step * 3, 28f, 0.94f, 11f, 520L);
-        Motion.enterUp3D(cardFuture, step * 4, 20f, 0.96f, 8f, Motion.ENTER);
-        Motion.enterUp3D(cardActivities, step * 5, 20f, 0.96f, 8f, Motion.ENTER);
-        Motion.enterUp3D(cardUrgent, step * 6, 20f, 0.96f, 8f, Motion.ENTER);
+        Motion.enterStagger(step, listHero, todayPanel, weekRuler);
+        Motion.enterUp3D(cardFuture, step * 2, 20f, 0.96f, 8f, Motion.ENTER);
+        Motion.enterUp3D(cardActivities, step * 3, 20f, 0.96f, 8f, Motion.ENTER);
+        Motion.enterUp3D(cardUrgent, step * 4, 20f, 0.96f, 8f, Motion.ENTER);
+        Motion.enterUp3D(btnAddTask, step * 5, 18f, 0.97f, 6f, Motion.ENTER);
+        Motion.enterUp3D(summaryCapsule, step * 6, 18f, 0.97f, 6f, Motion.ENTER);
         startEntrySheenLoops();
-        currentCard.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (getView() == null) return;
-                Motion.sheen(currentCard, 22f);
-            }
-        }, 140L);
-        currentCard.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (getView() == null) return;
-                startCurrentCardFloat();
-            }
-        }, 800L);
     }
 
     /** 三张入口浮卡错峰周期微光扫过（PLAN-14 §1.3）：每 11~13s 低 α 扫过一次，不常驻，尊重动画开关。 */
     private void startEntrySheenLoops() {
         if (getContext() == null || !Motion.animationsEnabled(requireContext())) return;
-        scheduleEntrySheen(cardFuture, 2600L, 11000L);
-        scheduleEntrySheen(cardActivities, 5800L, 13000L);
-        scheduleEntrySheen(cardUrgent, 9000L, 12000L);
+        scheduleEntrySheen(todayPanel, 2600L, 11000L);
+        scheduleEntrySheen(summaryCapsule, 5800L, 13000L);
     }
 
     private void scheduleEntrySheen(final View target, long initialDelay, final long periodMs) {
@@ -468,8 +410,6 @@ public class ListFragment extends Fragment implements AppController.Listener {
             if (vto.isAlive()) vto.removeOnScrollChangedListener(scrollListener);
         }
         backdrop = null;
-        cancelCurrentCardAnimators();
-        cancelCardAnimators();
         super.onDestroyView();
     }
 
@@ -523,11 +463,11 @@ public class ListFragment extends Fragment implements AppController.Listener {
         selected.retainAll(committable);
 
         syncSelection(s);
-        renderOverview(s);
-        renderTodayCards(s);
-        renderDetail(s);
+        renderTodayCard(s);
+        renderTaskList(s);
         renderEntryCards(s);
         renderUrgentCard(s);
+        renderSummary(s);
         updateCommitButton();
 
         // 弹窗打开时同步刷新其中的列表（如 pick 后 ● / ○ 立即更新）
@@ -593,8 +533,11 @@ public class ListFragment extends Fragment implements AppController.Listener {
 
     // ---------------- 今日活动总览 + 今日任务卡片舞台 ----------------
 
-    /** 今日总览浮卡（PLAN-13 G2）：动态日期 / 液面球 + 滚动数字 / 分段完成进度 / 打断珠（每次 render 刷新并平滑过渡）。 */
-    private void renderOverview(AppState s) {
+    /**
+     * 今日任务进度卡（本轮 §C）：左「N / M 已完成」+ 右番茄色圆角进度条 + 鼓励语 + 右上动态日期。
+     * 口径：N = 今日承诺任务数（today.committed 条数），M = 其中已完成数（completed 标记）。
+     */
+    private void renderTodayCard(AppState s) {
         if (tvActivityDate != null) {
             LocalDate today = LocalDate.now();
             String monthDay = String.format(Locale.CHINA, "%d月%d日",
@@ -602,335 +545,236 @@ public class ListFragment extends Fragment implements AppController.Listener {
             tvActivityDate.setText(getString(R.string.list_date_fmt,
                     monthDay, WEEKDAYS[today.getDayOfWeek().getValue() - 1]));
         }
-        // PLAN-13 G3：总览口径统一为「今日番茄进度」= 今日已完成番茄数 / 今日承诺任务的预估槽位（slots）总数
-        int completedPomos = s.today.pomodorosCompleted;
-        int plannedPomos = 0;
-        int innerMarks = 0;
-        int outerMarks = 0;
+        int total = s.today.committed.size();
+        int done = 0;
         for (CommittedEntry e : s.today.committed) {
-            plannedPomos += e.slots.size();
-            innerMarks += e.internalMarks.size();
-            outerMarks += e.externalMarks.size();
+            if (e.completed) done++;
         }
-        int marks = innerMarks + outerMarks;
-        float ratio = plannedPomos <= 0 ? 0f : Math.min(1f, completedPomos / (float) plannedPomos);
-        if (overviewOrb != null) overviewOrb.setLevel(ratio);
-        if (tvOverviewPomos != null) tvOverviewPomos.setNumber(completedPomos, true);
-        if (overviewSegments != null) overviewSegments.setProgress(completedPomos, plannedPomos);
-        if (overviewBeads != null) overviewBeads.setCounts(innerMarks, outerMarks);
-        if (tvOverviewDone != null) {
-            tvOverviewDone.setText(plannedPomos <= 0
-                    ? getString(R.string.overview_pomo_empty)
-                    : getString(R.string.overview_pomo_progress_fmt, completedPomos, plannedPomos));
+        if (tvTodayRatio != null) {
+            tvTodayRatio.setText(numericText(done + " / " + total, R.font.nunito_bold));
         }
-        if (tvOverviewMarks != null) {
-            tvOverviewMarks.setText(getString(R.string.overview_marks_today_fmt, marks));
+        if (todayProgress != null) {
+            todayProgress.setProgress(done, total);
         }
-    }
-
-    private void renderTodayCards(AppState s) {
-        if (todayCardsContainer == null) return;
-        final List<CommittedEntry> committed = s.today.committed;
-        final boolean empty = committed.isEmpty();
-        // 新建入口已迁入今日任务清单页（PLAN-13 G1）；空态舞台居中仍显示加号票根卡 item_ticket_add_card
-        StringBuilder sig = new StringBuilder();
-        for (CommittedEntry e : committed) {
-            sig.append(e.activityId).append('|').append(e.title)
-                    .append('|').append(e.completed ? 1 : 0)
-                    .append(';');
-        }
-        String nextSig = sig.toString();
-        boolean rebuild = !nextSig.equals(lastCardsSignature);
-        if (rebuild) {
-            lastCardsSignature = nextSig;
-            cancelCardAnimators();
-            LayoutInflater inflater = LayoutInflater.from(requireContext());
-            List<View> cards = new ArrayList<View>();
-            int selectedIndex = 0;
-            if (empty) {
-                // 空态：舞台居中只显示虚线加号票根卡 item_ticket_add_card（add_ticket_body 点击新建）
-                View addCard = inflater.inflate(R.layout.item_ticket_add_card, todayCardsContainer, false);
-                bindAddTicketCard(addCard);
-                final View addBody = addCard.findViewById(R.id.add_ticket_body);
-                if (addBody != null) {
-                    addBody.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            openTaskDetail(null);
-                        }
-                    });
-                    Motion.pressSquash(addBody);
-                }
-                ImageView sprout = addCard.findViewById(R.id.add_deco);
-                if (sprout != null) startCardDecoAnimation(sprout, 0);
-                cards.add(addCard);
-                todayCardsContainer.setCards(cards, 0, true);
-                lastStyledSelectedId = null;
-                return;
+        if (tvTodayEncourage != null) {
+            if (total <= 0) {
+                tvTodayEncourage.setText(R.string.list_encourage_empty);
+            } else if (done >= total) {
+                tvTodayEncourage.setText(R.string.list_encourage_done);
+            } else {
+                tvTodayEncourage.setText(R.string.list_encourage_progress);
             }
-            for (int i = 0; i < committed.size(); i++) {
-                final CommittedEntry entry = committed.get(i);
-                View card = inflater.inflate(R.layout.item_ticket_card, todayCardsContainer, false);
-                card.setTag(entry.activityId);
-                bindTicketCard(card, entry, i);
-                View body = card.findViewById(R.id.task_card_body);
-                if (body != null) {
-                    body.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            onTaskCardClick(entry);
-                        }
-                    });
-                }
-                cards.add(card);
-                if (entry.activityId.equals(selectedActivityId)) selectedIndex = i;
-            }
-            todayCardsContainer.setCards(cards, selectedIndex, true);
-            lastStyledSelectedId = selectedActivityId;
-        } else {
-            if (empty) return;
-            int selectedIndex = 0;
-            if (selectedActivityId != null) {
-                for (int i = 0; i < committed.size(); i++) {
-                    if (selectedActivityId.equals(committed.get(i).activityId)) {
-                        selectedIndex = i;
-                        break;
-                    }
-                }
-            }
-            boolean selectionChanged = lastStyledSelectedId != null
-                    && !lastStyledSelectedId.equals(selectedActivityId);
-            if (selectionChanged) {
-                todayCardsContainer.setSelectedIndex(selectedIndex, true);
-                lastStyledSelectedId = selectedActivityId;
-            }
-        }
-    }
-
-    /** 加号票根卡纸面：白纸 TicketDrawable（撕口 + 虚线位于 0.72，存根区放小芽）。 */
-    private void bindAddTicketCard(View addCard) {
-        if (addCard == null) return;
-        View addBody = addCard.findViewById(R.id.add_ticket_body);
-        if (addBody == null) return;
-        TicketDrawable bg = new TicketDrawable(requireContext());
-        bg.setPaperColor(color(R.color.card));
-        bg.setEdgeColor(color(R.color.line_strong));
-        bg.setDashColor(color(R.color.line_strong));
-        bg.setTearFraction(0.72f);
-        bg.setTearRadiusDp(8f);
-        bg.setDashInsetDp(12f);
-        bg.setShadowEnabled(true);
-        bg.setHighlightEnabled(true);
-        addBody.setBackground(bg);
-    }
-
-    /** 票根卡绑定（PLAN-12 F1 / F4）：只显示任务名称，七套纸色 + 放大主插画 + 两枚漂浮小装饰按索引轮换，撕口虚线约 0.56。 */
-    private void bindTicketCard(View card, final CommittedEntry entry, int index) {
-        View body = card.findViewById(R.id.task_card_body);
-        TextView title = card.findViewById(R.id.task_title);
-        ImageView deco = card.findViewById(R.id.task_deco);
-        if (body == null || title == null) return;
-
-        int style = index % 7;
-        int titleColor = R.color.ink;
-        TicketDrawable bg = new TicketDrawable(requireContext());
-        bg.setTearFraction(0.56f);
-        bg.setTearRadiusDp(8f);
-        bg.setDashInsetDp(12f);
-        bg.setShadowEnabled(true);
-        bg.setDepthEnabled(true);
-        bg.setLift(6f);
-        switch (style) {
-            case 1:
-                // 1 夜色猫：deep → deep_2 渐变 + on_deep 字
-                bg.setGradient(color(R.color.deep), color(R.color.deep_2));
-                bg.setDashColor(color(R.color.on_deep_muted));
-                bg.setEdgeColor(color(R.color.glass_rim));
-                bg.setHighlightEnabled(true);
-                titleColor = R.color.on_deep;
-                break;
-            case 2:
-                // 2 薄荷叶：tile_teal
-                bg.setPaperColor(color(R.color.tile_teal));
-                bg.setDashColor(color(R.color.line_strong));
-                bg.setEdgeColor(color(R.color.line_strong));
-                bg.setHighlightEnabled(true);
-                break;
-            case 3:
-                // 3 奶油小鸟：tile_amber
-                bg.setPaperColor(color(R.color.tile_amber));
-                bg.setDashColor(color(R.color.line_strong));
-                bg.setEdgeColor(color(R.color.line_strong));
-                bg.setHighlightEnabled(true);
-                break;
-            case 4:
-                // 4 云朵鲸鱼：tile_indigo
-                bg.setPaperColor(color(R.color.tile_indigo));
-                bg.setDashColor(color(R.color.line_strong));
-                bg.setEdgeColor(color(R.color.line_strong));
-                bg.setHighlightEnabled(true);
-                break;
-            case 5:
-                // 5 白纸兔：白纸 card
-                bg.setPaperColor(color(R.color.card));
-                bg.setDashColor(color(R.color.line_strong));
-                bg.setEdgeColor(color(R.color.line));
-                bg.setHighlightEnabled(true);
-                break;
-            case 6:
-                // 6 蝴蝶花园：tile_tomato
-                bg.setPaperColor(color(R.color.tile_tomato));
-                bg.setDashColor(color(R.color.line_strong));
-                bg.setEdgeColor(color(R.color.line_strong));
-                bg.setHighlightEnabled(true);
-                break;
-            default:
-                // 0 番茄园：tile_tomato
-                bg.setPaperColor(color(R.color.tile_tomato));
-                bg.setDashColor(color(R.color.line_strong));
-                bg.setEdgeColor(color(R.color.line_strong));
-                bg.setHighlightEnabled(true);
-                break;
-        }
-        body.setBackground(bg);
-
-        title.setText(entry.title);
-        title.setTextColor(color(titleColor));
-        title.setPaintFlags(entry.completed
-                ? (title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
-                : (title.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
-        body.setAlpha(entry.completed ? 0.86f : 1f);
-
-        if (deco != null) {
-            deco.setImageResource(CARD_DECO[style]);
-            startCardFloatAnimation(deco, index, 0, 4f, 2f, 0.98f, 1.02f);
-        }
-        ImageView floatA = card.findViewById(R.id.task_float_a);
-        ImageView floatB = card.findViewById(R.id.task_float_b);
-        float completionAlpha = entry.completed ? 0.86f : 1f;
-        if (floatA != null) {
-            floatA.setImageResource(CARD_FLOAT_DECO[style][0]);
-            floatA.setImageTintList(ColorStateList.valueOf(color(CARD_FLOAT_TINT[style][0])));
-            floatA.setAlpha(completionAlpha);
-            startCardFloatAnimation(floatA, index, 1, 4f, 4f, 0.96f, 1.04f);
-        }
-        if (floatB != null) {
-            floatB.setImageResource(CARD_FLOAT_DECO[style][1]);
-            floatB.setImageTintList(ColorStateList.valueOf(color(CARD_FLOAT_TINT[style][1])));
-            floatB.setAlpha(completionAlpha);
-            startCardFloatAnimation(floatB, index, 2, 4f, 4f, 0.96f, 1.04f);
         }
     }
 
     /**
-     * 任务卡主插画 / 漂浮小装饰持续微动效（PLAN-12 F4）：上下漂浮 ±ampDp、左右摇摆 ±swayDeg、
-     * 缩放 scaleMin↔scaleMax，全部 REVERSE INFINITE（往返周期约 3.3~4.9s），按卡片索引与图层相位错开；
-     * 尊重 Motion.animationsEnabled()，关闭动画时复位为静止帧；同 View 重复绑定时先取消旧 Animator，
-     * View detach 时取消并从 cardAnimators 移除，重建卡片与 onDestroyView 统一取消防叠加 / 泄漏。
+     * 任务卡列表（本轮 §C）：today.committed 逐条渲染成纵向玻璃卡。
+     * 签名包含当前活动 id 与每条的完成态 / 番茄进度，只有数据变化才重建列表。
      */
-    private void startCardFloatAnimation(final View view, int index, int slot, float ampDp,
-                                         float swayDeg, float scaleMin, float scaleMax) {
-        if (view == null || getContext() == null) return;
-        Object old = view.getTag(R.id.task_deco);
-        if (old instanceof Animator) {
-            ((Animator) old).cancel();
-            cardAnimators.remove(old);
-            view.setTag(R.id.task_deco, null);
+    private void renderTaskList(AppState s) {
+        if (taskListContainer == null) return;
+        final List<CommittedEntry> committed = s.today.committed;
+        StringBuilder sig = new StringBuilder();
+        sig.append(s.today.currentActivityId).append(';');
+        for (CommittedEntry e : committed) {
+            sig.append(e.activityId).append('|').append(e.title)
+                    .append('|').append(e.completed ? 1 : 0)
+                    .append('|').append(e.usedSlots()).append('/').append(e.reservedBoxes())
+                    .append(';');
         }
-        if (!Motion.animationsEnabled(requireContext())) {
-            view.setTranslationY(0f);
-            view.setRotation(0f);
-            view.setScaleX(1f);
-            view.setScaleY(1f);
+        String nextSig = sig.toString();
+        if (nextSig.equals(lastCardsSignature)) return;
+        lastCardsSignature = nextSig;
+        taskListContainer.removeAllViews();
+        if (committed.isEmpty()) {
+            addTaskListEmptyState();
             return;
         }
-        float floatPx = ampDp * getResources().getDisplayMetrics().density;
-        long floatDuration = 1750L + ((index + slot) % 3) * 280L;
-        long swayDuration = 1650L + ((index + slot) % 4) * 240L;
-        long scaleDuration = 1900L + ((index + slot * 2) % 3) * 260L;
-        long phase = (index % 4) * 180L + slot * 320L;
-        android.view.animation.AccelerateDecelerateInterpolator ease =
-                new android.view.animation.AccelerateDecelerateInterpolator();
-        ObjectAnimator floatAnim = ObjectAnimator.ofFloat(view, "translationY", 0f, -floatPx);
-        floatAnim.setDuration(floatDuration);
-        floatAnim.setRepeatCount(ValueAnimator.INFINITE);
-        floatAnim.setRepeatMode(ValueAnimator.REVERSE);
-        floatAnim.setInterpolator(ease);
-        floatAnim.setStartDelay(phase);
-        ObjectAnimator swayAnim = ObjectAnimator.ofFloat(view, "rotation", -swayDeg, swayDeg);
-        swayAnim.setDuration(swayDuration);
-        swayAnim.setRepeatCount(ValueAnimator.INFINITE);
-        swayAnim.setRepeatMode(ValueAnimator.REVERSE);
-        swayAnim.setInterpolator(ease);
-        swayAnim.setStartDelay(phase + 140L);
-        ObjectAnimator scaleXAnim = ObjectAnimator.ofFloat(view, "scaleX", scaleMin, scaleMax);
-        scaleXAnim.setDuration(scaleDuration);
-        scaleXAnim.setRepeatCount(ValueAnimator.INFINITE);
-        scaleXAnim.setRepeatMode(ValueAnimator.REVERSE);
-        scaleXAnim.setInterpolator(ease);
-        scaleXAnim.setStartDelay(phase + 280L);
-        ObjectAnimator scaleYAnim = ObjectAnimator.ofFloat(view, "scaleY", scaleMin, scaleMax);
-        scaleYAnim.setDuration(scaleDuration);
-        scaleYAnim.setRepeatCount(ValueAnimator.INFINITE);
-        scaleYAnim.setRepeatMode(ValueAnimator.REVERSE);
-        scaleYAnim.setInterpolator(ease);
-        scaleYAnim.setStartDelay(phase + 280L);
-        final AnimatorSet set = new AnimatorSet();
-        set.playTogether(floatAnim, swayAnim, scaleXAnim, scaleYAnim);
-        view.setTag(R.id.task_deco, set);
-        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                set.cancel();
-                cardAnimators.remove(set);
-            }
-        });
-        cardAnimators.add(set);
-        set.start();
-    }
-
-    /** 存根插画持续微动效：上下漂浮 ±4dp + 轻微摇摆 ±3°（3~6s 往返）；尊重关闭动画；卡片 detach 时取消。 */
-    private void startCardDecoAnimation(final View deco, int index) {
-        if (deco == null || getContext() == null) return;
-        if (!Motion.animationsEnabled(requireContext())) return;
-        float floatPx = dp(4);
-        long floatDuration = 3200L + (index % 3) * 400L;
-        ObjectAnimator floatAnim = ObjectAnimator.ofFloat(deco, "translationY", 0f, -floatPx, 0f);
-        floatAnim.setDuration(floatDuration);
-        floatAnim.setRepeatCount(ValueAnimator.INFINITE);
-        floatAnim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        ObjectAnimator swayAnim = ObjectAnimator.ofFloat(deco, "rotation", -3f, 3f);
-        swayAnim.setDuration(1900L + (index % 2) * 300L);
-        swayAnim.setRepeatCount(ValueAnimator.INFINITE);
-        swayAnim.setRepeatMode(ValueAnimator.REVERSE);
-        swayAnim.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-        final AnimatorSet set = new AnimatorSet();
-        set.playTogether(floatAnim, swayAnim);
-        set.setStartDelay((index % 4) * 220L);
-        deco.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                set.cancel();
-                cardAnimators.remove(set);
-            }
-        });
-        cardAnimators.add(set);
-        set.start();
-    }
-
-    private void cancelCardAnimators() {
-        for (Animator animator : cardAnimators) {
-            animator.cancel();
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (CommittedEntry entry : committed) {
+            View row = inflater.inflate(R.layout.item_list_task_row, taskListContainer, false);
+            bindTaskRow(row, entry, s);
+            taskListContainer.addView(row);
         }
-        cardAnimators.clear();
+    }
+
+    /** 任务列表空态：自绘插画 + 引导文案（新建入口由页面下方「＋ 新建任务」按钮承担）。 */
+    private void addTaskListEmptyState() {
+        EmptyStateView empty = new EmptyStateView(requireContext());
+        empty.bind(R.drawable.empty_list, getString(R.string.list_today_empty_hint), "", null);
+        taskListContainer.addView(empty);
+    }
+
+    /**
+     * 任务卡绑定（本轮 §C）：
+     *  - 圆形勾选：已完成绿底白勾，未完成浅描边空心圈；点圆圈走完成 / 撤销完成（引擎 today/finish、today/undo-finish）；
+     *  - 任务名：已完成加删除线并弱化；
+     *  - 分类 chip：口径取活动自身字段（计划外标记 / 期限日期），不另存一套分类数据；
+     *  - 计划时间：活动期限（今天 / 明天 / M月d日），无期限显示「未排期」；
+     *  - 右侧胶囊：已完成格数 / 预估格数 + 番茄图标（口径同今日总览的 slots 计数）。
+     */
+    private void bindTaskRow(View row, final CommittedEntry entry, AppState s) {
+        LinearLayout body = row.findViewById(R.id.task_row_body);
+        TodoCheckView check = row.findViewById(R.id.task_check);
+        TextView title = row.findViewById(R.id.task_title);
+        TextView chip = row.findViewById(R.id.task_chip);
+        TextView chipCurrent = row.findViewById(R.id.task_chip_current);
+        ImageView clockIcon = row.findViewById(R.id.task_clock_icon);
+        TextView planTime = row.findViewById(R.id.task_plan_time);
+        View pill = row.findViewById(R.id.task_pill);
+        TextView pillText = row.findViewById(R.id.task_pill_text);
+        if (body == null || check == null || title == null) return;
+
+        body.setBackground(GlassPanelDrawable.warmWhite(requireContext())
+                .setCornerRadiusDp(22f).setPressable(true));
+
+        // 勾选圈配色：已完成绿底白勾；未完成浅描边空心圈
+        if (entry.completed) {
+            check.setCheckedColors(color(R.color.ok), color(R.color.ok), color(R.color.on_primary));
+        } else {
+            check.setCheckedColors(color(R.color.tomato), color(R.color.line_strong), color(R.color.on_primary));
+        }
+        check.setOnCheckedChangeListener(null);
+        check.setChecked(entry.completed, false);
+        check.setContentDescription(getString(R.string.list_check_desc, entry.title));
+        check.setOnCheckedChangeListener(new TodoCheckView.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(TodoCheckView view, boolean isChecked) {
+                onTaskCompleteToggle(entry, isChecked);
+            }
+        });
+
+        title.setText(entry.title);
+        title.setPaintFlags(entry.completed
+                ? (title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
+                : (title.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
+        title.setAlpha(entry.completed ? 0.55f : 1f);
+
+        ActivityItem activity = findActivity(s, entry.activityId);
+        bindTaskChip(chip, activity);
+        bindPlanTime(planTime, clockIcon, activity);
+        bindPomodoroPill(pill, pillText, entry);
+
+        if (chipCurrent != null) {
+            boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
+            chipCurrent.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
+            chipCurrent.setTextColor(color(R.color.tomato_text));
+            chipCurrent.setBackgroundResource(R.color.tile_tomato);
+        }
+
+        body.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openTaskDetail(entry.activityId);
+            }
+        });
+        body.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                onPickCurrent(entry);
+                return true;
+            }
+        });
+    }
+
+    /** 按 id 找活动（任务卡需要活动自身的期限与计划外标记）。 */
+    private ActivityItem findActivity(AppState s, String activityId) {
+        if (s == null || activityId == null) return null;
+        for (ActivityItem a : s.activityList) {
+            if (activityId.equals(a.id)) return a;
+        }
+        return null;
+    }
+
+    /**
+     * 分类 chip：口径取活动自身字段推导，不另存一套分类数据。
+     * 计划外标记 → 计划外（琥珀）；期限为今天 → 今日（番茄）；期限在未来 → 计划（靛蓝）；无期限 → 随时（绿）。
+     */
+    private void bindTaskChip(TextView chip, ActivityItem activity) {
+        if (chip == null) return;
+        String text;
+        int bgRes;
+        int fgRes;
+        if (activity != null && activity.unplanned) {
+            text = getString(R.string.list_chip_unplanned);
+            bgRes = R.color.tile_amber;
+            fgRes = R.color.warn_text;
+        } else if (activity != null && isTodayDeadline(activity)) {
+            text = getString(R.string.list_chip_today);
+            bgRes = R.color.tile_tomato;
+            fgRes = R.color.tomato_text;
+        } else if (activity != null && isFutureDeadline(activity)) {
+            text = getString(R.string.list_chip_planned);
+            bgRes = R.color.tile_indigo;
+            fgRes = R.color.stat_text;
+        } else {
+            text = getString(R.string.list_chip_anytime);
+            bgRes = R.color.tile_teal;
+            fgRes = R.color.ok_text;
+        }
+        chip.setText(text);
+        chip.setTextColor(color(fgRes));
+        chip.setBackgroundResource(bgRes);
+    }
+
+    /** 活动期限是否为今天（不看完成状态）。 */
+    private boolean isTodayDeadline(ActivityItem a) {
+        if (a == null) return false;
+        LocalDate d = parseDate(a.deadline);
+        return d != null && d.equals(LocalDate.now());
+    }
+
+    /** 活动期限是否在未来（不看完成状态）。 */
+    private boolean isFutureDeadline(ActivityItem a) {
+        if (a == null) return false;
+        LocalDate d = parseDate(a.deadline);
+        return d != null && d.isAfter(LocalDate.now());
+    }
+
+    /** 计划时间：取活动期限（今天 / 明天 / M月d日），无期限显示「未排期」。 */
+    private void bindPlanTime(TextView planTime, ImageView clockIcon, ActivityItem activity) {
+        if (planTime == null) return;
+        String text;
+        if (activity != null && activity.deadline != null && !activity.deadline.trim().isEmpty()) {
+            text = friendlyDate(activity.deadline);
+        } else {
+            text = getString(R.string.list_plan_anytime);
+        }
+        planTime.setText(text);
+        if (clockIcon != null) {
+            clockIcon.setVisibility(View.VISIBLE);
+            clockIcon.setImageTintList(ColorStateList.valueOf(color(R.color.muted_ink)));
+        }
+    }
+
+    /** 右侧番茄胶囊：已完成格数 / 预估格数（口径同今日总览的 slots 计数）。 */
+    private void bindPomodoroPill(View pill, TextView pillText, CommittedEntry entry) {
+        int used = entry.usedSlots();
+        int reserved = entry.reservedBoxes();
+        if (pillText == null) return;
+        pillText.setText(numericText(used + " / " + reserved, R.font.nunito_bold));
+        int bgRes;
+        int fgRes;
+        if (entry.completed) {
+            bgRes = R.color.tile_teal;
+            fgRes = R.color.ok_text;
+        } else if (used > 0) {
+            bgRes = R.color.tile_tomato;
+            fgRes = R.color.tomato_text;
+        } else {
+            bgRes = R.color.tile_indigo;
+            fgRes = R.color.stat_text;
+        }
+        pillText.setTextColor(color(fgRes));
+        if (pill != null) pill.setBackgroundResource(bgRes);
+    }
+
+    /** 任务卡勾选：完成 / 撤销完成（沿用引擎 today/finish 与 today/undo-finish 语义）。 */
+    private void onTaskCompleteToggle(CommittedEntry entry, boolean completed) {
+        if (controller == null || entry == null) return;
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("activityId", entry.activityId);
+        controller.write("POST", completed ? "/api/today/finish" : "/api/today/undo-finish", body);
     }
 
     private void openTaskDetail(String activityId) {
@@ -962,196 +806,105 @@ public class ListFragment extends Fragment implements AppController.Listener {
         return sb;
     }
 
-    private void onTaskCardClick(final CommittedEntry entry) {
+    /**
+     * 长按任务卡：设为当前活动（沿用原 pick 语义：计时运行 / 暂停中给锁定提示，已完成的任务不再切换）。
+     */
+    private void onPickCurrent(CommittedEntry entry) {
         AppState s = controller == null ? null : controller.state();
         if (s == null || entry == null) return;
-        // 点选中的任务卡 → 打开任务详情页编辑（不改变选中；计时进行中也允许，详情页按锁定态显示操作）
-        if (entry.activityId.equals(selectedActivityId)) {
-            openTaskDetail(entry.activityId);
+        if (entry.completed) {
+            feedback(getString(R.string.list_pick_done_hint));
             return;
         }
-        // 点侧卡 / 滑动切换：沿用原 pick 逻辑（计时运行 / 暂停中提示锁定）
         if (isTimerBusy(s)) {
             feedback(getString(R.string.today_pick_lock_reason));
             return;
         }
-        selectedActivityId = entry.activityId;
-        if (!entry.activityId.equals(s.today.currentActivityId)) {
-            Map<String, Object> body = new LinkedHashMap<String, Object>();
-            body.put("activityId", entry.activityId);
-            controller.write("POST", "/api/today/pick", body);
-        }
-        render();
-    }
-
-    // ---------------- 当前任务卡（PLAN-13 G2 简化 + 图形化） ----------------
-
-    private void renderDetail(AppState s) {
-        final CommittedEntry sel = selectedEntry(s);
-        if (sel == null) {
-            currentEmptyHint.setVisibility(View.VISIBLE);
-            currentTitle.setVisibility(View.GONE);
-            currentTokens.setVisibility(View.GONE);
-            currentMetrics.setVisibility(View.GONE);
-            currentMarks.setVisibility(View.GONE);
-            lastBadgeInner = -1;
-            lastBadgeOuter = -1;
-            cancelCurrentCardBadgeAnimators();
-            return;
-        }
-        currentEmptyHint.setVisibility(View.GONE);
-        currentTitle.setVisibility(View.VISIBLE);
-        currentTokens.setVisibility(View.VISIBLE);
-        currentMetrics.setVisibility(View.VISIBLE);
-        currentMarks.setVisibility(View.VISIBLE);
-
-        currentTitle.setText(sel.title);
-        currentTitle.setPaintFlags(sel.completed
-                ? (currentTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
-                : (currentTitle.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
-
-        int total = sel.reservedBoxes();
-        int used = sel.usedSlots();
-        currentTokens.setTokens(total, used);
-        currentMetrics.setText(numericText(
-                getString(R.string.current_tokens_fmt, total, used), R.font.nunito_bold));
-
-        bindMarkBadge(badgeInner, tvInnerMarks, sel.internalMarks.size(), true);
-        bindMarkBadge(badgeOuter, tvOuterMarks, sel.externalMarks.size(), false);
-    }
-
-    /** 打断徽章（PLAN-13 G2）：内部 / 外部独立徽章；n>0 轻呼吸（数量变化先弹跳），n=0 低饱和静态。 */
-    private void bindMarkBadge(final View badge, TextView label, int count, final boolean inner) {
-        if (badge == null || label == null) return;
-        label.setText(getString(inner ? R.string.current_inner_fmt : R.string.current_outer_fmt, count));
-        int last = inner ? lastBadgeInner : lastBadgeOuter;
-        if (last == count) return;
-        if (inner) lastBadgeInner = count;
-        else lastBadgeOuter = count;
-        cancelBadgeBreath(inner);
-        badge.animate().cancel();
-        boolean animate = Motion.animationsEnabled(requireContext());
-        if (!animate || count <= 0) {
-            badge.setAlpha(count > 0 ? 1f : 0.55f);
-            badge.setScaleX(1f);
-            badge.setScaleY(1f);
-            return;
-        }
-        badge.setAlpha(1f);
-        if (last > 0) {
-            // 数量变化：先弹跳一下再进入轻呼吸
-            badge.setScaleX(0.82f);
-            badge.setScaleY(0.82f);
-            badge.animate().scaleX(1f).scaleY(1f)
-                    .setDuration(280L)
-                    .setInterpolator(new OvershootInterpolator(2.2f))
-                    .withEndAction(new Runnable() {
-                        @Override
-                        public void run() {
-                            int latest = inner ? lastBadgeInner : lastBadgeOuter;
-                            if (latest > 0 && Motion.animationsEnabled(requireContext())) {
-                                startBadgeBreath(badge, inner);
-                            }
-                        }
-                    })
-                    .start();
-        } else {
-            badge.setScaleX(1f);
-            badge.setScaleY(1f);
-            startBadgeBreath(badge, inner);
-        }
-    }
-
-    private void startBadgeBreath(final View badge, final boolean inner) {
-        if (badge == null || !Motion.animationsEnabled(requireContext())) return;
-        cancelBadgeBreath(inner);
-        ObjectAnimator anim = ObjectAnimator.ofPropertyValuesHolder(badge,
-                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.045f),
-                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.045f));
-        anim.setDuration(1500L);
-        anim.setStartDelay(inner ? 0L : 380L);
-        anim.setRepeatCount(ValueAnimator.INFINITE);
-        anim.setRepeatMode(ValueAnimator.REVERSE);
-        anim.setInterpolator(new AccelerateDecelerateInterpolator());
-        anim.start();
-        if (inner) badgeInnerBreath = anim;
-        else badgeOuterBreath = anim;
-    }
-
-    private void cancelBadgeBreath(boolean inner) {
-        Animator anim = inner ? badgeInnerBreath : badgeOuterBreath;
-        if (anim != null) {
-            anim.cancel();
-            if (inner) badgeInnerBreath = null;
-            else badgeOuterBreath = null;
-        }
-    }
-
-    private void cancelCurrentCardBadgeAnimators() {
-        cancelBadgeBreath(true);
-        cancelBadgeBreath(false);
-        if (badgeInner != null) {
-            badgeInner.animate().cancel();
-            badgeInner.setScaleX(1f);
-            badgeInner.setScaleY(1f);
-            badgeInner.setAlpha(1f);
-        }
-        if (badgeOuter != null) {
-            badgeOuter.animate().cancel();
-            badgeOuter.setScaleX(1f);
-            badgeOuter.setScaleY(1f);
-            badgeOuter.setAlpha(1f);
-        }
-    }
-
-    /** 当前任务卡整体缓慢漂浮：translationY 0 → -3dp 往返（6s 周期），尊重动画开关。 */
-    private void startCurrentCardFloat() {
-        if (currentCard == null || !Motion.animationsEnabled(requireContext())) return;
-        if (currentCardFloatAnimator != null && currentCardFloatAnimator.isRunning()) return;
-        currentCardFloatAnimator = ObjectAnimator.ofFloat(currentCard, View.TRANSLATION_Y, 0f, -dp(3));
-        currentCardFloatAnimator.setDuration(3000L);
-        currentCardFloatAnimator.setRepeatMode(ValueAnimator.REVERSE);
-        currentCardFloatAnimator.setRepeatCount(ValueAnimator.INFINITE);
-        currentCardFloatAnimator.setInterpolator(new AccelerateDecelerateInterpolator());
-        currentCardFloatAnimator.start();
-    }
-
-    private void cancelCurrentCardAnimators() {
-        if (currentCardFloatAnimator != null) {
-            currentCardFloatAnimator.cancel();
-            currentCardFloatAnimator = null;
-        }
-        cancelCurrentCardBadgeAnimators();
+        if (entry.activityId.equals(s.today.currentActivityId)) return;
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("activityId", entry.activityId);
+        controller.write("POST", "/api/today/pick", body);
     }
 
     // ---------------- 紧凑入口卡（摘要） ----------------
 
+    /**
+     * 紧凑入口行摘要：未来任务 / 全部任务 / 紧急事项的条数（一行内显示，故只给条数）。
+     */
     private void renderEntryCards(AppState s) {
         int futureCount = 0;
         for (ActivityItem a : s.activityList) {
             if (isFuture(a)) futureCount++;
         }
         if (tvFutureSummary != null) {
-            tvFutureSummary.setText(futureCount == 0
-                    ? getString(R.string.list_future_empty_summary)
-                    : getString(R.string.list_future_summary, futureCount));
+            tvFutureSummary.setText(countText(futureCount));
         }
         if (tvActivityCount != null) {
-            tvActivityCount.setText(getString(R.string.list_activity_count, s.activityList.size()));
+            tvActivityCount.setText(countText(s.activityList.size()));
         }
+    }
+
+    /** 紧凑入口行的条数文案（0 条显示短横线）。 */
+    private String countText(int count) {
+        return count > 0
+                ? getString(R.string.list_count_fmt, count)
+                : getString(R.string.list_count_empty);
     }
 
     private void renderUrgentCard(AppState s) {
         int total = s.today.unplannedUrgent.size();
-        int pending = 0;
-        for (UnplannedItem item : s.today.unplannedUrgent) {
-            if (!item.done) pending++;
+        if (tvUrgentSummary != null) {
+            tvUrgentSummary.setText(countText(total));
         }
-        if (total == 0) {
-            tvUrgentSummary.setText(R.string.list_urgent_empty_card);
-        } else {
-            tvUrgentSummary.setText(getString(R.string.list_urgent_summary, total, pending));
+    }
+
+    /**
+     * 底部汇总胶囊（本轮 §C）：
+     *   今日专注 N 个番茄 = today.pomodorosCompleted（今日已完成的番茄钟数）；
+     *   连续专注 M 分钟 = 当前连续达标天数 × 单个番茄时长（settings.pomodoroMinutes）。
+     * 连续达标天数口径：从今天往回数连续有番茄记录的天数；今天还没开始专注时从昨天起算
+     * （今天尚未专注不算断连）。因此 M = 当前连续专注区间按单番茄时长折算的总专注分钟数，
+     * 两个数都取自现有状态，不凭空造数。
+     */
+    private void renderSummary(AppState s) {
+        if (tvSummary == null) return;
+        int pomos = s.today.pomodorosCompleted;
+        int minutes = streakDays(s) * Math.max(1, s.settings.pomodoroMinutes);
+        tvSummary.setText(numericText(
+                getString(R.string.list_summary_fmt, pomos, minutes), R.font.nunito_bold));
+    }
+
+    /** 当前连续达标天数：从今天（或今天尚未专注时的昨天）向前连续有番茄记录的天数。 */
+    private int streakDays(AppState s) {
+        Map<String, Integer> byDate = new LinkedHashMap<String, Integer>();
+        for (RecordRow row : s.records) {
+            if (row == null || row.date == null || row.date.isEmpty()) continue;
+            byDate.put(row.date, row.pomodoros);
         }
+        LocalDate today = LocalDate.now();
+        // 记录表未必含今天这一行，今天的番茄数以 today.pomodorosCompleted 为准
+        if (s.today.pomodorosCompleted > 0) {
+            Integer exist = byDate.get(today.toString());
+            int value = (exist == null) ? s.today.pomodorosCompleted
+                    : Math.max(exist.intValue(), s.today.pomodorosCompleted);
+            byDate.put(today.toString(), value);
+        }
+        LocalDate cursor = today;
+        if (!hasPomodoros(byDate, cursor)) {
+            cursor = cursor.minusDays(1);
+        }
+        int days = 0;
+        while (hasPomodoros(byDate, cursor)) {
+            days++;
+            cursor = cursor.minusDays(1);
+        }
+        return days;
+    }
+
+    /** 某一天是否有番茄记录。 */
+    private boolean hasPomodoros(Map<String, Integer> byDate, LocalDate day) {
+        Integer v = byDate.get(day.toString());
+        return v != null && v.intValue() > 0;
     }
 
     private void renderUrgentList(AppState s) {

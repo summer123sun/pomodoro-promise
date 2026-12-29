@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 描边胶囊按钮（清单页「＋ 新建任务」）：暖白玻璃底 + 番茄色 1.5dp 描边 + 26dp 圆角。
+     文字用 tomato_text（与 glass_warm_fill 实测约 4.9:1），描边与加号用 tomato。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/glass_warm_fill" />
+    <stroke android:width="1.5dp" android:color="@color/tomato" />
+    <corners android:radius="26dp" />
+</shape>

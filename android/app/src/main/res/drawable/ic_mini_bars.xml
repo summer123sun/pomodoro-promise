@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 柱状图小图标（20dp，底部汇总胶囊右侧）：三根高低不同的圆角柱，fill 由 tint 控制。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M5.4,14.2h2.2a0.9,0.9 0 0,1 0.9,0.9v4.2a0.9,0.9 0 0,1 -0.9,0.9h-2.2a0.9,0.9 0 0,1 -0.9,-0.9v-4.2a0.9,0.9 0 0,1 0.9,-0.9z" />
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M10.9,9.4h2.2a0.9,0.9 0 0,1 0.9,0.9v9a0.9,0.9 0 0,1 -0.9,0.9h-2.2a0.9,0.9 0 0,1 -0.9,-0.9v-9a0.9,0.9 0 0,1 0.9,-0.9z" />
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M16.4,4.6h2.2a0.9,0.9 0 0,1 0.9,0.9v13.8a0.9,0.9 0 0,1 -0.9,0.9h-2.2a0.9,0.9 0 0,1 -0.9,-0.9v-13.8a0.9,0.9 0 0,1 0.9,-0.9z" />
+</vector>

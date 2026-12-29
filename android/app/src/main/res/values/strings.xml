@@ -523,4 +523,29 @@
     <string name="ai_review_error_generic">调用模型时出现意外错误</string>
     <string name="ai_review_section_empty">（本段没有内容）</string>
     <string name="ai_review_profile_switched">档案已切换，本次结果未保存</string>
+
+    <!-- 清单页重排（参考图版式，本轮 §C）：顶部插画带 → 今日任务进度卡 → 进行中的任务（标题行 + 任务卡列表）
+         → ＋新建任务描边按钮 → 底部汇总胶囊。 -->
+    <string name="list_section_ongoing_title">进行中的任务</string>
+    <string name="list_view_all">查看全部 ›</string>
+    <string name="list_today_ratio_label">已完成</string>
+    <string name="list_encourage_progress">继续加油，完成今天的目标吧！</string>
+    <string name="list_encourage_done">今天的任务全部完成，辛苦了！</string>
+    <string name="list_encourage_empty">还没有今日承诺，先定一个小目标吧。</string>
+    <string name="list_btn_new_task">＋ 新建任务</string>
+    <string name="list_summary_fmt">今日专注 %1$d 个番茄 · 连续专注 %2$d 分钟</string>
+    <!-- 任务卡分类 chip：口径来自活动自身字段（计划外标记 / 期限日期），不是另存一套分类 -->
+    <string name="list_chip_today">今日</string>
+    <string name="list_chip_planned">计划</string>
+    <string name="list_chip_unplanned">计划外</string>
+    <string name="list_chip_anytime">随时</string>
+    <string name="list_chip_current">当前</string>
+    <string name="list_plan_anytime">未排期</string>
+    <string name="list_today_empty_hint">还没有今日任务。点下面的「＋ 新建任务」，或从「全部任务」里挑一件提交为今日承诺。</string>
+    <string name="list_pick_current_desc">设为当前活动：%1$s</string>
+    <string name="list_today_card_desc">今日任务进度</string>
+    <string name="list_summary_desc">今日专注与连续专注统计</string>
+    <string name="list_pick_done_hint">已完成的任务不能再设为当前活动</string>
+    <string name="list_count_fmt">%1$d 项</string>
+    <string name="list_count_empty">—</string>
 </resources>

@@ -74,4 +74,12 @@
          blue_soft 亮度已核对：ink 12.7:1 / muted_ink 4.53:1 / tomato_text 4.55:1，均 ≥ 4.5。 -->
     <color name="blue_soft">#E8F1FC</color>
     <color name="blue_tint">#F4F9FE</color>
+    <!-- 清单页顶部插画带 token（本轮 §C）：暖粉奶油渐变 + 柔光太阳 + 飘叶。
+         Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
+         与 values-night/colors.xml 逐字一致。插画带只作装饰，其上不承载文字，
+         承载文字的卡片一律走暖白玻璃（glass_warm）底，文字对比度沿用 ink / muted_ink 既有结论。 -->
+    <color name="hero_rose">#F8DED2</color>
+    <color name="hero_cream">#FCF3EA</color>
+    <color name="hero_sun">#EFB18C</color>
+    <color name="hero_sun_core">#F7C9A8</color>
 </resources>

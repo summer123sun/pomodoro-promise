@@ -48,6 +48,14 @@ public class TodoCheckView extends View implements android.widget.Checkable {
     private ValueAnimator checkAnimator;
     private OnCheckedChangeListener listener;
 
+    /**
+     * 勾选配色覆盖（-1 表示沿用主题默认）。
+     * 清单页任务卡按状态改配色：已完成绿底白勾、未完成浅描边空心圈（见 ListFragment.bindTaskRow）。
+     */
+    private int fillColorOverride = -1;
+    private int ringColorOverride = -1;
+    private int checkColorOverride = -1;
+
     public TodoCheckView(Context context) {
         this(context, null);
     }
@@ -80,9 +88,26 @@ public class TodoCheckView extends View implements android.widget.Checkable {
     private void applyThemeColors() {
         Context c = getContext();
         if (c == null) return;
-        ringPaint.setColor(ContextCompat.getColor(c, R.color.line_strong));
-        fillPaint.setColor(ContextCompat.getColor(c, R.color.tomato));
-        checkPaint.setColor(ContextCompat.getColor(c, R.color.on_primary));
+        // 覆盖色以 -1 表示「沿用主题默认」：颜色值带 alpha 时有符号为负，
+        // 因此这里用 != -1 判断，不能用 >= 0（否则带 alpha 的覆盖色会被忽略）
+        ringPaint.setColor(ringColorOverride != -1
+                ? ringColorOverride : ContextCompat.getColor(c, R.color.line_strong));
+        fillPaint.setColor(fillColorOverride != -1
+                ? fillColorOverride : ContextCompat.getColor(c, R.color.tomato));
+        checkPaint.setColor(checkColorOverride != -1
+                ? checkColorOverride : ContextCompat.getColor(c, R.color.on_primary));
+    }
+
+    /**
+     * 自定义勾选配色：填充（已选中的实心圆）/ 描边（外圈线）/ 对勾。
+     * 传 -1 的项沿用主题默认；设置后立即生效（含刚 attach 的情况）。
+     */
+    public void setCheckedColors(int fill, int ring, int check) {
+        fillColorOverride = fill;
+        ringColorOverride = ring;
+        checkColorOverride = check;
+        applyThemeColors();
+        invalidate();
     }
 
     @Override

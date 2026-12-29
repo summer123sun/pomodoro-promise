@@ -59,7 +59,7 @@ dotnet publish src\PomodoroPromise.App\PomodoroPromise.App.csproj -c Release
 
 # Android（需要 JDK 25 + Android SDK；本机 SDK 路径写在 android/local.properties，不入库）
 cd android
-.\gradlew.bat --offline :app:testDebugUnitTest   # JVM 单测（12 个测试类 / 68 例）
+.\gradlew.bat --offline :app:testDebugUnitTest   # JVM 单测（19 个测试类 / 123 例）
 .\gradlew.bat --offline :app:assembleDebug       # 产出 app\build\outputs\apk\debug\app-debug.apk
 .\gradlew.bat --offline :app:assembleRelease     # 签名发布包（凭证在 local.properties，不入库）
 ```
@@ -128,11 +128,12 @@ cd android
 | 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
 | HTTP / JSON | `java.net.HttpURLConnection` / 自研纯 Java JSON 解析器（零依赖，生产与单测共用） |
 | 规则与数据 | 本地规则引擎（R1~R15）+ `SharedPreferences` 本地状态 + 对等同步账本（字段级时间戳/墓碑），离线独立可用 |
-| 本地账号 | 昵称 / 头像色 / 加入天数 / 累计番茄；仅保存在本机独立 `SharedPreferences` `pomodoro_promise_account`，不上传、不进状态文件与同步账本 |
-| 首次启动引导 | 一步式欢迎卡（3 步简介 + 可选昵称 / 头像色，可跳过）；账号页可「重看新手引导」 |
-| 清单 | 搜索 + 分段筛选（全部 / 未完成 / 已完成 / 计划外）；点行编辑，长按或 ⋮ 删除（二次确认）；底部固定「提交今日承诺（已选 n）」 |
-| 数据 | 设置 → 数据：导出本机数据（`pomodoro-promise-android-<日期>.json`，与 Windows `state.json` 同构）/ 导入覆盖（二次确认）；账号页可「重置本地数据」（保留账号与同步设置） |
-| 同步 | 设置 → 局域网同步填电脑端地址与配对令牌后点「立即同步」；对端地址为 `http://<电脑局域网IP>:3017` |
+| 本地多档案 | 一台设备可建多个档案，各自独立保存清单 / 计时 / 回顾与同步账本（按档案分区）；档案索引在独立 `SharedPreferences` `pomodoro_promise_account`，不上传、不进状态文件与同步账本；账号页可新建 / 切换 / 改名 |
+| 首次启动引导 | 五屏分步引导：每屏一个示例按钮 + 旁注说明 + 「下一步」+ 进度点（写下承诺 / 开始专注 / 回顾四步 / 档案与 AI 复盘 / 建立你的档案），可跳过；账号页可「重看新手引导」 |
+| 清单 | 卡片式清单页：今日任务进度卡（N / M + 进度条 + 鼓励语）、进行中的任务卡列表（圆形勾选 / 分类 chip / 期限 / 番茄胶囊）、搜索 + 分段筛选（全部 / 未完成 / 已完成 / 计划外）；点行编辑，长按或 ⋮ 删除（二次确认） |
+| 数据 | 设置 → 数据：导出本机数据（`pomodoro-promise-android-<日期>.json`，与 Windows `state.json` 同构）/ 导入覆盖（二次确认）；账号页可「重置本地数据」（**只清当前档案**，保留账号与同步设置） |
+| AI 复盘 | 设置 → AI 分析设置：填接口地址 / 模型 / API Key（只存本机、不参与同步）→ 回顾页「生成复盘」，按四段式输出并**按档案保存**；仅发送近 7 日统计摘要，不发送记录原文 | 
+| 同步 | 设置 → 局域网同步填电脑端地址与配对令牌后点「立即同步」；**只同步当前档案**的数据与账本；对端地址为 `http://<电脑局域网IP>:3017` |
 
 APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）。
 
@@ -257,17 +258,20 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 
 **两端同一套色板（见 SPEC §19）**（Android `values/colors.xml` + `values-night/colors.xml` 与 Windows `Theme/Colors.xaml` + `Theme/Colors.Dark.xaml`），深浅两套：
 
-| token | 浅色 | 深色 | 用途 |
-|---|---|---|---|
-| tomato | `#B5432A` | `#D08462` | 非文字标记（进度环 / 图标 / 圆点） |
-| tomato-dark | `#9C3820` | `#C96A4A` | 浅色主题主按钮底色（深色主按钮用 tomato） |
-| on-primary | `#F7F2E8` | `#1A120E` | 主按钮文字 |
-| paper / card | `#F4EFE6` / `#FBF7EF` | `#16130F` / `#201C17` | 页面底 / 卡片底 |
-| ink / muted | `#1F1C18` / `#6B6358` | `#F4EFE6` / `#A79F92` | 正文 / 次要文字 |
-| line / line-strong | `#D8CFBF` / `#8A8175` | `#38322A` / `#9A9184` | 装饰分隔 / 交互控件边框 |
-| ok / warn / danger | `#3F7D58` / `#B26A1F` / `#C0392B` | `#5DA97A` / `#E0A24A` / `#FF6B5E` | 状态标记（danger 可作文字） |
+| token | 取值（浅色 = 深色，同一套） | 用途 |
+|---|---|---|
+| tomato | `#E76F51` | 非文字标记（进度弧 / 图标 / 圆点 / 选中态） |
+| tomato-dark | `#C95D48` | 主按钮底色 |
+| on-primary | `#FFFFFF` | 主按钮文字 |
+| paper / card | `#F7F3ED` / `#FFFFFF` | 页面底 / 卡片底 |
+| ink / muted-ink | `#292724` / `#726D66` | 正文 / 次要文字 |
+| line / line-strong | `#ECE5DB` / `#938A7E` | 装饰分隔 / 交互控件边框 |
+| ok / warn / danger | `#6D9B78` / `#E6A15D` / `#B8432E` | 状态标记（danger 可作文字） |
+| indigo / stat-text | `#7887C8` / `#5E5A8F` | 统计数字与冷调强调 |
 
-- 深色主题：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
+- **当前为单色板**：安卓 `values/colors.xml` 与 `values-night/colors.xml` 逐项同值、Windows `Theme/Colors.xaml` 与 `Colors.Dark.xaml` 同值，深浅切换留作后续；
+- 玻璃材质（2026-12-29 起）：卡片为**半透明暖白玻璃**（填充白 α 104~120、顶部白色高光、1px 半透明白亮边、多层低 α 柔影），底层做**真背板模糊**（整页一次渲染背景后模糊，卡片按圆角裁切采样），背景色与植物装饰可透过玻璃显形；导航栏为真模糊白玻璃胶囊，选中项珊瑚色图标 + 文字。
+- 深色主题预留：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
   Windows 浅 / 深两套 ResourceDictionary + 设置页三选一（浅色 / 深色 / 跟随系统，默认跟随系统，
   **运行时用 `DynamicResource` 切换，StaticResource 会切不动**）。
 - 对比度是**实测**的，不是目测：`node tools/contrast-check.js` 直接读两端色板算 WCAG 比值，
@@ -284,7 +288,7 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 
 | 目标 | 命令 | 现状 |
 |---|---|---|
-| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 12 个测试类（68 例，含 golden 68 个业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环、本地账号隔离、清单筛选、导入/重置） |
+| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 19 个测试类（123 例）：golden 业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环、多档案隔离与迁移、清单筛选、AI 请求与错误映射、分步引导流程、导入/重置 |
 | Android debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | Android 签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
@@ -296,7 +300,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | job | 内容 |
 |---|---|
-| `android` | JDK 25 + Android SDK 组件 → JVM 单测（68 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
+| `android` | JDK 25 + Android SDK 组件 → JVM 单测（123 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
 | `windows` | .NET 10 → Release 构建 → xunit 单测（52 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 
@@ -306,11 +310,11 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 ## 界面预览
 
-| Android 今日 | Android 清单 | Android 回顾 | Android 设置 |
+| Android 计时 | Android 清单 | Android 回顾 | Android 设置 |
 |---|---|---|---|
-| ![](docs/images/android-today-light.png) | ![](docs/images/android-list-light.png) | ![](docs/images/android-review-light.png) | ![](docs/images/android-settings-light.png) |
+| ![](docs/images/android-timer-v4.png) | ![](docs/images/android-list-v4-glass.png) | ![](docs/images/android-review-v4-warm.png) | ![](docs/images/android-settings-v4-warm.png) |
 
-> 说明：上述安卓截图为 PLAN-6 改版后的实拍（Pixel_6 模拟器，1080×2400，浅色模式）；深色模式与引导页/设置子页可用 `node android/tools/verify/theme-shots.js` 复拍。
+> 说明：上述安卓截图为 2026-12-29 视觉还原后的实拍（Pixel_6 模拟器，1080×2400，浅色模式）；历史版本截图见 `docs/images/android-*-light.png`，引导页与设置子页可用 `node android/tools/verify/theme-shots.js` 复拍。
 
 | Windows 主界面 | Windows 深色 | 贴边药丸胶囊 | 悬停预览卡 |
 |---|---|---|---|
@@ -330,8 +334,9 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | 文档 | 内容 |
 |---|---|
-| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§14 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 + §18 双端本地优先与对称局域网同步 |
+| [docs/SPEC.md](docs/SPEC.md) | 硬规范：§0~§20 历史阶段 + §15 视觉与无障碍规范 + §16 契约补记 + §17 桌面端形态升级 + §18 双端本地优先与对称局域网同步 + §30 多档案数据分区 + §31 AI 复盘接口 + §32 分步引导 |
 | [docs/PLAN/PLAN-6.md](docs/PLAN/PLAN-6.md) | 安卓端 UI 精简、本地账号与易上手改造规划与实施记录（仅 Android，已完成） |
+| [docs/PLAN/PLAN-21.md](docs/PLAN/PLAN-21.md) | 设备内多档案与数据分区（键规则 / 迁移策略 / 验收结果） |
 | [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：两端安装、局域网同步配置、日常流程、常见问题与已知限制 |
 | [docs/DEMO.md](docs/DEMO.md) | 5 分钟演示脚本（双端对等同步 + 离线独立 + 回顾与规则） |
 | [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录（§1~§8 历史，§9 v1.2.0） |

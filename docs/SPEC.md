@@ -2322,3 +2322,35 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - node tools/contrast-check.js → 36 行配对 / 31 token；对比度未达标 0 项；token 不一致 0 项。
 - git diff --numstat docs/SPEC.md → 删除列 0（前文未改）。
 - 模拟器实拍：images/android/r4/r21_list.png、r21_timer.png、r21_review.png、r21_settings.png、r21_settings_scrolled.png。
+
+---
+
+## 30. 设备内多档案与数据分区（2026-12-29 追加）
+
+- **档案模型**：档案含 id / 昵称 / 头像键 / 创建时间 / 最近使用时间 / 引导标记。档案索引存于账号文件 `pomodoro_promise_account` 的 `profile_json`（`profiles` + `currentProfileId` + `profilesMigrated`），顶层保留旧字段镜像以兼容既有读写，账号文件仍只占 1 个键。
+- **分区键**：业务状态 `state_<profileId>`；扩展元数据 `meta_<profileId>_<metaKey>`（对等同步账本、上次同步时间、AI 复盘结果一律按档案分区）。档案 id 形如 `p_<ISO 时间戳>_<序号>`，仅字母数字与下划线。
+- **设备级不入分区**：局域网同步设置（设备名 / 端口 / 配对令牌 / 后台响铃）与 AI 配置（接口地址 / 模型 / 密钥 / 超时）保持全局；Android 端不得因切换档案而丢失这些设置。
+- **迁移（幂等）**：升级后首次启动把旧 `state_json` 与全部旧 meta 键归入默认档案（昵称与头像沿用旧账号），复制完成后删除旧键并置 `profilesMigrated` 标记；设备上无旧账号且无旧数据时不生成空档案。
+- **隔离**：切换档案先落盘当前档案再加载目标档案；前台服务 `PomodoroService` 必须跟随当前档案分区并随切换重绑，不得写入未分区键；「重置本地数据」只清当前档案。
+- **同步范围**：只同步当前档案的数据与账本；设备级设置不参与对等同步。
+- **计时中切换**：运行中或暂停中切换档案须先确认（结束计时并切换 / 取消），不得让计时状态落到错误档案。
+- **验收**：`ProfileIsolationTest` 7 例（迁移、幂等、无数据不建空档、两档案互不可见、账本分区、重置隔离、索引持久化）；实机：档案 B 新建任务后切回档案 A 不可见、切回 B 数据仍在、旧 7 天历史迁移后完好。
+
+## 31. AI 复盘分析（App 直连云端模型，2026-12-29 追加）
+
+- **配置（设备级）**：独立 `SharedPreferences` `pomodoro_promise_ai`，含 Base URL、模型名、API Key、System 提示词、请求超时秒数、允许明文 HTTP 开关。API Key 用 password 输入、掩码显示、不写日志、不进错误提示、不参与对等同步。
+- **明文策略**：默认只允许 https；允许明文 HTTP 需显式开关 + 二次确认，并在设置页持续显示风险提示（仅用于局域网自建模型）。
+- **端点与报文**：`POST {baseUrl}/chat/completions`；请求头 `Accept: application/json`、`Content-Type: application/json; charset=utf-8`、`Authorization: Bearer <apiKey>`（无 Key 时省略该头）；请求体 `{"model","messages":[system,user],"temperature":0.4}`；只解析 `choices[0].message.content`。
+- **发送内容**：近 7 日逐日统计摘要（每日番茄数、日均值、平均每活动番茄数、平均滞留天数、预估偏差合计、追加预估合计、四步完成情况、活动名称 + 预估番茄数，最多 30 项）。**不发送**：逐条记录原文、打断事项文本、活动 id / 期限 / 创建时间、档案昵称与头像、其它档案数据、API Key。
+- **输出**：固定四段（完成情况 / 主要问题 / 改进建议 / 下一步行动）；模型未按格式返回时按纯文本展示，不得丢内容。
+- **失败分类**（`AiException.Reason`）：NOT_CONFIGURED / INSECURE_URL / NETWORK_UNREACHABLE / TIMEOUT / AUTH_FAILED / RATE_LIMITED / BAD_REQUEST / SERVER_ERROR / BAD_RESPONSE。任何失败不得崩溃，界面给出中文提示与「打开设置」入口。
+- **隐私与存储**：首次生成前一次性说明发送内容清单，用户确认后才发送；复盘结果按档案分区存储，随该档案数据一并清除。
+- **验收**：新增 35 例（请求体字段、鉴权头、Key 不入请求体、响应解析与纯文本兜底、9 类错误映射、提示词不含原始记录、配置读写、结果按档案隔离）。
+
+## 32. 分步新手引导（2026-12-29 追加）
+
+- **形态**：五屏，每屏只讲一个功能点——一个示例按钮 + 按钮旁的说明文字 + 「下一步」+ 进度点：写下承诺 / 开始专注 / 回顾四步 / 档案与 AI 复盘 / 建立你的档案（资料步收尾，保留昵称与头像选择）。
+- **示例按钮**：可点击，按压有回弹与一行反馈，**不得写入任何业务状态**、不得跳转真实业务页。
+- **动画**：旧屏淡出 + 上移 180ms → 新屏淡入 + 上移 280ms（弹簧 `cubic-bezier(.34,1.56,.64,1)`）；屏内元素错峰 220ms/个、延迟 0 / 60 / 120ms；进度点缩放切换 220ms；示例按钮每 2.6s 一次扫光呼吸。全部尊重 `Motion.animationsEnabled()`，关闭动画时直接落位。
+- **行为**：首次启动完成或跳过都写 `onboarded`；`EXTRA_REPLAY`（账号页「重看新手引导」）只改昵称与头像，**不写** `onboarded`；引导标记按档案隔离，新建档案不得永远停在引导页。
+- **验收**：`OnboardingFlowTest` 13 例（步骤模型与必含要素、屏序推进与越界、三条落库路径、档案隔离）。

@@ -46,7 +46,7 @@ public class ReviewBackdropDrawable extends Drawable {
 
     private static final int BLOB_COUNT = 4;
     private static final int[] BLOB_COLOR_RES = { R.color.hero_rose, R.color.hero_cream, R.color.ambient_sage, R.color.hero_sun };
-    private static final float[] BLOB_ALPHA = { 88f, 76f, 62f, 48f };
+    private static final float[] BLOB_ALPHA = { 70f, 60f, 50f, 38f };
     private static final float[] BLOB_CX_FRAC = { 0.12f, 0.92f, 0.16f, 0.86f };
     private static final float[] BLOB_CY_FRAC = { 0.10f, 0.22f, 0.60f, 0.82f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.58f, 0.50f, 0.55f, 0.48f };

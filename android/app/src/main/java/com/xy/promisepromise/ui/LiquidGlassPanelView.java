@@ -41,7 +41,7 @@ public class LiquidGlassPanelView extends FrameLayout {
             R.color.tomato, R.color.indigo, R.color.teal, R.color.amber,
             R.color.tile_tomato, R.color.tile_indigo, R.color.tile_teal, R.color.tile_amber
     };
-    private static final int[] BLOB_ALPHA = { 84, 78, 70, 80, 146, 134, 110, 122 };
+    private static final int[] BLOB_ALPHA = { 66, 60, 54, 62, 116, 106, 88, 96 };
     private static final float[] BLOB_CX = { 0.10f, 0.90f, 0.54f, 0.06f, 0.32f, 0.74f, 0.94f, 0.56f };
     private static final float[] BLOB_CY = { 0.08f, 0.16f, 0.96f, 0.84f, 0.50f, 0.60f, 0.44f, 0.04f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.76f, 0.70f, 0.68f, 0.62f, 0.74f, 0.68f, 0.56f, 0.52f };

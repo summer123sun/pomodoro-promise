@@ -39,17 +39,17 @@ import com.xy.promisepromise.R;
 public class GlassCardDrawable extends Drawable {
 
     /** 半透明填充 α：上沿 132、下沿 116（45%~60% 区间内，保证背景透得出来）。 */
-    public static final int FILL_ALPHA_TOP = 132;
-    public static final int FILL_ALPHA_BOTTOM = 116;
+    public static final int FILL_ALPHA_TOP = 92;
+    public static final int FILL_ALPHA_BOTTOM = 80;
     /** 顶部内侧白色高光 α（≥ 200）。 */
-    public static final int TOP_LIGHT_ALPHA = 204;
+    public static final int TOP_LIGHT_ALPHA = 168;
     /** 亮边 α：上沿更亮、下沿略收（1px 半透明白）。 */
-    public static final int RIM_ALPHA_TOP = 212;
-    public static final int RIM_ALPHA_BOTTOM = 182;
+    public static final int RIM_ALPHA_TOP = 188;
+    public static final int RIM_ALPHA_BOTTOM = 160;
     /** 外侧极细暗边 α：只用来提轮廓，不形成描边感。 */
-    public static final int OUTER_EDGE_ALPHA = 26;
+    public static final int OUTER_EDGE_ALPHA = 22;
     /** 亮边内侧极窄冷色折射 α。 */
-    public static final int REFRACT_ALPHA = 22;
+    public static final int REFRACT_ALPHA = 18;
 
     /** 落影 6 层低 α 叠加（由内到外递减，单层均 ≤ 24）。 */
     private static final int[] SHADOW_ALPHA = { 9, 7, 5, 4, 3, 2 };

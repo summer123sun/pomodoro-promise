@@ -67,7 +67,7 @@ public class PageBackdropDrawable extends Drawable {
     private static final int[] BLOB_COLOR_RES = {
             R.color.hero_rose, R.color.tile_tomato, R.color.hero_sun,
             R.color.ambient_sage, R.color.hero_rose };
-    private static final int[] BLOB_ALPHA = { 238, 176, 96, 196, 236 };
+    private static final int[] BLOB_ALPHA = { 198, 142, 74, 158, 196 };
     private static final float[] BLOB_CX_FRAC = { 0.18f, 0.84f, 0.50f, 1.00f, 0.02f };
     private static final float[] BLOB_CY_FRAC = { 0.21f, 0.31f, 0.98f, 1.16f, 0.83f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.70f, 0.58f, 0.50f, 0.60f, 0.58f };
@@ -77,7 +77,7 @@ public class PageBackdropDrawable extends Drawable {
     private static final float[] BLOB_PHASE = { 0f, 2.1f, 4.3f, 1.2f, 3.4f };
 
     private static final int[] MOTE_COLOR_RES = { R.color.amber, R.color.teal };
-    private static final int[] MOTE_ALPHA = { 58, 66 };
+    private static final int[] MOTE_ALPHA = { 44, 50 };
     private static final float[] MOTE_CX_FRAC = { 0.86f, 0.10f };
     private static final float[] MOTE_CY_FRAC = { 0.14f, 0.46f };
     private static final float[] MOTE_RADIUS_DP = { 16f, 13f };
@@ -175,7 +175,7 @@ public class PageBackdropDrawable extends Drawable {
 
     /** 预生成极细纸纹 tile：ink / line_strong 随机颗粒，α 约 3.1%~5.9%（确定性 LCG，无闪烁）。 */
     private static Bitmap buildGrain(int inkColor, int lineColor) {
-        return buildGrain(inkColor, lineColor, 8, 7);
+        return buildGrain(inkColor, lineColor, 5, 4);
     }
 
     /**

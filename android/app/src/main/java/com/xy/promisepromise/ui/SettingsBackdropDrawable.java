@@ -56,7 +56,7 @@ public class SettingsBackdropDrawable extends Drawable {
     private static final float MOTE_PARALLAX = 0.10f;
 
     private static final int[] BLOB_COLOR_RES = { R.color.hero_rose, R.color.ambient_sage, R.color.hero_cream };
-    private static final int[] BLOB_ALPHA = { 150, 62, 120 };
+    private static final int[] BLOB_ALPHA = { 120, 50, 96 };
     private static final float[] BLOB_CX_FRAC = { 0.14f, 0.92f, 0.58f };
     private static final float[] BLOB_CY_FRAC = { 0.06f, 0.26f, 0.74f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.58f, 0.50f, 0.62f };
@@ -66,7 +66,7 @@ public class SettingsBackdropDrawable extends Drawable {
     private static final float[] BLOB_PHASE = { 0.2f, 2.1f, 4.3f };
 
     private static final int[] MOTE_COLOR_RES = { R.color.amber, R.color.teal, R.color.amber };
-    private static final int[] MOTE_ALPHA = { 40, 52, 34 };
+    private static final int[] MOTE_ALPHA = { 30, 40, 26 };
     private static final float[] MOTE_CX_FRAC = { 0.86f, 0.10f, 0.66f };
     private static final float[] MOTE_CY_FRAC = { 0.18f, 0.42f, 0.88f };
     private static final float[] MOTE_RADIUS_DP = { 15f, 12f, 10f };
@@ -175,8 +175,8 @@ public class SettingsBackdropDrawable extends Drawable {
             state = state * 6364136223846793005L + 1442695040888963407L;
             int bits = (int) (state >>> 33);
             int a = 0;
-            if ((bits & 0x0F) < 6) {
-                a = 10 + ((bits >>> 4) & 0x07);
+            if ((bits & 0x0F) < 4) {
+                a = 6 + ((bits >>> 4) & 0x05);
             }
             if (((bits >>> 8) & 1) == 0) {
                 pixels[i] = Color.argb(a, inkR, inkG, inkB);

@@ -56,8 +56,8 @@ public class NavFrostDrawable extends Drawable {
     /** 外落影扩散（dp）：扩散大，靠径向渐变自然消隐。 */
     private static final float SHADOW_SPREAD_DP = 6f;
     /** 磨砂颗粒最小 α（0~255）与抖动幅度：合计约 3~6% */
-    private static final int GRAIN_BASE_ALPHA = 3;
-    private static final int GRAIN_ALPHA_SPAN = 3;
+    private static final int GRAIN_BASE_ALPHA = 2;
+    private static final int GRAIN_ALPHA_SPAN = 2;
 
     private final float density;
     private final int colorGlassWarm;

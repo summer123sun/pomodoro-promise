@@ -14,11 +14,13 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -40,6 +42,7 @@ import com.xy.promisepromise.ui.AiSettingsFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.Motion;
+import com.xy.promisepromise.ui.ActiveIndicatorDrawable;
 import com.xy.promisepromise.ui.NavBlurBackdropView;
 import com.xy.promisepromise.ui.OnboardingActivity;
 import com.xy.promisepromise.ui.ReviewFragment;
@@ -75,9 +78,11 @@ public class MainActivity extends AppCompatActivity {
     private static final int NAV_BOTTOM_MARGIN_DP = 14;
 
     /** 底栏 item 修补（SPEC §15.6 触控目标 / §20.2 悬浮胶囊）：图标区顶部内缩（dp） */
-    private static final int NAV_ITEM_PADDING_TOP_DP = 6;
+    private static final int NAV_ITEM_PADDING_TOP_DP = 12;
     /** 底栏 item 底部内缩（dp；Material 标签组另有 4dp 内边距） */
     private static final int NAV_ITEM_PADDING_BOTTOM_DP = 4;
+    /** 图标与文字之间的目标间距（dp）：两者读作一个紧凑整体。 */
+    private static final int NAV_LABEL_GAP_DP = 3;
     /** 底栏 item 最小高度（dp；SPEC §15.6 要求 ≥ 48dp，实际撑满 64dp 内高） */
     private static final int NAV_ITEM_MIN_HEIGHT_DP = 48;
 
@@ -132,6 +137,8 @@ public class MainActivity extends AppCompatActivity {
     /** 本轮改造 §C：底栏为一条完全透明的裸图标条，这里只缓存 4 个导航项视图与各自的图标视图。 */
     private final View[] navItemViews = new View[TAB_IDS.length];
     private final View[] navIconViews = new View[TAB_IDS.length];
+    /** 选中态指示器（自绘珊瑚色圆角方块，同时包住图标与文字）。 */
+    private final ActiveIndicatorDrawable[] navIndicators = new ActiveIndicatorDrawable[TAB_IDS.length];
     private ValueAnimator navFloatAnim;
     private long navFloatBaseMs;
 
@@ -192,6 +199,11 @@ public class MainActivity extends AppCompatActivity {
                 return insets;
             }
         });
+        // 选中态改由自绘指示器承担（ui/ActiveIndicatorDrawable，珊瑚色圆角方块同时包住图标与文字）：
+        // 关掉 Material 自带的那一枚（只包住图标），并把图标容器与标签之间的间距归零，
+        // 让图标与文字贴成一个紧凑整体。
+        nav.setItemActiveIndicatorEnabled(false);
+        nav.setActiveIndicatorLabelPadding(0);
         // 首帧布局前就把 Material 内部菜单视图与 item 撑满 nav 内高（幂等，首帧即生效）
         applyNavItemLayout();
         applyNavSelection(currentItemId);
@@ -489,8 +501,13 @@ public class MainActivity extends AppCompatActivity {
             if (item.getPaddingTop() != 0 || item.getPaddingBottom() != itemPaddingBottom) {
                 item.setPadding(item.getPaddingLeft(), 0, item.getPaddingRight(), itemPaddingBottom);
             }
+            int index = tabIndex(id);
+            if (index >= 0) {
+                bindNavIndicator(index, item);
+            }
         }
         bindNavItems();
+        compactNavItems();
     }
 
     /**
@@ -539,6 +556,134 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * 绑定选中态指示器：一枚珊瑚色圆角方块同时包住图标与文字，
+     * 画在导航项背景层（图标与标签之下），位置按实际布局实时推算，
+     * 选中态上浮时随之移动。
+     */
+    private void bindNavIndicator(int index, View item) {
+        ActiveIndicatorDrawable indicator = navIndicators[index];
+        if (indicator == null) {
+            indicator = new ActiveIndicatorDrawable(this);
+            navIndicators[index] = indicator;
+        }
+        View icon = navIconViews[index] != null ? navIconViews[index] : findIconView(item);
+        indicator.bind(item, icon);
+        if (item.getBackground() != indicator) {
+            item.setBackground(indicator);
+        }
+    }
+
+    /**
+     * 紧凑化：把「图标 + 文字」拉成一个紧凑整体，并让四个导航项的图标基线一致。
+     * Material 把图标锚在导航项顶部、标签锚在底部，两者之间留出大片空隙；
+     * 这里按实际测量把标签上移到图标正下方，并抵消选中项图标自带的下移。
+     */
+    private void compactNavItems() {
+        int count = navItemViews.length;
+        boolean ready = true;
+        int[] tops = new int[count];
+        for (int i = 0; i < count; i++) {
+            View item = navItemViews[i];
+            View icon = navIconViews[i];
+            int[] pos = new int[2];
+            if (item == null || icon == null || icon.getHeight() <= 0 || !offsetIn(item, icon, pos)) {
+                ready = false;
+                break;
+            }
+            tops[i] = pos[1];
+        }
+        if (!ready) return;
+        int baseline = tops[0];
+        for (int i = 1; i < count; i++) {
+            baseline = Math.min(baseline, tops[i]);
+        }
+        for (int i = 0; i < count; i++) {
+            View item = navItemViews[i];
+            View icon = navIconViews[i];
+            if (item == null || icon == null) continue;
+            ViewGroup container = icon.getParent() instanceof ViewGroup
+                    ? (ViewGroup) icon.getParent() : null;
+            if (container != null) {
+                int[] pos = new int[2];
+                if (offsetIn(item, icon, pos)) {
+                    float next = container.getTranslationY() + (baseline - pos[1]);
+                    if (Math.abs(next - container.getTranslationY()) > 0.5f) {
+                        container.setTranslationY(next);
+                    }
+                }
+            }
+            compactNavLabels(item, icon);
+        }
+    }
+
+    /**
+     * 紧凑化单个导航项：把标签上移到图标正下方，两者之间的间距收敛到目标值。
+     */
+    private void compactNavLabels(View item, View icon) {
+        View label = findVisibleLabel(item);
+        if (label == null || icon == null) return;
+        int[] iconPos = new int[2];
+        int[] labelPos = new int[2];
+        if (!offsetIn(item, icon, iconPos) || !offsetIn(item, label, labelPos)) return;
+        if (icon.getHeight() <= 0 || label.getHeight() <= 0) return;
+        float gap = labelPos[1] - (iconPos[1] + icon.getHeight());
+        float target = dp(NAV_LABEL_GAP_DP);
+        float delta = gap - target;
+        // 标签所在分组自带固定高度，直接位移标签会被裁切，这里改为位移它的分组。
+        View host = label.getParent() instanceof ViewGroup ? (View) label.getParent() : label;
+        if (host == item) host = label;
+        float next = host.getTranslationY() - delta;
+        if (Math.abs(next - host.getTranslationY()) > 0.5f) {
+            host.setTranslationY(next);
+        }
+    }
+
+    /** 取导航项内当前可见的标签（Material 在小标签与大标签之间切换，取可见且有文字的那个）。 */
+    private View findVisibleLabel(View item) {
+        View found = null;
+        if (item instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) item;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                View candidate = null;
+                if (child instanceof TextView) {
+                    TextView text = (TextView) child;
+                    if (text.getVisibility() == View.VISIBLE && text.getText().length() > 0) {
+                        candidate = text;
+                    }
+                }
+                if (candidate == null) {
+                    candidate = findVisibleLabel(child);
+                }
+                if (candidate instanceof TextView) {
+                    TextView candidateText = (TextView) candidate;
+                    if (found == null || candidateText.getTextSize() > ((TextView) found).getTextSize()) {
+                        found = candidateText;
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** 取子视图相对祖先视图的左上角偏移（含各级 translation）。 */
+    private static boolean offsetIn(View ancestor, View child, int[] out) {
+        int x = 0;
+        int y = 0;
+        View current = child;
+        while (current != null && current != ancestor) {
+            x += current.getLeft() + Math.round(current.getTranslationX());
+            y += current.getTop() + Math.round(current.getTranslationY());
+            ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
+        if (current != ancestor) return false;
+        out[0] = x;
+        out[1] = y;
+        return true;
+    }
+
     /** 递归取导航项内图标 ImageView（Material NavigationBarItemView 内部结构）；找不到时返回 null。 */
     private View findIconView(View item) {
         if (item instanceof ViewGroup) {
@@ -565,7 +710,13 @@ public class MainActivity extends AppCompatActivity {
             View item = navItemViews[i];
             if (item == null) continue;
             item.setTranslationY(TAB_IDS[i] == itemId ? -dp(NAV_SELECTED_LIFT_DP) : 0f);
+            ActiveIndicatorDrawable indicator = navIndicators[i];
+            if (indicator != null) {
+                indicator.setSelected(TAB_IDS[i] == itemId);
+                indicator.refresh();
+            }
         }
+        compactNavItems();
     }
 
     /**

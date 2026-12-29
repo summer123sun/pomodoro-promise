@@ -4,6 +4,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -43,14 +44,17 @@ public class NavBlurBackdropView extends FrameLayout {
     /** 交叉淡入时长（ms）：新旧模糊底图之间的过渡。 */
     private static final long FADE_MS = 140L;
     /** API 31+ 的 GPU 模糊半径（px）：1080 宽屏约 12dp，足以把文字虚化成柔和色块。 */
-    private static final float RENDER_EFFECT_RADIUS = 36f;
+    private static final float RENDER_EFFECT_RADIUS = 56f;
+    /** 模糊带顶缘渐隐高度（dp）：底栏上沿的模糊由淡到浓过渡，不留硬切边。 */
+    private static final float FADE_TOP_DP = 12f;
     /** 低版本降采样模糊的降采样比例（1/8）。 */
     private static final int DOWNSAMPLE_DIV = 8;
 
     private final NavFrostDrawable frost;
     private final BlurLayer blurLayer;
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-    private final Paint fadePaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+    /** 模糊底图绘制画笔：顶缘带 alpha 渐隐遮罩。 */
+    private final Paint blurPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
     private final Rect srcRect = new Rect();
     private final Rect dstRect = new Rect();
     private final boolean animationsOn;
@@ -267,16 +271,27 @@ public class NavBlurBackdropView extends FrameLayout {
         }
 
         @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            float density = getResources().getDisplayMetrics().density;
+            float fade = Math.min(1f, FADE_TOP_DP * density / Math.max(1f, h));
+            blurPaint.setShader(new LinearGradient(0f, 0f, 0f, h,
+                    new int[]{ 0x00FFFFFF, 0xFFFFFFFF },
+                    new float[]{ 0f, fade }, Shader.TileMode.CLAMP));
+        }
+
+        @Override
         protected void onDraw(Canvas canvas) {
             Bitmap base = displayBitmap;
             if (base != null && !base.isRecycled()) {
-                canvas.drawBitmap(base, 0f, 0f, bitmapPaint);
+                blurPaint.setAlpha(255);
+                canvas.drawBitmap(base, 0f, 0f, blurPaint);
             }
             Bitmap next = incomingBitmap;
             if (next != null && !next.isRecycled() && fade > 0f) {
-                fadePaint.setAlpha(Math.max(0, Math.min(255, Math.round(fade * 255f))));
-                canvas.drawBitmap(next, 0f, 0f, fadePaint);
-                fadePaint.setAlpha(255);
+                blurPaint.setAlpha(Math.max(0, Math.min(255, Math.round(fade * 255f))));
+                canvas.drawBitmap(next, 0f, 0f, blurPaint);
+                blurPaint.setAlpha(255);
             }
         }
     }

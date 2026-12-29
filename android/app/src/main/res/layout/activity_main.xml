@@ -56,7 +56,7 @@
             android:elevation="0dp"
             app:elevation="0dp"
             app:itemActiveIndicatorStyle="@style/PP.NavActiveIndicator"
-            app:itemIconSize="22dp"
+            app:itemIconSize="20dp"
             app:itemIconTint="@color/nav_item_icon"
             app:itemPaddingBottom="5dp"
             app:itemPaddingTop="6dp"

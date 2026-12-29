@@ -302,12 +302,13 @@
         <item name="android:gravity">end</item>
     </style>
 
-    <!-- 底部导航选中态指示器（设计稿 §5）：图标后方一枚淡珊瑚圆角方块底。
-         尺寸 36dp × 28dp、圆角 12dp，配色用 Android 专属 token nav_indicator（淡珊瑚低 α）。 -->
+    <!-- 底部导航选中态指示器：Material 自带的那一枚只包住图标，
+         本项目的选中态改由 ui/ActiveIndicatorDrawable 自绘（同时包住图标与文字），
+         这里整体置为透明，只保留 Material 的布局结构。 -->
     <style name="PP.NavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:width">36dp</item>
         <item name="android:height">28dp</item>
-        <item name="android:color">@color/nav_indicator</item>
+        <item name="android:color">@android:color/transparent</item>
         <item name="android:gravity">center</item>
         <item name="shapeAppearance">@style/PP.NavIndicatorShape</item>
     </style>

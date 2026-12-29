@@ -38,6 +38,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -85,12 +87,22 @@ import java.util.Set;
 public class ListFragment extends Fragment implements AppController.Listener {
 
     private static final String[] WEEKDAYS = { "周一", "周二", "周三", "周四", "周五", "周六", "周日" };
+    /** 悬浮底栏的下外边距（dp），与 MainActivity.NAV_BOTTOM_MARGIN_DP 一致。 */
+    private static final int NAV_BOTTOM_MARGIN_DP = 14;
+    /** 底部预留的额外余量（dp）：内容滚到底后与底栏之间留一点呼吸。 */
+    private static final int BOTTOM_RESERVE_EXTRA_DP = 20;
 
     private AppController controller;
 
     // ---- 滚动容器 ----
     private ScrollView listScroll;
+    /** 内容容器：底部预留（导航条高度 + 底栏外边距 + 系统底部 inset + 余量）写在它的 paddingBottom 上。 */
+    private View listContent;
     private PageBackdropDrawable backdrop;
+    /** 真实背板模糊：整页唯一一份磨砂背板，卡片各自采样自己位置的那一块。 */
+    private GlassBackdropProvider backdropProvider;
+    private int lastBackdropW;
+    private int lastBackdropH;
     /** 三张入口浮卡错峰周期微光扫过任务（重建 / onDestroyView 时取消） */
     private final LinkedHashMap<View, Runnable> entrySheenLoops = new LinkedHashMap<View, Runnable>();
     private final android.view.ViewTreeObserver.OnScrollChangedListener scrollListener =
@@ -104,6 +116,25 @@ public class ListFragment extends Fragment implements AppController.Listener {
                     if (listHero != null) {
                         listHero.setAnimationsPaused(listScroll != null && listScroll.getScrollY() > 0);
                     }
+                    // 背景层内容滚动后，磨砂背板按 ≥90ms 节流刷新（与底栏模糊同一套节奏）
+                    if (backdropProvider != null) {
+                        backdropProvider.requestRefresh();
+                    }
+                }
+            };
+
+    /** 全局布局回调：页面尺寸变化（首帧布局 / 旋转）后重抓一次磨砂背板。 */
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener backdropLayoutListener =
+            new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    if (backdropProvider == null || getView() == null) return;
+                    int w = getView().getWidth();
+                    int h = getView().getHeight();
+                    if (w == lastBackdropW && h == lastBackdropH) return;
+                    lastBackdropW = w;
+                    lastBackdropH = h;
+                    backdropProvider.requestRefresh();
                 }
             };
 
@@ -197,7 +228,22 @@ public class ListFragment extends Fragment implements AppController.Listener {
             listScroll.getViewTreeObserver().addOnScrollChangedListener(scrollListener);
             backdrop.setScrollOffset(listScroll.getScrollY());
         }
+        listContent = v.findViewById(R.id.list_content);
         listHero = v.findViewById(R.id.list_hero);
+        // 真实背板模糊：把氛围背景层与顶部插画带渲染成整页唯一一份磨砂背板，卡片各自采样。
+        // 模糊源含顶部插画带的植物与太阳，因此「今日任务」卡下方能透出被虚化的植物。
+        backdropProvider = new GlassBackdropProvider();
+        backdropProvider.setSource(v, listHero);
+        v.getViewTreeObserver().addOnGlobalLayoutListener(backdropLayoutListener);
+        // 底部预留：导航条高度 + 底栏外边距 + 系统底部安全区 inset + 余量
+        ViewCompat.setOnApplyWindowInsetsListener(v, new androidx.core.view.OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                applyBottomReserve(insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom);
+                return insets;
+            }
+        });
+        applyBottomReserve(0);
         todayPanel = v.findViewById(R.id.today_panel);
         tvActivityDate = v.findViewById(R.id.tv_activity_date);
         tvTodayRatio = v.findViewById(R.id.tv_today_ratio);
@@ -209,14 +255,17 @@ public class ListFragment extends Fragment implements AppController.Listener {
         summaryCapsule = v.findViewById(R.id.summary_capsule);
         tvSummary = v.findViewById(R.id.tv_summary);
 
-        // 暖白玻璃材质：今日任务卡 / 底部汇总胶囊（与回顾页同一套材质，见 GlassPanelDrawable.warmWhite）
-        if (todayPanel != null) {
-            todayPanel.setBackground(GlassPanelDrawable.warmWhite(requireContext())
-                    .setCornerRadiusDp(26f).setPressable(false));
+        // 玻璃卡片材质：今日任务卡 / 底部汇总胶囊 / 任务卡统一走 GlassCardView
+        // （半透明填充 + 真实背板模糊 + 顶部白色高光 + 细亮边 + 轻柔阴影，见 ui/GlassCardView）
+        if (todayPanel instanceof GlassCardView) {
+            GlassCardView card = (GlassCardView) todayPanel;
+            card.setCornerRadiusDp(24f);
+            card.setBackdropProvider(backdropProvider);
         }
-        if (summaryCapsule != null) {
-            summaryCapsule.setBackground(GlassPanelDrawable.warmWhite(requireContext())
-                    .setCornerRadiusDp(24f).setPressable(false));
+        if (summaryCapsule instanceof GlassCardView) {
+            GlassCardView card = (GlassCardView) summaryCapsule;
+            card.setCornerRadiusDp(22f);
+            card.setBackdropProvider(backdropProvider);
         }
 
         setupWeekRuler(v);
@@ -281,8 +330,25 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 } else {
                     playEntrance();
                 }
+                // 首帧布局完成后补抓一次磨砂背板
+                if (backdropProvider != null) backdropProvider.requestRefresh();
             }
         });
+    }
+
+    /**
+     * 底部预留：导航条高度 + 底栏外边距 + 系统底部安全区 inset + 余量。
+     * 写在内容容器的 paddingBottom 上（ScrollView 的 clipToPadding=false），
+     * 保证滚到底时汇总胶囊与新建任务按钮完整可见，不被悬浮底栏遮挡。
+     */
+    private void applyBottomReserve(int insetBottom) {
+        if (listContent == null) return;
+        int navHeight = getResources().getDimensionPixelSize(R.dimen.nav_height);
+        int reserve = navHeight + dp(NAV_BOTTOM_MARGIN_DP) + insetBottom + dp(BOTTOM_RESERVE_EXTRA_DP);
+        if (listContent.getPaddingBottom() != reserve) {
+            listContent.setPadding(listContent.getPaddingLeft(), listContent.getPaddingTop(),
+                    listContent.getPaddingRight(), reserve);
+        }
     }
 
     /** 一周刻度尺：周一到周日 7 列（周几 + 日号 Nunito + 圆点），今天上方番茄红细针 + tomato_text 加粗（纯装饰无点击）。 */
@@ -409,6 +475,15 @@ public class ListFragment extends Fragment implements AppController.Listener {
             android.view.ViewTreeObserver vto = listScroll.getViewTreeObserver();
             if (vto.isAlive()) vto.removeOnScrollChangedListener(scrollListener);
         }
+        if (getView() != null) {
+            android.view.ViewTreeObserver vto = getView().getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnGlobalLayoutListener(backdropLayoutListener);
+        }
+        if (backdropProvider != null) {
+            backdropProvider.release();
+            backdropProvider = null;
+        }
+        listContent = null;
         backdrop = null;
         super.onDestroyView();
     }
@@ -596,6 +671,8 @@ public class ListFragment extends Fragment implements AppController.Listener {
             bindTaskRow(row, entry, s);
             taskListContainer.addView(row);
         }
+        // 卡片位置变了，磨砂背板按节流重抓一次
+        if (backdropProvider != null) backdropProvider.requestRefresh();
     }
 
     /** 任务列表空态：自绘插画 + 引导文案（新建入口由页面下方「＋ 新建任务」按钮承担）。 */
@@ -614,7 +691,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
      *  - 右侧胶囊：已完成格数 / 预估格数 + 番茄图标（口径同今日总览的 slots 计数）。
      */
     private void bindTaskRow(View row, final CommittedEntry entry, AppState s) {
-        LinearLayout body = row.findViewById(R.id.task_row_body);
+        View body = row.findViewById(R.id.task_row_body);
         TodoCheckView check = row.findViewById(R.id.task_check);
         TextView title = row.findViewById(R.id.task_title);
         TextView chip = row.findViewById(R.id.task_chip);
@@ -625,8 +702,12 @@ public class ListFragment extends Fragment implements AppController.Listener {
         TextView pillText = row.findViewById(R.id.task_pill_text);
         if (body == null || check == null || title == null) return;
 
-        body.setBackground(GlassPanelDrawable.warmWhite(requireContext())
-                .setCornerRadiusDp(22f).setPressable(true));
+        // 卡面：GlassCardView 自绘玻璃材质（半透明填充 + 真实背板模糊 + 顶部高光 + 亮边 + 轻柔阴影）
+        if (body instanceof GlassCardView) {
+            GlassCardView card = (GlassCardView) body;
+            card.setCornerRadiusDp(20f);
+            card.setBackdropProvider(backdropProvider);
+        }
 
         // 勾选圈配色：已完成绿底白勾；未完成浅描边空心圈
         if (entry.completed) {
@@ -648,7 +729,8 @@ public class ListFragment extends Fragment implements AppController.Listener {
         title.setPaintFlags(entry.completed
                 ? (title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
                 : (title.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
-        title.setAlpha(entry.completed ? 0.55f : 1f);
+        // 已完成：降低对比度到 muted_ink 级；未完成：ink
+        title.setTextColor(color(entry.completed ? R.color.muted_ink : R.color.ink));
 
         ActivityItem activity = findActivity(s, entry.activityId);
         bindTaskChip(chip, activity);
@@ -659,7 +741,8 @@ public class ListFragment extends Fragment implements AppController.Listener {
             boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
             chipCurrent.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
             chipCurrent.setTextColor(color(R.color.tomato_text));
-            chipCurrent.setBackgroundResource(R.color.tile_tomato);
+            chipCurrent.setBackgroundResource(R.drawable.bg_chip_capsule);
+            chipCurrent.setBackgroundTintList(ColorStateList.valueOf(color(R.color.tile_tomato)));
         }
 
         body.setOnClickListener(new View.OnClickListener() {
@@ -714,7 +797,8 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
         chip.setText(text);
         chip.setTextColor(color(fgRes));
-        chip.setBackgroundResource(bgRes);
+        chip.setBackgroundResource(R.drawable.bg_chip_capsule);
+        chip.setBackgroundTintList(ColorStateList.valueOf(color(bgRes)));
     }
 
     /** 活动期限是否为今天（不看完成状态）。 */
@@ -766,7 +850,11 @@ public class ListFragment extends Fragment implements AppController.Listener {
             fgRes = R.color.stat_text;
         }
         pillText.setTextColor(color(fgRes));
-        if (pill != null) pill.setBackgroundResource(bgRes);
+        if (pill != null) {
+            // 独立小胶囊：浅色底 + 番茄图标 + 「n / m」，不与卡片背景糊在一起
+            pill.setBackgroundResource(R.drawable.bg_chip_capsule);
+            pill.setBackgroundTintList(ColorStateList.valueOf(color(bgRes)));
+        }
     }
 
     /** 任务卡勾选：完成 / 撤销完成（沿用引擎 today/finish 与 today/undo-finish 语义）。 */

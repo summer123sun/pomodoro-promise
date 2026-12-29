@@ -82,4 +82,10 @@
     <color name="hero_cream">#FCF3EA</color>
     <color name="hero_sun">#EFB18C</color>
     <color name="hero_sun_core">#F7C9A8</color>
+    <!-- 页面氛围层 token（本轮视觉还原 §4）：奶油白基底 + 下半柔和鼠尾草绿光影。
+         Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
+         与 values-night/colors.xml 逐字一致。承载文字的卡片一律走半透明玻璃底，
+         文字对比度沿用 ink / muted_ink 既有结论。 -->
+    <color name="ambient_cream">#FBF3EA</color>
+    <color name="ambient_sage">#E6EDDF</color>
 </resources>

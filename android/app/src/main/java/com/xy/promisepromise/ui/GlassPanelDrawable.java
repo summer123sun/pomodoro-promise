@@ -49,8 +49,9 @@ public class GlassPanelDrawable extends Drawable {
     private static final long PRESS_DOWN_MS = 130L;
     private static final long PRESS_UP_MS = 380L;
     private static final float SHEEN_DURATION_MS = 700f;
-    /** 落影 3 层 α（相对暖调落影基色 glass_shadow_warm）：多层低 α 叠加，避免灰蒙发闷。 */
-    private static final float[] SHADOW_ALPHA = { 30f, 18f, 10f };
+    /** 落影 3 层 α（相对暖调落影基色 glass_shadow_warm）：多层低 α 叠加，避免灰蒙发闷。
+     *  单层 α 均 ≤ 24（视觉还原 §1.5：轻柔、不得出现厚重灰色塑料感）。 */
+    private static final float[] SHADOW_ALPHA = { 20f, 14f, 9f };
     private static final int[] STATE_PRESSED = { android.R.attr.state_pressed };
     private static final int[] STATE_EMPTY = new int[0];
 
@@ -121,6 +122,8 @@ public class GlassPanelDrawable extends Drawable {
     private float rimWidthDp;
     /** 厚底 lip 是否绘制：关闭后只留半透明填充 + 顶部高光 + 底部内阴影（苹果风浅色玻璃）。 */
     private boolean lipEnabled = true;
+    /** 底部内阴影是否绘制：视觉还原 §1.6 要求删除过重的 inset 内阴影与统一灰底渐变。 */
+    private boolean innerShadowEnabled = true;
     private boolean sheenEnabled;
     private long sheenPeriodMs = 6400L;
     private boolean pressable = true;
@@ -195,15 +198,19 @@ public class GlassPanelDrawable extends Drawable {
 
     /**
      * 暖白玻璃统一材质预设：回顾页 / 清单页 / 设置页 / 账号页 / 引导页的卡片共用这一套材质，
-     * 避免各页各色。填充为暖白 glass_warm α208，落影暖调、亮边清晰、含斜向镜面反射；
-     * 圆角、唇边、扫光、强调色、按压反馈等既有能力仍可按需逐项覆盖。
+     * 避免各页各色。
+     *
+     * 视觉还原 §1 之后：填充为半透明白（glass_warm α132，落在 45%~60% 区间），背景透得出来；
+     * 落影单层 α ≤ 24 且多层叠加；删除底部过重的内阴影与统一灰底渐变；
+     * 顶部高光与亮边保留，形成玻璃厚度感。清单页的卡片另由 ui/GlassCardView 叠加真实背板模糊。
      */
     public static GlassPanelDrawable warmWhite(Context context) {
         return new GlassPanelDrawable(context)
-                .setFillColor(ContextCompat.getColor(context, R.color.glass_warm), 208)
+                .setFillColor(ContextCompat.getColor(context, R.color.glass_warm), 132)
                 .setCausticEnabled(false)
                 .setLipDp(0f)
-                .setLipEnabled(false);
+                .setLipEnabled(false)
+                .setInnerShadowEnabled(false);
     }
 
     // ---------------- 参数设置（链式） ----------------
@@ -304,6 +311,15 @@ public class GlassPanelDrawable extends Drawable {
     }
 
     /** 厚底 lip 开关：关闭后卡片只保留半透明玻璃填充与高光 / 内阴影，底边不再压深色带。 */
+    /** 底部内阴影开关（视觉还原 §1.6：删除过重的 inset 内阴影）。 */
+    public GlassPanelDrawable setInnerShadowEnabled(boolean enabled) {
+        if (innerShadowEnabled != enabled) {
+            innerShadowEnabled = enabled;
+            invalidateSelf();
+        }
+        return this;
+    }
+
     public GlassPanelDrawable setLipEnabled(boolean enabled) {
         if (lipEnabled != enabled) {
             lipEnabled = enabled;
@@ -554,14 +570,16 @@ public class GlassPanelDrawable extends Drawable {
         canvas.drawCircle(0f, 0f, 1f, specPaint);
         canvas.restore();
 
-        innerPaint.setShader(innerShadowShader);
-        innerPaint.setAlpha(alpha);
-        canvas.drawRect(faceRect.left, faceRect.top + faceH * 0.74f, faceRect.right, faceRect.bottom, innerPaint);
-        innerPaint.setShader(null);
-        innerPaint.setColor(withAlpha(colorOnPrimary, clampAlpha(Math.round((dark ? 58f : 102f) * aScale))));
-        tempRect.set(faceRect.left + radiusPx * 0.55f, faceRect.bottom - dp(2.4f),
-                faceRect.right - radiusPx * 0.55f, faceRect.bottom - dp(0.9f));
-        canvas.drawRoundRect(tempRect, dp(0.75f), dp(0.75f), innerPaint);
+        if (innerShadowEnabled) {
+            innerPaint.setShader(innerShadowShader);
+            innerPaint.setAlpha(alpha);
+            canvas.drawRect(faceRect.left, faceRect.top + faceH * 0.74f, faceRect.right, faceRect.bottom, innerPaint);
+            innerPaint.setShader(null);
+            innerPaint.setColor(withAlpha(colorOnPrimary, clampAlpha(Math.round((dark ? 58f : 102f) * aScale))));
+            tempRect.set(faceRect.left + radiusPx * 0.55f, faceRect.bottom - dp(2.4f),
+                    faceRect.right - radiusPx * 0.55f, faceRect.bottom - dp(0.9f));
+            canvas.drawRoundRect(tempRect, dp(0.75f), dp(0.75f), innerPaint);
+        }
 
         if (pClamp > 0.02f) {
             float radius = Math.max(faceW, faceH) * 0.9f;

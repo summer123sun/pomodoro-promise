@@ -43,8 +43,8 @@ public class ListHeroView extends View {
 
     /** 装饰层刷新间隔（ms）：约 24fps，肉眼柔和且省电 */
     private static final long FRAME_MS = 42L;
-    /** 飘叶数量 */
-    private static final int LEAF_COUNT = 3;
+    /** 飘叶数量（参考图上半部装饰较密，5 枚） */
+    private static final int LEAF_COUNT = 5;
 
     private final float density;
     private final Paint bandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,6 +97,8 @@ public class ListHeroView extends View {
         leafTint[0] = ContextCompat.getColor(context, R.color.ok_text);
         leafTint[1] = ContextCompat.getColor(context, R.color.warn_text);
         leafTint[2] = ContextCompat.getColor(context, R.color.ok);
+        leafTint[3] = ContextCompat.getColor(context, R.color.tomato_text);
+        leafTint[4] = ContextCompat.getColor(context, R.color.ok_text);
     }
 
     /** 滚动 / 页面不可见时暂停飘叶动效 */
@@ -114,25 +116,27 @@ public class ListHeroView extends View {
 
         int rose = ContextCompat.getColor(getContext(), R.color.hero_rose);
         int cream = ContextCompat.getColor(getContext(), R.color.hero_cream);
-        int sun = ContextCompat.getColor(getContext(), R.color.hero_sun);
         int sunCore = ContextCompat.getColor(getContext(), R.color.hero_sun_core);
 
-        // 天幕：暖粉 → 奶油 → 透明（底端溶进页面背景）
+        // 天幕：暖粉 → 奶油 → 透明（底端溶进页面背景）。
+        // 整层半透明：页面氛围层的珊瑚粉环境光与植物装饰能透上来，
+        // 插画带因此不是一块死板色块，底栏与卡片背后的背景也保持同一套暖色。
         bandShader = new LinearGradient(0f, 0f, 0f, h,
-                new int[]{ rose, cream, withAlpha(cream, 0) },
+                new int[]{ withAlpha(rose, 228), withAlpha(cream, 142), withAlpha(cream, 0) },
                 new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
         bandPaint.setShader(bandShader);
 
-        sunCx = w * 0.64f;
-        sunCy = h * 0.30f;
-        sunR = w * 0.21f;
-        sunHaloShader = new RadialGradient(sunCx, sunCy, sunR * 0.62f,
-                new int[]{ withAlpha(sun, 96), withAlpha(sun, 40), withAlpha(sun, 0) },
+        sunCx = w * 0.66f;
+        sunCy = h * 0.26f;
+        sunR = Math.min(w * 0.19f, h * 0.48f);
+        // 太阳：柔粉光晕 + 极淡内芯（参考图里太阳是一团柔光，不是艳橙圆盘）
+        sunHaloShader = new RadialGradient(sunCx, sunCy, sunR * 0.66f,
+                new int[]{ withAlpha(rose, 104), withAlpha(rose, 44), withAlpha(rose, 0) },
                 new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
         sunHaloPaint.setShader(sunHaloShader);
         sunCoreShader = new RadialGradient(sunCx, sunCy, sunR * 0.30f,
-                new int[]{ withAlpha(sunCore, 252), withAlpha(sunCore, 214),
-                        withAlpha(sunCore, 120), withAlpha(sunCore, 0) },
+                new int[]{ withAlpha(sunCore, 232), withAlpha(sunCore, 176),
+                        withAlpha(sunCore, 92), withAlpha(sunCore, 0) },
                 new float[]{ 0f, 0.62f, 0.86f, 1f }, Shader.TileMode.CLAMP);
         sunCorePaint.setShader(sunCoreShader);
         // 太阳上缘的柔光霞：让太阳顶部向上渐隐（溶进粉色天幕）
@@ -141,11 +145,12 @@ public class ListHeroView extends View {
                 new float[]{ 0f, 0.55f, 1f }, Shader.TileMode.CLAMP);
         sunHazePaint.setShader(sunHazeShader);
 
-        // 幼苗：贴在太阳下方，底端略高于天幕淡出区
-        sproutW = Math.min(dp(92f), w * 0.28f);
+        // 幼苗：底端与插画带下沿相接，下半截被「今日任务」卡压住，
+        // 于是该卡背后的磨砂背板里能透出被虚化的植物（§1.2 的关键效果）。
+        sproutW = Math.min(dp(86f), w * 0.26f);
         sproutH = sproutW * 72f / 108f;
         sproutLeft = w * 0.56f;
-        sproutTop = h - dp(16f) - sproutH;
+        sproutTop = h - dp(4f) - sproutH;
 
         // 飘叶：确定性落位（固定比例），每帧只做位移与旋转
         leafCx[0] = w * 0.17f;
@@ -160,6 +165,14 @@ public class ListHeroView extends View {
         leafCy[2] = h * 0.34f;
         leafSize[2] = dp(15f);
         leafPhase[2] = 0.82f;
+        leafCx[3] = w * 0.47f;
+        leafCy[3] = h * 0.11f;
+        leafSize[3] = dp(9f);
+        leafPhase[3] = 0.36f;
+        leafCx[4] = w * 0.05f;
+        leafCy[4] = h * 0.64f;
+        leafSize[4] = dp(11f);
+        leafPhase[4] = 0.66f;
     }
 
     /** 装饰不接管触摸事件 */

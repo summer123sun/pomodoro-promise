@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分类 chip / 番茄胶囊的胶囊底（清单页任务卡）：纯白实心 + 999dp 圆角，
+     运行时用 backgroundTint 换成 tile_tomato / tile_teal / tile_indigo 等浅色底。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/white" />
+    <corners android:radius="999dp" />
+</shape>

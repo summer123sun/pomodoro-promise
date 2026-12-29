@@ -6,6 +6,6 @@
     android:layout_height="54dp"
     android:gravity="bottom"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/page_padding"
-    android:paddingEnd="@dimen/page_padding"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
     android:paddingBottom="4dp" />

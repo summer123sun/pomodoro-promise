@@ -42,20 +42,38 @@ public class PageBackdropDrawable extends Drawable {
     private static final int GRAIN_TILE = 128;
     private static final int BLOB_COUNT = 3;
     private static final int MOTE_COUNT = 2;
-    private static final float BLOB_PARALLAX = 0.15f;
+    /** 背景层植物装饰数量（5 枚叶片 + 1 株幼苗）：分布在上半与下半，补足参考图的装饰密度。 */
+    private static final int DECOR_COUNT = 6;
+    /** 装饰在页面上的相对位置（x 比例、y 比例）。 */
+    private static final float[] DECOR_CX = { 0.09f, 0.93f, 0.05f, 0.90f, 0.17f, 0.72f };
+    private static final float[] DECOR_CY = { 0.185f, 0.30f, 0.50f, 0.66f, 0.90f, 0.93f };
+    /** 装饰尺寸（dp）：叶片 11~15dp，幼苗 62dp。 */
+    private static final float[] DECOR_SIZE_DP = { 15f, 12f, 11f, 14f, 12f, 62f };
+    /** 装饰的宽高比。 */
+    private static final float[] DECOR_ASPECT = { 1f, 1f, 1f, 1f, 1f, 0.667f };
+    /** 叶片着色（幼苗保留矢量自身配色）。 */
+    private static final int[] DECOR_TINT_RES = {
+            R.color.ok_text, R.color.warn_text, R.color.ok, R.color.tomato_text, R.color.ok_text, 0 };
+    // 色斑不再随滚动视差偏移：卡片背板模糊采样的是页面固定坐标下的背景层，
+    // 色斑若随滚动漂移，卡片内的磨砂底图会与卡片外的背景对不上。
+    private static final float BLOB_PARALLAX = 0f;
     private static final float GRAIN_PARALLAX = 0.18f;
     private static final float MOTE_PARALLAX = 0.10f;
     private static final long TICKER_FRAME_MS = 16000L;
 
-    private static final int[] BLOB_COLOR_RES = { R.color.tile_tomato, R.color.indigo, R.color.teal };
-    private static final int[] BLOB_ALPHA = { 236, 40, 28 };
-    private static final float[] BLOB_CX_FRAC = { 0.16f, 0.94f, 0.62f };
-    private static final float[] BLOB_CY_FRAC = { 0.10f, 0.24f, 0.96f };
-    private static final float[] BLOB_RADIUS_FRAC = { 0.62f, 0.54f, 0.56f };
-    private static final float[] BLOB_DRIFT_X_DP = { 24f, 18f, 20f };
-    private static final float[] BLOB_DRIFT_Y_DP = { 18f, 16f, 14f };
-    private static final float[] BLOB_PERIOD_S = { 15f, 17f, 12.5f };
-    private static final float[] BLOB_PHASE = { 0f, 2.1f, 4.3f };
+    // 环境光色斑（本轮视觉还原 §4）：上半淡珊瑚粉、下半柔和鼠尾草绿；去掉原先的冷调靛蓝色斑，
+    // 那是「像白色塑料而不是玻璃、背景太灰太平」的主要来源。
+    private static final int[] BLOB_COLOR_RES = {
+            R.color.hero_rose, R.color.tile_tomato, R.color.hero_sun,
+            R.color.ambient_sage, R.color.hero_rose };
+    private static final int[] BLOB_ALPHA = { 238, 176, 96, 196, 236 };
+    private static final float[] BLOB_CX_FRAC = { 0.18f, 0.84f, 0.50f, 1.00f, 0.02f };
+    private static final float[] BLOB_CY_FRAC = { 0.21f, 0.31f, 0.98f, 1.16f, 0.83f };
+    private static final float[] BLOB_RADIUS_FRAC = { 0.70f, 0.58f, 0.50f, 0.60f, 0.58f };
+    private static final float[] BLOB_DRIFT_X_DP = { 24f, 18f, 20f, 16f, 14f };
+    private static final float[] BLOB_DRIFT_Y_DP = { 18f, 16f, 14f, 12f, 12f };
+    private static final float[] BLOB_PERIOD_S = { 15f, 17f, 12.5f, 19f, 21f };
+    private static final float[] BLOB_PHASE = { 0f, 2.1f, 4.3f, 1.2f, 3.4f };
 
     private static final int[] MOTE_COLOR_RES = { R.color.amber, R.color.teal };
     private static final int[] MOTE_ALPHA = { 58, 66 };
@@ -81,10 +99,21 @@ public class PageBackdropDrawable extends Drawable {
     private final RadialGradient[] moteShaders = new RadialGradient[MOTE_COUNT];
     private final float[] moteRadiiPx = new float[MOTE_COUNT];
 
+    /** 背景层植物装饰（叶片 / 幼苗）：只作背景层，铺在卡片之下，不遮挡内容与文字。 */
+    private final Drawable[] decorDrawable = new Drawable[DECOR_COUNT];
+    private final float[] decorCx = new float[DECOR_COUNT];
+    private final float[] decorCy = new float[DECOR_COUNT];
+    private final float[] decorW = new float[DECOR_COUNT];
+    private final float[] decorH = new float[DECOR_COUNT];
+
     private final int headerStartColor;
     private final int headerEndColor;
     private final int paperColor;
     private final int lineStrongColor;
+    /** 奶油白基底（本轮 §4.1：暖色基底，不做灰白）。 */
+    private final int ambientCreamColor;
+    /** 下半柔和鼠尾草绿光影的基底色。 */
+    private final int ambientSageColor;
 
     private LinearGradient baseShader;
     private LinearGradient vignetteShader;
@@ -103,20 +132,26 @@ public class PageBackdropDrawable extends Drawable {
         headerEndColor = ContextCompat.getColor(context, R.color.header_end);
         paperColor = ContextCompat.getColor(context, R.color.paper);
         lineStrongColor = ContextCompat.getColor(context, R.color.line_strong);
+        ambientCreamColor = ContextCompat.getColor(context, R.color.ambient_cream);
+        ambientSageColor = ContextCompat.getColor(context, R.color.ambient_sage);
         int inkColor = ContextCompat.getColor(context, R.color.ink);
         basePaint.setStyle(Paint.Style.FILL);
         blobPaint.setStyle(Paint.Style.FILL);
         grainPaint.setStyle(Paint.Style.FILL);
         vignettePaint.setStyle(Paint.Style.FILL);
         motePaint.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < DECOR_COUNT; i++) {
+            decorDrawable[i] = ContextCompat.getDrawable(context,
+                    i == DECOR_COUNT - 1 ? R.drawable.deco_sprout : R.drawable.deco_float_leaf);
+        }
         Bitmap grain = buildGrain(inkColor, lineStrongColor);
         grainShader = new BitmapShader(grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
         grainPaint.setShader(grainShader);
     }
 
-    /** 预生成极细纸纹 tile：ink / line_strong 随机颗粒，α 约 4~6.7%（确定性 LCG，无闪烁）。 */
+    /** 预生成极细纸纹 tile：ink / line_strong 随机颗粒，α 约 3.1%~5.9%（确定性 LCG，无闪烁）。 */
     private static Bitmap buildGrain(int inkColor, int lineColor) {
-        return buildGrain(inkColor, lineColor, 10, 7);
+        return buildGrain(inkColor, lineColor, 8, 7);
     }
 
     /**
@@ -162,11 +197,13 @@ public class PageBackdropDrawable extends Drawable {
         }
         widthPx = w;
         heightPx = h;
+        // 基底：奶油白 → 纸色 → 下半鼠尾草绿光影（本轮 §4.1）
         baseShader = new LinearGradient(0f, 0f, 0f, h,
-                new int[]{ headerStartColor, headerEndColor, paperColor },
-                new float[]{ 0f, 0.35f, 1f }, Shader.TileMode.CLAMP);
-        vignetteShader = new LinearGradient(0f, h * 0.86f, 0f, h,
-                withAlpha(lineStrongColor, 0), withAlpha(lineStrongColor, 22), Shader.TileMode.CLAMP);
+                new int[]{ ambientCreamColor, paperColor, paperColor, ambientSageColor },
+                new float[]{ 0f, 0.46f, 0.86f, 1f }, Shader.TileMode.CLAMP);
+        // 暗角收敛：只留极淡的一层，避免页面下半发灰发闷
+        vignetteShader = new LinearGradient(0f, h * 0.90f, 0f, h,
+                withAlpha(lineStrongColor, 0), withAlpha(lineStrongColor, 12), Shader.TileMode.CLAMP);
         for (int i = 0; i < BLOB_COUNT; i++) {
             int color = ContextCompat.getColor(appContext, BLOB_COLOR_RES[i]);
             float radius = Math.max(1f, w * BLOB_RADIUS_FRAC[i]);
@@ -180,6 +217,13 @@ public class PageBackdropDrawable extends Drawable {
             moteRadiiPx[i] = radius;
             moteShaders[i] = new RadialGradient(0f, 0f, radius,
                     withAlpha(color, 255), withAlpha(color, 0), Shader.TileMode.CLAMP);
+        }
+        // 植物装饰落位（尺寸用 dp，其余按页面比例）
+        for (int i = 0; i < DECOR_COUNT; i++) {
+            decorCx[i] = DECOR_CX[i] * w;
+            decorCy[i] = DECOR_CY[i] * h;
+            decorW[i] = DECOR_SIZE_DP[i] * density;
+            decorH[i] = decorW[i] * DECOR_ASPECT[i];
         }
         shadersReady = true;
     }
@@ -258,6 +302,20 @@ public class PageBackdropDrawable extends Drawable {
             canvas.restoreToCount(save);
         }
         blobPaint.setShader(null);
+
+        // 植物装饰：叶片与幼苗，只作背景层
+        for (int i = 0; i < DECOR_COUNT; i++) {
+            Drawable d = decorDrawable[i];
+            if (d == null) continue;
+            float left = decorCx[i] - decorW[i] / 2f;
+            float top = decorCy[i] - decorH[i] / 2f;
+            d.setBounds(Math.round(left), Math.round(top),
+                    Math.round(left + decorW[i]), Math.round(top + decorH[i]));
+            int tintRes = DECOR_TINT_RES[i];
+            if (tintRes != 0) d.setTint(ContextCompat.getColor(appContext, tintRes));
+            d.setAlpha(212);
+            d.draw(canvas);
+        }
 
         float grainDy = (scrollOffset * GRAIN_PARALLAX) % GRAIN_TILE;
         if (grainDy < 0f) grainDy += GRAIN_TILE;

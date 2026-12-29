@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 计时页（PLAN-15 I1 + PLAN-16 J1 + J2 + PLAN-17 K2）：整页只有大圆环计时器 + 单一主按钮。
-     根 FrameLayout 背景由 TodayFragment 设 PageBackdropDrawable（纸纹 + 柔光色斑 + 暗角，随滚动视差）。
+<!-- 计时页（设计稿 §2 视觉还原）：整页 = 奶油基底背景层（柔光太阳 + 层次坡地 + 散落植物）
+     → 轻盈圆形进度环 → 珊瑚渐变玻璃主按钮 → 一条玻璃动作卡（暂停 / 继续 / 完成 / 更多）。
+     根 FrameLayout 背景由 TodayFragment 设 PageBackdropDrawable（开启层次坡地），随滚动视差。
      ScrollView today_scroll（fillViewport / overScrollMode never / clipToPadding false）→ 内层 LinearLayout 垂直居中：
-       · 大圆环区 ring_wrap 356dp × 356dp（TodayFragment 窄屏按 min(屏宽−24dp, 356dp) 收缩；环外径约 328dp）内 TimerRingView id=ring：
-         自绘玻璃轨道 / 已走过轨迹 / 双色渐变进度弧 / 末端发光球 / 环内玻璃盘 / 60 刻度 /
-         番茄苗成长插画 / 环外蝴蝶与叶云 / 时间动效，
-         环内信息（类型小标签 + 超大倒计时 78sp + 状态小字 + 番茄苗）由 TimerRingView 自绘，不再绘制任务名，
+       · 大圆环区 ring_wrap 356dp × 356dp（TodayFragment 窄屏按 min(屏宽−24dp, 356dp) 收缩）内 TimerRingView id=ring：
+         自绘轻量玻璃进度环（3dp 细轨道 + 淡珊瑚未走底 + 珊瑚渐变已走弧 + 末端柔光小球）；
+         环内自绘 顶部小苗插画 + 超大倒计时 78sp 细字重 + 状态小字 + 细手绘波浪分隔线；
          点击圆环等价于 onPrimaryClick（视觉拖尾不改计时 / 不发请求）；
-       · 主按钮 btn_primary（PLAN-17 K3：264×74dp 液态玻璃胶囊 2.0，视图内 顶部 3dp / 左右 5dp / 底部 10dp 留白，
-         正面胶囊高约 61dp、圆角 ≈ 30.5dp，下方厚底 + 落影；背景由 TodayFragment 设
-         LiquidButtonDrawable：番茄液态玻璃 = 空闲 / 暂停中 / 去清单；深蓝液态玻璃 = 运行中「暂停任务」；
+       · 主按钮 btn_primary（264×74dp 玻璃胶囊，背景由 TodayFragment 设 LiquidButtonDrawable：
+         空闲 / 暂停中 / 去清单 = 番茄玻璃；运行中「暂停任务」= 深蓝玻璃；
          ImageView btn_primary_icon 承载 lucian #007 PlayPauseDrawable 变形图标，TextView btn_primary_label 承载四态文案
-         on_primary 白色粗体 18sp + 轻阴影；容器 clickable / focusable，contentDescription 随文案同步）。
+         on_primary 白色粗体 18sp + 轻阴影；容器 clickable / focusable，contentDescription 随文案同步）；
+       · 动作卡 card_actions（GlassCardView，真实背板模糊 + 半透明玻璃 + 顶部高光 + 细亮边）：
+         四格 暂停 / 继续 / 完成 / 更多。暂停与继续接既有能力（打断流程 / /api/timer/resume），
+         完成与更多当前无可接的既有能力，按 Ui.setEnabledVisible 走禁用态（理由见 TodayFragment 注释）。
      保留 id：today_scroll、ring、btn_primary（theme-shots 依赖 ring、btn_primary）。
      打断流程弹层 / 弹窗：sheet_interrupt.xml、dialog_mark.xml（不变）。
-     sheet_today_stats.xml / item_today_pick.xml 保留文件，但计时页不再有入口。
-     根 FrameLayout 内顺序 ambient_back（TimerAmbientView，聚焦圆环的柔和径向背光 + 少量上浮光尘）→ today_scroll。
-     上一轮的前景虚化光斑层（ambient_front / MODE_FRONT）已随「去水」改造整体移除，不留死代码。
-     计时页底色由 TodayFragment 设 PageBackdropDrawable（暖纸渐变 + 极细纸纹颗粒 + 柔光色斑），与清单页同族。 -->
+     根 FrameLayout 内顺序 ambient_back（TimerAmbientView，聚焦圆环的柔和径向背光 + 少量上浮光尘）→ today_scroll。 -->
 <!-- Lucian UX/UI Prompt #466 Focus mode · MIT License · https://lucianlabs.dev/uxui-prompt/#466 -->
 <!-- Lucian UX/UI Prompt #007 Play–pause morph · MIT License · https://lucianlabs.dev/uxui-prompt/#007 -->
 <!-- Lucian UX/UI Prompt #001 Liquid glass button · MIT License · https://lucianlabs.dev/uxui-prompt/#001 -->
@@ -56,8 +55,8 @@
 
             <FrameLayout
                 android:id="@+id/ring_wrap"
-                android:layout_width="356dp"
-                android:layout_height="356dp">
+                android:layout_width="320dp"
+                android:layout_height="320dp">
 
                 <com.xy.promisepromise.ui.TimerRingView
                     android:id="@+id/ring"
@@ -66,13 +65,13 @@
                     android:layout_gravity="center" />
             </FrameLayout>
 
-            <!-- 主按钮：液态玻璃胶囊 2.0（背景由 LiquidButtonDrawable 绘制，视图内 顶部 3dp / 左右 5dp / 底部 10dp 留给厚底、落影与外发光） -->
+            <!-- 主按钮：珊瑚渐变玻璃胶囊（背景由 LiquidButtonDrawable 绘制，视图内 顶部 3dp / 左右 5dp / 底部 10dp 留给落影与外发光） -->
             <LinearLayout
                 android:id="@+id/btn_primary"
                 android:layout_width="264dp"
                 android:layout_height="74dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="26dp"
+                android:layout_marginTop="22dp"
                 android:clickable="true"
                 android:contentDescription="@string/timer_btn_start_focus"
                 android:focusable="true"
@@ -105,6 +104,151 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <!-- 动作行：一条玻璃卡承载四个动作（暂停 / 继续 / 完成 / 更多） -->
+            <com.xy.promisepromise.ui.GlassCardView
+                android:id="@+id/card_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="8dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="12dp">
+
+                    <LinearLayout
+                        android:id="@+id/action_pause"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_press_ripple_12"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <ImageView
+                            android:id="@+id/iv_action_pause"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_action_pause"
+                            android:tint="@color/ink" />
+
+                        <TextView
+                            android:id="@+id/tv_action_pause"
+                            style="@style/PP.Muted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/timer_action_pause"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/action_resume"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_press_ripple_12"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <ImageView
+                            android:id="@+id/iv_action_resume"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_clock"
+                            android:tint="@color/ink" />
+
+                        <TextView
+                            android:id="@+id/tv_action_resume"
+                            style="@style/PP.Muted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/timer_action_resume"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/action_complete"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_press_ripple_12"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <ImageView
+                            android:id="@+id/iv_action_complete"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_action_check"
+                            android:tint="@color/ink" />
+
+                        <TextView
+                            android:id="@+id/tv_action_complete"
+                            style="@style/PP.Muted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/timer_action_complete"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/action_more"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_press_ripple_12"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <ImageView
+                            android:id="@+id/iv_action_more"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_action_more"
+                            android:tint="@color/ink" />
+
+                        <TextView
+                            android:id="@+id/tv_action_more"
+                            style="@style/PP.Muted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/timer_action_more"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.xy.promisepromise.ui.GlassCardView>
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

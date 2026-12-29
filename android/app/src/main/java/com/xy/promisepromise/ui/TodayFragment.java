@@ -69,6 +69,13 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private PageBackdropDrawable backdrop;
     private TimerAmbientView ambientBack;
     private View todayRoot;
+    /** 动作行（设计稿 §2.5）：暂停 / 继续 / 完成 / 更多 */
+    private View actionPause;
+    private View actionResume;
+    private View actionComplete;
+    private View actionMore;
+    /** 真实背板模糊：整页唯一一份磨砂背板，动作卡采样自己位置的那一块。 */
+    private GlassBackdropProvider backdropProvider;
     private final int[] rootLoc = new int[2];
     private final int[] ringLoc = new int[2];
 
@@ -133,6 +140,43 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         btnPrimaryLabel = v.findViewById(R.id.btn_primary_label);
         btnPrimaryIcon = v.findViewById(R.id.btn_primary_icon);
 
+        // 动作行四格（设计稿 §2.5）：暂停与继续接既有能力；完成与更多当前无可接的既有能力，保持禁用。
+        actionPause = v.findViewById(R.id.action_pause);
+        actionResume = v.findViewById(R.id.action_resume);
+        actionComplete = v.findViewById(R.id.action_complete);
+        actionMore = v.findViewById(R.id.action_more);
+        if (actionPause != null) {
+            actionPause.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onActionPause();
+                }
+            });
+        }
+        if (actionResume != null) {
+            actionResume.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onActionResume();
+                }
+            });
+        }
+        // 完成：引擎没有「提前完成本次番茄」的端点（/api/timer/stop 的语义是作废本次番茄并计一次 voidedCount，
+        // 与「完成」相反），因此保持禁用，不接入既有能力。
+        // 更多：计时页当前没有「更多」菜单能力（回清单、通知权限已有独立入口），因此保持禁用。
+        Ui.setEnabledVisible(actionComplete, false);
+        Ui.setEnabledVisible(actionMore, false);
+
+        // 真实背板模糊：氛围背景层 + 顶部插画带渲染成整页唯一一份磨砂背板，动作卡各自采样。
+        backdropProvider = new GlassBackdropProvider();
+        backdropProvider.setSource(v, null);
+        View cardActions = v.findViewById(R.id.card_actions);
+        if (cardActions instanceof GlassCardView) {
+            GlassCardView card = (GlassCardView) cardActions;
+            card.setCornerRadiusDp(22f);
+            card.setBackdropProvider(backdropProvider);
+        }
+
         // 计时页氛围层（ambient_back 在 today_scroll 之下，触摸穿透）
         todayRoot = v;
         ambientBack = v.findViewById(R.id.ambient_back);
@@ -145,7 +189,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (ringWrap != null) {
             float density = getResources().getDisplayMetrics().density;
             int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / density);
-            int ringDp = Math.max(220, Math.min(356, screenDp - 24));
+            int ringDp = Math.max(220, Math.min(320, screenDp - 24));
             ViewGroup.LayoutParams lp = ringWrap.getLayoutParams();
             if (lp != null) {
                 lp.width = dp(ringDp);
@@ -154,8 +198,10 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             }
         }
 
-        // 页面氛围背景（同清单页 / 今日任务页）：纸纹 + 柔光色斑 + 暗角，随滚动视差
+        // 页面氛围背景（同清单页 / 今日任务页）：纸纹 + 柔光色斑 + 暗角，随滚动视差；
+        // 计时页额外开启层次坡地（设计稿 §2.1）：奶油层 + 鼠尾草绿层
         backdrop = new PageBackdropDrawable(requireContext());
+        backdrop.setHillsEnabled(true);
         v.setBackground(backdrop);
         if (todayScroll != null) {
             todayScroll.getViewTreeObserver().addOnScrollChangedListener(scrollListener);
@@ -242,6 +288,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         controller = ((MainActivity) requireActivity()).controller();
         controller.addListener(this);
         if (backdrop != null) backdrop.setVisible(true, false);
+        if (backdropProvider != null) backdropProvider.setActive(true);
         if (liquid != null) {
             liquid.setVisible(true, false);
             liquid.start();
@@ -266,6 +313,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             liquid.stop();
         }
         if (backdrop != null) backdrop.setVisible(false, false);
+        if (backdropProvider != null) backdropProvider.setActive(false);
         // 离开页面时关闭仍打开的弹层 / 对话框，避免窗口泄漏
         if (interruptSheet != null) {
             interruptSheet.dismiss();
@@ -292,6 +340,14 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (todayRoot != null) {
             todayRoot.removeOnLayoutChangeListener(rootLayoutListener);
         }
+        if (backdropProvider != null) {
+            backdropProvider.release();
+            backdropProvider = null;
+        }
+        actionPause = null;
+        actionResume = null;
+        actionComplete = null;
+        actionMore = null;
         ambientBack = null;
         todayRoot = null;
         backdrop = null;
@@ -367,6 +423,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             textRes = R.string.timer_btn_start_focus;
         }
         applyPrimaryText(textRes);
+
+        // 动作行可用态（设计稿 §2.5）：暂停仅运行中可用，继续仅暂停中可用；
+        // 完成 / 更多当前无可接的既有能力，保持禁用态（理由见 onViewCreated 的注释）。
+        Ui.setEnabledVisible(actionPause, running);
+        Ui.setEnabledVisible(actionResume, paused);
 
         // PLAN-16 J2：运行中 = 深蓝液态玻璃（与番茄环对比）；空闲 / 暂停中 / 去清单 = 番茄液态玻璃；
         // 状态切换瞬间触发液面涌动（开始 / 继续 = burst，其余 pulse），首次渲染不播。
@@ -452,6 +513,26 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         } else {
             startFocus();
         }
+    }
+
+    /**
+     * 动作行「暂停」：运行中走既有打断流程（内部 / 外部打断 → 记录事项 → 暂停），与主按钮运行态同一条链路。
+     */
+    private void onActionPause() {
+        if (controller == null) return;
+        AppState s = controller.state();
+        if (s == null || !s.timer.isRunning()) return;
+        showInterruptSheet();
+    }
+
+    /**
+     * 动作行「继续」：暂停中直接 POST /api/timer/resume，与主按钮暂停态同一条链路。
+     */
+    private void onActionResume() {
+        if (controller == null) return;
+        AppState s = controller.state();
+        if (s == null || !s.timer.isPaused()) return;
+        controller.write("POST", "/api/timer/resume", null);
     }
 
     private void startFocus() {

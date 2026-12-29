@@ -59,20 +59,9 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="14dp">
 
-                    <TextView
-                        style="@style/PP.Overline"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/misans"
-                        android:text="@string/settings_section_account"
-                        android:letterSpacing="0.02"
-                        android:textSize="12sp"
-                        android:textFontWeight="600" />
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -142,6 +131,19 @@
                     android:src="@drawable/deco_settings_sprout" />
             </FrameLayout>
 
+            <!-- 分组标题：小号 overline 落在页面背景上，卡内只放多行（设计稿 §4.6） -->
+            <TextView
+                style="@style/PP.Overline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/misans"
+                android:letterSpacing="0.02"
+                android:text="@string/settings_section_prefs"
+                android:textSize="12sp"
+                android:textFontWeight="600" />
+
             <!-- 分组卡：计时设置 / 局域网同步 / 后台响铃（组内平铺的行，无行卡） -->
             <FrameLayout
                 android:id="@+id/card_prefs"
@@ -160,26 +162,6 @@
                     android:orientation="vertical"
                     android:paddingTop="12dp"
                     android:paddingBottom="4dp">
-
-                    <TextView
-                        style="@style/PP.Overline"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="56dp"
-                        android:fontFamily="@font/misans"
-                        android:text="@string/settings_section_prefs"
-                        android:letterSpacing="0.02"
-                        android:textSize="12sp"
-                        android:textFontWeight="600" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginStart="64dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="16dp"
-                        android:background="@color/line" />
 
                     <LinearLayout
                         android:id="@+id/row_timer"
@@ -223,13 +205,15 @@
                                 android:textFontWeight="600"
                                 android:textSize="15sp" />
 
+                            <!-- 计时设置行的说明改到右侧值上（设计稿 §4.2），此处不再重复副标 -->
                             <TextView
                                 style="@style/PP.Muted"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="@string/settings_timer_hint"
-                                android:textSize="12sp" />
+                                android:textSize="12sp"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <TextView
@@ -310,9 +294,11 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 局域网同步行的右侧状态（已配置 / 仅本机使用）并入同步设置子页展示（设计稿 §4.2） -->
                         <TextView
                             android:id="@+id/tv_sync_summary"
                             style="@style/PP.RowValue"
+                            android:visibility="gone"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
@@ -388,9 +374,11 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- AI 分析行的右侧状态（已配置 / 未配置）并入 AI 设置子页展示（设计稿 §4.2） -->
                         <TextView
                             android:id="@+id/tv_ai_summary"
                             style="@style/PP.RowValue"
+                            android:visibility="gone"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
@@ -484,6 +472,19 @@
                     android:src="@drawable/deco_settings_leaf" />
             </FrameLayout>
 
+            <!-- 分组标题：小号 overline 落在页面背景上（设计稿 §4.6） -->
+            <TextView
+                style="@style/PP.Overline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/misans"
+                android:letterSpacing="0.02"
+                android:text="@string/settings_section_data"
+                android:textSize="12sp"
+                android:textFontWeight="600" />
+
             <!-- 分组卡：导出 / 导入 -->
             <FrameLayout
                 android:id="@+id/card_data"
@@ -502,26 +503,6 @@
                     android:orientation="vertical"
                     android:paddingTop="12dp"
                     android:paddingBottom="4dp">
-
-                    <TextView
-                        style="@style/PP.Overline"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="56dp"
-                        android:fontFamily="@font/misans"
-                        android:text="@string/settings_section_data"
-                        android:letterSpacing="0.02"
-                        android:textSize="12sp"
-                        android:textFontWeight="600" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginStart="64dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="16dp"
-                        android:background="@color/line" />
 
                     <LinearLayout
                         android:id="@+id/row_export"
@@ -665,6 +646,19 @@
                     android:src="@drawable/deco_settings_berry" />
             </FrameLayout>
 
+            <!-- 分组标题：小号 overline 落在页面背景上（设计稿 §4.6） -->
+            <TextView
+                style="@style/PP.Overline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="20dp"
+                android:fontFamily="@font/misans"
+                android:letterSpacing="0.02"
+                android:text="@string/settings_section_about"
+                android:textSize="12sp"
+                android:textFontWeight="600" />
+
             <!-- 分组卡：关于 -->
             <FrameLayout
                 android:id="@+id/card_about"
@@ -683,26 +677,6 @@
                     android:orientation="vertical"
                     android:paddingTop="12dp"
                     android:paddingBottom="4dp">
-
-                    <TextView
-                        style="@style/PP.Overline"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="56dp"
-                        android:fontFamily="@font/misans"
-                        android:text="@string/settings_section_about"
-                        android:letterSpacing="0.02"
-                        android:textSize="12sp"
-                        android:textFontWeight="600" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginStart="64dp"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginEnd="16dp"
-                        android:background="@color/line" />
 
                     <LinearLayout
                         android:id="@+id/row_about"

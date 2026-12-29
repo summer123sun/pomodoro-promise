@@ -664,7 +664,7 @@ public class GlassCalendarView extends LinearLayout {
         }
         // 厚度侧壁：板体下缘露出的一条厚度带
         plateSidePaint.setStyle(Paint.Style.FILL);
-        plateSidePaint.setColor(withAlpha(colorInk, 30));
+        plateSidePaint.setColor(withAlpha(colorInk, 12));
         canvas.save();
         canvas.translate(0f, thickness);
         canvas.drawPath(platePath, plateSidePaint);
@@ -673,7 +673,7 @@ public class GlassCalendarView extends LinearLayout {
 
         // 顶面：极淡墨线（定边界）+ 1px 亮边
         plateRimPaint.setShader(null);
-        plateRimPaint.setColor(withAlpha(colorInk, 26));
+        plateRimPaint.setColor(withAlpha(colorInk, 12));
         plateRimPaint.setStrokeWidth(dp(1.8f));
         canvas.drawPath(platePath, plateRimPaint);
         plateRimPaint.setShader(plateRimShader);
@@ -1859,12 +1859,12 @@ public class GlassCalendarView extends LinearLayout {
             final float pClamp = Math.max(0f, Math.min(1f, press));
             final float depth = Math.min(dp(1.9f), faceRadius * 0.14f) * press;
 
-            // 落影（浅色板上的圆钮需要墨色柔影才立得住）
-            shadowPaint.setColor(withAlpha(colorInk, Math.round(46f * (1f - 0.35f * pClamp))));
+            // 落影（设计稿 §3.1：翻月按钮「淡化按钮感」，落影与厚底都收得很轻）
+            shadowPaint.setColor(withAlpha(colorInk, Math.round(22f * (1f - 0.35f * pClamp))));
             canvas.drawCircle(cx, baseCy + lipOffset + dp(1.6f),
                     faceRadius * (1.02f - 0.06f * pClamp), shadowPaint);
             // 厚底
-            lipPaint.setColor(withAlpha(colorLip, Math.round(150f * (1f - 0.12f * pClamp))));
+            lipPaint.setColor(withAlpha(colorLip, Math.round(72f * (1f - 0.12f * pClamp))));
             canvas.drawCircle(cx, baseCy + lipOffset, faceRadius, lipPaint);
 
             // 正面（随按压下移）
@@ -1878,14 +1878,14 @@ public class GlassCalendarView extends LinearLayout {
             canvas.translate(cx - faceRadius * 0.28f, baseCy - faceRadius * 0.45f);
             canvas.scale(faceRadius * 0.62f, faceRadius * 0.36f);
             specPaint.setShader(specShader);
-            specPaint.setAlpha(165);
+            specPaint.setAlpha(74);
             canvas.drawCircle(0f, 0f, 1f, specPaint);
             canvas.restore();
             rimPaint.setStrokeWidth(dp(1.3f));
-            rimPaint.setColor(withAlpha(colorInk, 52));
+            rimPaint.setColor(withAlpha(colorInk, 26));
             canvas.drawPath(facePath, rimPaint);
             rimPaint.setStrokeWidth(dp(1.2f));
-            rimPaint.setColor(withAlpha(colorOnPrimary, 240));
+            rimPaint.setColor(withAlpha(colorOnPrimary, 150));
             arcRect.set(cx - faceRadius + dp(1.6f), baseCy - faceRadius + dp(1.6f),
                     cx + faceRadius - dp(1.6f), baseCy + faceRadius - dp(1.6f));
             canvas.drawArc(arcRect, 198f, 104f, false, rimPaint);
@@ -1961,20 +1961,20 @@ public class GlassCalendarView extends LinearLayout {
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
             if (w <= 0 || h <= 0) return;
-            float bw = Math.max(1f, w - dp(9f));
-            float bh = Math.min(h - dp(6f), dp(33f));
+            float bw = Math.max(1f, w - dp(15f));
+            float bh = Math.min(h - dp(4f), dp(36f));
             float left = (w - bw) / 2f;
             float top = (h - bh) / 2f;
             blockRect.set(left, top, left + bw, top + bh);
-            // 轻量玻璃胶囊：圆角取高度一半（不再是实心白方块）
-            blockRadius = blockRect.height() / 2f;
+            // 白色轻玻璃小方块：圆角固定 15dp（设计稿 §3.1「圆角 14~16dp」），不再是胶囊
+            blockRadius = dp(15f);
             blockPath.reset();
             blockPath.addRoundRect(blockRect, blockRadius, blockRadius, Path.Direction.CW);
             // 轻量玻璃胶囊：半透明浅玻璃（板面水纹微微透出；数字仍是 ink，对比度 >= 4.5）
             int fillTop = blend(colorCard, colorOnPrimary, 1f);
             int fillBottom = blend(colorCard, colorPaper, 0.30f);
             fillShader = new LinearGradient(0f, blockRect.top, 0f, blockRect.bottom,
-                    new int[]{ withAlpha(fillTop, 162), withAlpha(colorCard, 126), withAlpha(fillBottom, 110) },
+                    new int[]{ withAlpha(fillTop, 132), withAlpha(colorCard, 102), withAlpha(fillBottom, 92) },
                     new float[]{ 0f, 0.48f, 1f }, Shader.TileMode.CLAMP);
             glossShader = new LinearGradient(0f, blockRect.top, 0f,
                     blockRect.top + bh * 0.52f,
@@ -2152,56 +2152,31 @@ public class GlassCalendarView extends LinearLayout {
             boolean hasBlock = fillShader != null && !blockRect.isEmpty();
 
             if (hasBlock) {
-                // 今天 / 有记录：柔光晕
-                if (todayFlag) {
-                    shapePaint.setShader(null);
-                    shapePaint.setColor(withAlpha(colorTomato, (int) (16f + 40f * todayBreathe)));
-                    float grow = dp(1.2f);
-                    canvas.drawRoundRect(blockRect.left - grow, blockRect.top - grow,
-                            blockRect.right + grow, blockRect.bottom + grow,
-                            blockRadius + grow, blockRadius + grow, shapePaint);
-                }
+                // 有记录：极淡暖调底（设计稿 §3.1：日期格统一是白玻璃小方块，不做蓝色染色）
                 if (recordFlag && !selectedFlag) {
                     shapePaint.setShader(null);
-                    shapePaint.setColor(withAlpha(colorBlueSoft, 150));
-                    float grow = dp(1.0f);
+                    shapePaint.setColor(withAlpha(colorTomato, 16));
+                    float grow = dp(0.6f);
                     canvas.drawRoundRect(blockRect.left - grow, blockRect.top - grow,
                             blockRect.right + grow, blockRect.bottom + grow,
                             blockRadius + grow, blockRadius + grow, shapePaint);
                 }
                 if (!selectedFlag) {
-                    // 本轮 §B：立体感——环境影 + 厚度侧壁 + 接触影（阴影方向随倾角偏移）
-                    float shX = dp(0.8f) + tiltX * dp(2.2f);
-                    float shY = dp(1.9f) + tiltY * dp(1.6f);
+                    // 柔和落影（设计稿 §3.1：日期格是轻玻璃小方块，不做厚重立体感）
+                    float shY = dp(1.6f) + tiltY * dp(1.2f);
                     shapePaint.setShader(null);
-                    // 环境影：格子四周的一圈柔影
-                    shapePaint.setColor(withAlpha(colorInk, 11));
-                    canvas.drawRoundRect(blockRect.left - dp(1.1f), blockRect.top + shY - dp(0.8f),
-                            blockRect.right + dp(1.1f), blockRect.bottom + shY + dp(0.9f),
-                            blockRadius + dp(1.1f), blockRadius + dp(1.1f), shapePaint);
-                    // 厚度侧壁：格子下缘露出的一条厚度带
-                    shapePaint.setColor(withAlpha(colorInk, 18));
-                    canvas.drawRoundRect(blockRect.left + dp(0.4f), blockRect.bottom - dp(CELL_THICKNESS_DP),
-                            blockRect.right - dp(0.4f), blockRect.bottom + shY * 0.55f,
-                            blockRadius * 0.9f, blockRadius * 0.9f, shapePaint);
-                    // 接触影：贴地的一小段
-                    shapePaint.setColor(withAlpha(colorInk, 26));
-                    canvas.drawRoundRect(blockRect.left + dp(2.0f), blockRect.bottom + shY * 0.55f - dp(0.1f),
-                            blockRect.right - dp(2.0f), blockRect.bottom + shY * 0.55f + dp(0.7f),
-                            dp(1f), dp(1f), shapePaint);
+                    shapePaint.setColor(withAlpha(colorInk, 10));
+                    canvas.drawRoundRect(blockRect.left - dp(0.6f), blockRect.top + shY,
+                            blockRect.right + dp(0.6f), blockRect.bottom + shY,
+                            blockRadius + dp(0.6f), blockRadius + dp(0.6f), shapePaint);
                     // 半透明玻璃填充
                     shapePaint.setShader(fillShader);
                     shapePaint.setAlpha(255);
                     canvas.drawRoundRect(blockRect, blockRadius, blockRadius, shapePaint);
                     shapePaint.setShader(null);
                     if (recordFlag) {
-                        // 淡蓝渐变填充（浅蓝 → 更浅蓝），替代原来的 indigo_soft 冷调染色
-                        shapePaint.setShader(recordShader);
-                        shapePaint.setAlpha(205);
-                        canvas.drawRoundRect(blockRect, blockRadius, blockRadius, shapePaint);
-                        shapePaint.setShader(null);
+                        // 记录日只保留一道缓慢横扫的柔光，不再铺蓝色底（设计稿 §3.1）
                         shapePaint.setAlpha(255);
-                        // 缓慢横扫的高光（9s 往返），只落在格内底色上，数字画在其后仍清晰
                         if (sheenShader != null) {
                             float phase = wrap01(recordSheenPhase + sheenPhaseOffset);
                             float offset = -sheenBandPx + phase * (blockRect.width() + sheenBandPx);
@@ -2212,10 +2187,6 @@ public class GlassCalendarView extends LinearLayout {
                             canvas.drawRoundRect(blockRect, blockRadius, blockRadius, sheenPaint);
                             sheenPaint.setShader(null);
                         }
-                    }
-                    if (todayFlag) {
-                        shapePaint.setColor(withAlpha(colorTomato, 18));
-                        canvas.drawRoundRect(blockRect, blockRadius, blockRadius, shapePaint);
                     }
                     if (pressedNow) {
                         shapePaint.setColor(withAlpha(colorInk, 22));
@@ -2238,9 +2209,10 @@ public class GlassCalendarView extends LinearLayout {
                     strokePaint.setColor(withAlpha(colorOnPrimary, 240));
                     strokePaint.setStrokeWidth(dp(1f));
                     canvas.drawRoundRect(blockRect, blockRadius, blockRadius, strokePaint);
-                    if (recordFlag) {
-                        strokePaint.setColor(withAlpha(colorRecordEdge, 190));
-                        strokePaint.setStrokeWidth(dp(1f));
+                    if (todayFlag) {
+                        // 今天：珊瑚描边（设计稿 §3.1「今天 = 珊瑚描边 + 珊瑚下划线」）
+                        strokePaint.setColor(withAlpha(colorTomato, 215));
+                        strokePaint.setStrokeWidth(dp(1.6f));
                         canvas.drawRoundRect(blockRect, blockRadius, blockRadius, strokePaint);
                     }
                 }
@@ -2255,11 +2227,11 @@ public class GlassCalendarView extends LinearLayout {
             float baseline = numCy - (fontMetrics.ascent + fontMetrics.descent) / 2f;
             canvas.drawText(String.valueOf(date.getDayOfMonth()), cx, baseline, textPaint);
             if (todayFlag) {
-                // 今天：日号底部红色下划线
+                // 今天：日期格下方的珊瑚短横（设计稿 §3.1「珊瑚下划线」）
                 shapePaint.setShader(null);
                 shapePaint.setColor(colorTomato);
-                float halfW = dp(6f);
-                float top = baseline + dp(2.5f);
+                float halfW = dp(9f);
+                float top = blockRect.bottom + dp(3.5f);
                 canvas.drawRoundRect(cx - halfW, top, cx + halfW, top + dp(2f),
                         dp(1f), dp(1f), shapePaint);
             }

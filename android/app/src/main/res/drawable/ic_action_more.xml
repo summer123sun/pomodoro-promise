@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 计时页动作行「更多」图标：三枚横点，着色由 ImageView 的 tint 决定。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M5.4,10.6A1.6,1.6 0 1,0 5.4,13.8A1.6,1.6 0 0,0 5.4,10.6Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,10.6A1.6,1.6 0 1,0 12,13.8A1.6,1.6 0 0,0 12,10.6Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M18.6,10.6A1.6,1.6 0 1,0 18.6,13.8A1.6,1.6 0 0,0 18.6,10.6Z" />
+</vector>

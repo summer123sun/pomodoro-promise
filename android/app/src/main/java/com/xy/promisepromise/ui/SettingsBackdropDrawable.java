@@ -54,7 +54,7 @@ public class SettingsBackdropDrawable extends Drawable {
     private static final float LEAF_PARALLAX = 0.20f;
     private static final float MOTE_PARALLAX = 0.10f;
 
-    private static final int[] BLOB_COLOR_RES = { R.color.tile_tomato, R.color.tile_teal, R.color.indigo_soft };
+    private static final int[] BLOB_COLOR_RES = { R.color.tile_tomato, R.color.tile_teal, R.color.hero_rose };
     private static final int[] BLOB_ALPHA = { 210, 96, 210 };
     private static final float[] BLOB_CX_FRAC = { 0.14f, 0.92f, 0.58f };
     private static final float[] BLOB_CY_FRAC = { 0.06f, 0.26f, 0.74f };

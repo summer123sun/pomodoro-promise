@@ -323,11 +323,11 @@ public class SettingsFragment extends Fragment implements AppController.Listener
         if (ivIconAi != null) ivIconAi.setBackground(aiBadge);
         bellBadge = createBadge(ctx, amber);
         if (ivIconBell != null) ivIconBell.setBackground(bellBadge);
-        exportBadge = createBadge(ctx, teal);
+        exportBadge = createBadge(ctx, ContextCompat.getColor(ctx, R.color.ok));
         if (ivIconExport != null) ivIconExport.setBackground(exportBadge);
-        importBadge = createBadge(ctx, teal);
+        importBadge = createBadge(ctx, indigo);
         if (ivIconImport != null) ivIconImport.setBackground(importBadge);
-        aboutBadge = createBadge(ctx, amber);
+        aboutBadge = createBadge(ctx, tomato);
         if (ivIconAbout != null) ivIconAbout.setBackground(aboutBadge);
 
         badgeBreaths.clear();

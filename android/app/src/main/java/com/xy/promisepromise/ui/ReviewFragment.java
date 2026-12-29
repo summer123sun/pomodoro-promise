@@ -111,7 +111,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private String lastSummaryIso;
     private boolean entered;
 
-    private ReviewBackdropDrawable backdrop;
+    /** 页面氛围背景：与清单页 / 计时页同一套暖奶油背景语言（设计稿 §3「清爽日历、玻璃化统计卡片」）。 */
+    private PageBackdropDrawable backdrop;
     private GlassPanelDrawable calendarPanel;
     private GlassPanelDrawable ticketPanel;
     private GlassPanelDrawable ropePanel;
@@ -193,7 +194,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         summaryWeekday = v.findViewById(R.id.tv_summary_weekday);
 
         // 页面水光冷调背景 + 滚动视差 / 按压反馈监听
-        backdrop = new ReviewBackdropDrawable(requireContext());
+        backdrop = new PageBackdropDrawable(requireContext());
         v.setBackground(backdrop);
         if (reviewScroll != null) {
             reviewScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
@@ -269,6 +270,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 @Override
                 public void onTilt(float xNorm, float yNorm, boolean dragging) {
                     applyCardTilt(xNorm, yNorm, dragging);
+                }
+            });
+        }
+
+        // 「查看历史」入口（设计稿 §3.4）：滚动到本卡的每日记录数据表，不引入新页面
+        View viewHistory = v.findViewById(R.id.btn_view_history);
+        if (viewHistory != null) {
+            viewHistory.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    scrollToRecords();
                 }
             });
         }
@@ -694,7 +706,6 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         stopAmbient();
         releaseActivePress();
         if (backdrop != null) {
-            backdrop.stop();
             backdrop.setVisible(false, false);
         }
         if (reviewScroll != null) {
@@ -810,6 +821,18 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 Motion.enterUp3D(child, (i - newIndex) * 55L, 14f, 0.94f, 7f, 420L);
             }
         }
+    }
+
+    /** 「查看历史」入口：把「每日记录」数据表滚到视口上部（不引入新页面，不新增业务功能）。 */
+    private void scrollToRecords() {
+        if (reviewScroll == null || cardRecords == null) return;
+        if (!(reviewScroll instanceof ViewGroup)) return;
+        View content = ((ViewGroup) reviewScroll).getChildAt(0);
+        if (content == null) return;
+        int target = cardRecords.getTop();
+        int max = Math.max(0, content.getHeight() - reviewScroll.getHeight());
+        target = Math.max(0, Math.min(target, max));
+        reviewScroll.scrollTo(0, target);
     }
 
     /** 滚动到「今日回顾」四阶段分区（空状态的主行动按钮） */

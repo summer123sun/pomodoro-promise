@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 计时页动作行「暂停」图标：两枚竖条，纯路径，着色由 ImageView 的 tint 决定。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M8.4,4.8h2.3v14.4h-2.3z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M13.3,4.8h2.3v14.4h-2.3z" />
+</vector>

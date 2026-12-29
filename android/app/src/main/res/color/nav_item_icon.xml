@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底栏图标状态色（设计稿 §5）：选中项图标改珊瑚色，未选中保持 ink。
+     配色只用既有色板 token：tomato / ink。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/tomato" android:state_checked="true" />
+    <item android:color="@color/ink" />
+</selector>

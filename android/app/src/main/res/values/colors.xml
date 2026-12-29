@@ -88,4 +88,23 @@
          文字对比度沿用 ink / muted_ink 既有结论。 -->
     <color name="ambient_cream">#FBF3EA</color>
     <color name="ambient_sage">#E6EDDF</color>
+    <!-- 底栏选中态 token（设计稿 §5）：选中项图标与文字改珊瑚色，图标后一枚淡珊瑚圆角方块底。
+         Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
+         与 values-night/colors.xml 逐字一致。 -->
+    <color name="nav_indicator">#33E76F51</color>
+    <!-- 计时页轻量进度环 token：未走轨道（淡珊瑚低 α）与末端柔光球。
+         Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
+         与 values-night/colors.xml 逐字一致。 -->
+    <color name="ring_track">#26E76F51</color>
+    <color name="ring_glow">#4DE76F51</color>
+    <!-- 计时页背景坡地 token（设计稿 §2.1 层次坡地）：上层奶油坡地 + 下层鼠尾草绿坡地。
+         Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
+         与 values-night/colors.xml 逐字一致。 -->
+    <color name="hill_peach">#F7DFCE</color>
+    <color name="hill_sage">#E4EBD8</color>
+    <!-- 回顾页统计卡粉彩取色（设计稿 §3.2）：靛紫沿用 stat_text，绿与靛蓝为新增。
+         Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
+         与 values-night/colors.xml 逐字一致。 -->
+    <color name="stat_green">#4E9E62</color>
+    <color name="stat_blue">#5E6CC4</color>
 </resources>

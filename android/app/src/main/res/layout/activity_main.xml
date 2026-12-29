@@ -16,8 +16,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- 悬浮底栏（本轮 §C + 视觉收敛）：图标与文字仍统一 @color/ink（选中态不变色），
-         仅由 MainActivity 给选中项标签一个极小的上浮位移作为非颜色提示；
+    <!-- 悬浮底栏（设计稿 §5 统一选中态）：选中项图标与文字走珊瑚色状态色
+         （app:itemIconTint=@color/nav_item_icon / app:itemTextColor=@color/nav_item_text），
+         图标后一枚淡珊瑚圆角方块底（PP.NavActiveIndicator + nav_indicator）；
+         选中项另保留一个极小的上浮位移作为附加提示；
          按压反馈只保留图标 0.90 缩放（itemRippleColor 设为透明，避免按压时出现色块）。
          nav_shell 自身保持透明且不拦截触摸，毛玻璃层由 MainActivity 以 NavFrostDrawable 挂在
          nav_frost 上（左右留白 nav_frost_inset，贴系统导航条上方，底部圆角略大）。 -->
@@ -55,13 +57,13 @@
             app:elevation="0dp"
             app:itemActiveIndicatorStyle="@style/PP.NavActiveIndicator"
             app:itemIconSize="22dp"
-            app:itemIconTint="@color/ink"
+            app:itemIconTint="@color/nav_item_icon"
             app:itemPaddingBottom="5dp"
             app:itemPaddingTop="6dp"
             app:itemTextAppearanceActive="@style/PP.NavLabel"
             app:itemTextAppearanceInactive="@style/PP.NavLabel"
             app:itemRippleColor="@android:color/transparent"
-            app:itemTextColor="@color/ink"
+            app:itemTextColor="@color/nav_item_text"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/menu_bottom_nav" />
     </FrameLayout>

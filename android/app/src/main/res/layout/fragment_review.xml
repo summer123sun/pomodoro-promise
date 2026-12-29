@@ -193,7 +193,7 @@
                         style="@style/PP.Display.Stat"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/stat_text"
+                        android:textColor="@color/stat_green"
                         android:textSize="20sp" />
 
                     <TextView
@@ -220,7 +220,7 @@
                         style="@style/PP.Display.Stat"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/stat_text"
+                        android:textColor="@color/stat_blue"
                         android:textSize="20sp" />
 
                     <TextView
@@ -310,6 +310,23 @@
                             android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:text="@string/review_section_records" />
+
+                        <!-- 查看历史入口（设计稿 §3.4）：滚动到本卡的每日记录数据表 -->
+                        <TextView
+                            android:id="@+id/btn_view_history"
+                            style="@style/PP.Muted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_press_ripple_12"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingStart="8dp"
+                            android:paddingTop="6dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="6dp"
+                            android:text="@string/review_view_history"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <LinearLayout

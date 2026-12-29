@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 计时页动作行「完成」图标：圆环 + 对勾，着色由 ImageView 的 tint 决定。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,2.6A9.4,9.4 0 1,0 21.4,12A9.42,9.42 0 0,0 12,2.6ZM12,4.6A7.4,7.4 0 1,1 4.6,12A7.42,7.42 0 0,1 12,4.6Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10.7,14.9 L7.1,11.3 L8.5,9.9 L10.7,12.1 L15.5,7.3 L16.9,8.7 Z" />
+</vector>

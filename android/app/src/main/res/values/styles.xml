@@ -302,11 +302,19 @@
         <item name="android:gravity">end</item>
     </style>
 
-    <!-- 底部导航：Material 自带指示器隐藏（选中态由每枚玻璃胶囊自身绘制，本轮改造 §A3） -->
+    <!-- 底部导航选中态指示器（设计稿 §5）：图标后方一枚淡珊瑚圆角方块底。
+         尺寸 36dp × 28dp、圆角 12dp，配色用 Android 专属 token nav_indicator（淡珊瑚低 α）。 -->
     <style name="PP.NavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:width">0dp</item>
-        <item name="android:height">0dp</item>
-        <item name="android:color">@android:color/transparent</item>
+        <item name="android:width">36dp</item>
+        <item name="android:height">28dp</item>
+        <item name="android:color">@color/nav_indicator</item>
+        <item name="android:gravity">center</item>
+        <item name="shapeAppearance">@style/PP.NavIndicatorShape</item>
+    </style>
+
+    <style name="PP.NavIndicatorShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
     </style>
 
     <style name="PP.NavLabel" parent="TextAppearance.Material3.LabelMedium">

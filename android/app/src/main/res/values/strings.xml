@@ -145,7 +145,7 @@
     <string name="review_stage_sent">已记录「%1$s」阶段</string>
 
     <!-- 设置 -->
-    <string name="settings_account_hint">本地账号 · 仅保存在本机</string>
+    <string name="settings_account_hint">专注当下，遇见更好的自己</string>
     <string name="settings_timer_title">计时设置</string>
     <string name="settings_timer_summary">%1$d 分钟 · 休息 %2$d/%3$d</string>
     <string name="settings_sync_title">局域网同步</string>
@@ -463,11 +463,18 @@
     <string name="timer_btn_resume_focus">继续任务</string>
     <string name="timer_btn_go_list">去清单选任务</string>
     <string name="timer_ring_no_task">还没有选择任务</string>
-    <string name="timer_ring_status_idle">待开始</string>
-    <string name="timer_ring_status_running">专注中</string>
-    <string name="timer_ring_status_paused">已暂停</string>
+    <string name="timer_ring_status_idle">待开始 · 准备好再出发</string>
+    <string name="timer_ring_status_running">专注中 · 保持专注</string>
+    <string name="timer_ring_status_paused">已暂停 · 随时继续</string>
     <!-- PLAN-15 I2：休息类型运行中状态小字 -->
     <string name="timer_ring_status_rest">休息中</string>
+    <!-- 计时页动作行四格文案（设计稿 §2.5）：暂停 / 继续 / 完成 / 更多 -->
+    <string name="timer_action_pause">暂停</string>
+    <string name="timer_action_resume">继续</string>
+    <string name="timer_action_complete">完成</string>
+    <string name="timer_action_more">更多</string>
+    <!-- 回顾页「每日记录」卡右侧入口（设计稿 §3.4） -->
+    <string name="review_view_history">查看历史 ›</string>
 
     <!-- AI 分析设置（设备级配置，需求 §1.1） -->
     <string name="settings_ai_title">AI 分析设置</string>

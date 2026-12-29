@@ -14,8 +14,10 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -38,7 +40,7 @@ import com.xy.promisepromise.ui.AiSettingsFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.Motion;
-import com.xy.promisepromise.ui.NavFrostDrawable;
+import com.xy.promisepromise.ui.NavBlurBackdropView;
 import com.xy.promisepromise.ui.OnboardingActivity;
 import com.xy.promisepromise.ui.ReviewFragment;
 import com.xy.promisepromise.ui.SettingsFragment;
@@ -101,10 +103,31 @@ public class MainActivity extends AppCompatActivity {
     private boolean notificationRequested;
 
     private View containerView;
+    private View rootView;
     private View navShell;
-    private View navFrost;
+    private ViewGroup navFrost;
     private BottomNavigationView nav;
+    /** 底栏真模糊背板：抓取底栏正后方的页面内容并模糊，作为毛玻璃的真实底图。 */
+    private NavBlurBackdropView navBlur;
     private int currentItemId = R.id.nav_list;
+
+    /** 滚动回调：底栏模糊层跟随内容滚动更新（内部按 ≥90ms 节流）。 */
+    private final ViewTreeObserver.OnScrollChangedListener navBlurScrollListener =
+            new ViewTreeObserver.OnScrollChangedListener() {
+                @Override
+                public void onScrollChanged() {
+                    if (navBlur != null) navBlur.requestRefresh();
+                }
+            };
+
+    /** 全局布局回调：页面数据刷新导致重排后，底栏模糊层同步更新。 */
+    private final ViewTreeObserver.OnGlobalLayoutListener navBlurLayoutListener =
+            new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    if (navBlur != null) navBlur.requestRefresh();
+                }
+            };
 
     /** 本轮改造 §C：底栏为一条完全透明的裸图标条，这里只缓存 4 个导航项视图与各自的图标视图。 */
     private final View[] navItemViews = new View[TAB_IDS.length];
@@ -141,6 +164,7 @@ public class MainActivity extends AppCompatActivity {
         applySystemBarAppearance();
 
         final View root = findViewById(R.id.root);
+        rootView = root;
         containerView = findViewById(R.id.container);
         navShell = findViewById(R.id.nav_shell);
         nav = findViewById(R.id.nav);
@@ -149,9 +173,16 @@ public class MainActivity extends AppCompatActivity {
         // 玻璃胶囊（ui/NavCapsuleDrawable）已整体下线，导航项也不再挂任何背景。
         navShell.setBackground(null);
         navShell.setElevation(0f);
-        // 底栏毛玻璃层：通栏圆角矩形（左右留白 nav_frost_inset，贴系统导航条上方，底部圆角略大）。
-        // 只画背景，不设 OnTouchListener、不设 clickable，导航点击与切换行为与本轮之前完全一致。
-        navFrost.setBackground(new NavFrostDrawable(this));
+        // 底栏真模糊：NavBlurBackdropView 抓取底栏正后方的一条页面内容并模糊，作为毛玻璃的真实底图，
+        // 再由 NavFrostDrawable 叠上 tint、颗粒、亮边与落影，合成后是通透白玻璃而不是半透明灰板。
+        // 它挂在 nav_frost 内（nav_frost 位于 nav_shell 内、BottomNavigationView 之下），
+        // 模糊底图因此始终在导航图标之下；只画背景，不设 OnTouchListener、不设 clickable，
+        // 导航点击与切换行为与本轮之前完全一致。
+        navFrost.setBackground(null);
+        navBlur = new NavBlurBackdropView(this);
+        navBlur.setSourceView(containerView);
+        navFrost.addView(navBlur, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         navFrost.setElevation(0f);
         // 底栏已由 nav_shell 的底部 margin 避开系统导航条；屏蔽 BottomNavigationView 自带的
         // window inset 监听器，否则它会再给 nav 加底部 inset padding（约 24dp），把内容区压成 40dp
@@ -174,6 +205,7 @@ public class MainActivity extends AppCompatActivity {
                 applyNavSelection(currentItemId);
                 updateNavIdle(currentItemId);
                 showTab(currentItemId);
+                if (navBlur != null) navBlur.requestRefresh();
                 return true;
             }
         });
@@ -257,6 +289,8 @@ public class MainActivity extends AppCompatActivity {
         }
         // 待机微动效：恢复可见后若处于停止态则重新接管
         if (navIdleAnim == null) updateNavIdle(currentItemId);
+        // 页面可见：恢复底栏抓取并补一次刷新
+        if (navBlur != null) navBlur.setActive(true);
     }
 
     @Override
@@ -265,6 +299,8 @@ public class MainActivity extends AppCompatActivity {
         if (controller != null) {
             controller.pause();
         }
+        // 页面不可见：停止底栏抓取
+        if (navBlur != null) navBlur.setActive(false);
     }
 
     @Override
@@ -272,6 +308,14 @@ public class MainActivity extends AppCompatActivity {
         super.onStart();
         startNavFloat();
         updateNavIdle(currentItemId);
+        // 注册底栏模糊的刷新源：滚动（节流 ≥90ms）与页面数据刷新导致的全局重排
+        if (rootView != null && navBlur != null) {
+            ViewTreeObserver vto = rootView.getViewTreeObserver();
+            if (vto.isAlive()) {
+                vto.addOnScrollChangedListener(navBlurScrollListener);
+                vto.addOnGlobalLayoutListener(navBlurLayoutListener);
+            }
+        }
     }
 
     @Override
@@ -279,6 +323,13 @@ public class MainActivity extends AppCompatActivity {
         super.onStop();
         stopNavFloat();
         stopNavIdle();
+        if (rootView != null && navBlur != null) {
+            ViewTreeObserver vto = rootView.getViewTreeObserver();
+            if (vto.isAlive()) {
+                vto.removeOnScrollChangedListener(navBlurScrollListener);
+                vto.removeOnGlobalLayoutListener(navBlurLayoutListener);
+            }
+        }
     }
 
     /**

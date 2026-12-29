@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 存根式分组白卡（PLAN-11 §4.4 / E2）：22dp 圆角 + card 实底 + 1dp line 细边 + 顶部柔和高光。 -->
+<!-- 存根式分组白卡（PLAN-11 §4.4 / E2）：22dp 圆角 + 暖白玻璃底 + 1dp line 细边 + 顶部柔和高光。
+     本轮 §A：与回顾页 / 清单页统一到同一套暖白玻璃材质（设置页、账号页、引导页共用此卡）。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/card" />
+            <solid android:color="@color/glass_warm_fill" />
             <stroke
                 android:width="1dp"
                 android:color="@color/line" />

@@ -286,7 +286,6 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private void applyTicketBackgrounds() {
         if (getContext() == null) return;
         final android.content.Context ctx = requireContext();
-        int card = ContextCompat.getColor(ctx, R.color.card);
         int blueSoft = ContextCompat.getColor(ctx, R.color.blue_soft);
         int statText = ContextCompat.getColor(ctx, R.color.stat_text);
 
@@ -299,13 +298,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
         if (daySummaryTicket != null) {
             // 选中日摘要票根：改浅色毛玻璃（原先暖桃实底 + 番茄描边）
-            ticketPanel = new GlassPanelDrawable(ctx)
+            ticketPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(26f)
-                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.85f)
                     .setRimStrength(0.9f)
@@ -321,13 +316,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             for (int i = 0; i < statChips.length; i++) {
                 View chip = statChips[i];
                 if (chip == null) continue;
-                GlassPanelDrawable chipPanel = new GlassPanelDrawable(ctx)
+                GlassPanelDrawable chipPanel = GlassPanelDrawable.warmWhite(ctx)
                         .setCornerRadiusDp(18f)
-                        .setFillColor(card, 172)
                         .setAccentColor(i == 1 ? statText : blueSoft)
-                        .setCausticEnabled(false)
-                        .setLipDp(0f)
-                        .setLipEnabled(false)
                         .setRimWidthDp(1f)
                         .setShadowStrength(0.55f)
                         .setRimStrength(0.85f)
@@ -340,13 +331,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
         if (ropeCard != null) {
             // 节奏与余量：改浅色毛玻璃（原先深蓝紫实底 + 白字）
-            ropePanel = new GlassPanelDrawable(ctx)
+            ropePanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(26f)
-                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.9f)
                     .setRimStrength(0.9f)
@@ -357,13 +344,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             ropeCard.setElevation(0f);
         }
         if (cardRecords != null) {
-            recordsPanel = new GlassPanelDrawable(ctx)
+            recordsPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(26f)
-                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.8f)
                     .setRimStrength(0.88f)
@@ -373,13 +356,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             cardRecords.setElevation(0f);
         }
         if (stagesCard != null) {
-            stagesPanel = new GlassPanelDrawable(ctx)
+            stagesPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(26f)
-                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.8f)
                     .setRimStrength(0.88f)
@@ -390,13 +369,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
         if (cardAi != null) {
             // AI 复盘卡沿用回顾页玻璃面板语言：accent 用淡蓝（与其它回顾卡一致，星芒图标用 stat_text 区分）
-            aiPanel = new GlassPanelDrawable(ctx)
+            aiPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(26f)
-                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.8f)
                     .setRimStrength(0.88f)
@@ -406,13 +381,10 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             cardAi.setElevation(0f);
         }
         if (stageTabs != null) {
-            tabsTrayPanel = new GlassPanelDrawable(ctx)
+            tabsTrayPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(18f)
-                    .setFillColor(card, 152)
+                    .setFillAlpha(196)
                     .setAccentColor(blueSoft)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.45f)
                     .setRimStrength(0.8f)
@@ -804,7 +776,6 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             return;
         }
         final android.content.Context ctx = requireContext();
-        int cardColor = ContextCompat.getColor(ctx, R.color.card);
         int blueSoftColor = ContextCompat.getColor(ctx, R.color.blue_soft);
         int newIndex = Integer.MAX_VALUE;
         LayoutInflater inflater = LayoutInflater.from(requireContext());
@@ -814,13 +785,10 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             ((TextView) item.findViewById(R.id.col_pomodoros)).setText(String.valueOf(row.pomodoros));
             ((TextView) item.findViewById(R.id.col_error)).setText(String.valueOf(row.estimateError));
             ((TextView) item.findViewById(R.id.col_reestimates)).setText(String.valueOf(row.reestimates));
-            GlassPanelDrawable rowPanel = new GlassPanelDrawable(ctx)
+            GlassPanelDrawable rowPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(14f)
-                    .setFillColor(cardColor, 168)
+                    .setFillAlpha(202)
                     .setAccentColor(blueSoftColor)
-                    .setCausticEnabled(false)
-                    .setLipDp(0f)
-                    .setLipEnabled(false)
                     .setRimWidthDp(1f)
                     .setShadowStrength(0.45f)
                     .setRimStrength(0.8f)

@@ -53,6 +53,15 @@
     <color name="glass_rim">#B3FFFFFF</color>
     <color name="glass_shadow">#29000000</color>
     <color name="nav_glass">#F2FFFFFF</color>
+    <!-- 暖白玻璃材质 token（本轮 §A）：卡片去灰的统一材质。
+         玻璃填充走接近纯白、略偏暖的基色（不再整块掺冷调 blue_soft），
+         冷调只保留在亮边内侧一道极窄折射（glass_refract）；
+         落影改暖灰（glass_shadow_warm），避免灰蒙发闷。
+         与 values-night/colors.xml 逐字一致；不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js。 -->
+    <color name="glass_warm">#FDFCFA</color>
+    <color name="glass_warm_fill">#D0FDFCFA</color>
+    <color name="glass_shadow_warm">#5D5A56</color>
+    <color name="glass_refract">#AFC9DC</color>
     <color name="glass_glow_warm">#4DE76F51</color>
     <color name="glass_glow_cool">#3D7887C8</color>
     <color name="glass_glow_rose">#33E6A15D</color>

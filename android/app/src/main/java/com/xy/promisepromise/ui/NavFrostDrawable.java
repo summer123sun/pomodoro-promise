@@ -26,11 +26,11 @@ import com.xy.promisepromise.R;
  * 形状：通栏圆角矩形。面板在视图内左右各内缩 nav_frost_inset（14dp），贴系统导航条上方；
  * 顶部圆角 24dp、底部圆角 30dp（底部略大）。层序由后到前：
  *   柔和外落影（3 层低 α 叠）→ 半透明浅色玻璃填充（白 + 极淡蓝微染，保持通透，底栏下方内容隐约可见）
- *   → 磨砂颗粒（128px tile + BitmapShader，ink / line_strong 约 3~6% α，与 PageBackdropDrawable 共用同一份 tile 实现）
+ *   → 磨砂颗粒（128px tile + BitmapShader，ink / line_strong 约 2~5% α，与 PageBackdropDrawable 共用同一份 tile 实现）
  *   → 顶部内高光 → 底部内阴影 → 1px 亮边 → 左右边缘折射细亮线（模拟玻璃厚度）。
  *
- * 模糊：Android 无法低成本模糊自身布局下方的兄弟视图，本层以「半透明 + 颗粒 + 高光边 + 内阴影」模拟毛玻璃，
- * 不引入 RenderEffect / setBlurBehindRadius 等实验性路径，跨版本表现一致。
+ * 模糊：真实模糊由 ui/NavBlurBackdropView 提供——它把底栏正后方的页面内容抓成一条位图并模糊，
+ * 本层只负责在模糊底图之上叠 tint、颗粒、高光边、内阴影与落影，两者合成后是通透白玻璃而不是半透明灰板。
  *
  * 静态绘制，无动画与 ticker（系统关闭动画时即为同一终态）；onDraw 不分配对象（Paint / Path / RectF / Shader 字段缓存）；
  * 颜色全部取 R.color.* token + alpha 派生，无硬编码色值。
@@ -47,17 +47,18 @@ public class NavFrostDrawable extends Drawable {
     private static final float PANEL_INSET_TOP_DP = 3f;
     /** 面板下方内缩（dp）：给落影留出扩散空间 */
     private static final float PANEL_INSET_BOTTOM_DP = 5f;
-    /** 外落影 3 层 α（相对 ink） */
+    /** 外落影 3 层 α（相对暖调落影基色 glass_shadow_warm） */
     private static final float[] SHADOW_ALPHA = { 30f, 18f, 10f };
-    /** 磨砂颗粒最小 α（0~255）与抖动幅度：合计约 3~6% */
-    private static final int GRAIN_BASE_ALPHA = 8;
-    private static final int GRAIN_ALPHA_SPAN = 7;
+    /** 磨砂颗粒最小 α（0~255）与抖动幅度：合计约 2~5% */
+    private static final int GRAIN_BASE_ALPHA = 6;
+    private static final int GRAIN_ALPHA_SPAN = 6;
 
     private final float density;
-    private final int colorCard;
+    private final int colorGlassWarm;
     private final int colorInk;
     private final int colorOnPrimary;
-    private final int colorBlueSoft;
+    /** 暖调落影基色（glass_shadow_warm）：与卡片同一套暖白材质。 */
+    private final int colorShadowWarm;
 
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -90,10 +91,10 @@ public class NavFrostDrawable extends Drawable {
 
     public NavFrostDrawable(Context context) {
         density = context.getResources().getDisplayMetrics().density;
-        colorCard = ContextCompat.getColor(context, R.color.card);
+        colorGlassWarm = ContextCompat.getColor(context, R.color.glass_warm);
         colorInk = ContextCompat.getColor(context, R.color.ink);
         colorOnPrimary = ContextCompat.getColor(context, R.color.on_primary);
-        colorBlueSoft = ContextCompat.getColor(context, R.color.blue_soft);
+        colorShadowWarm = ContextCompat.getColor(context, R.color.glass_shadow_warm);
         fillPaint.setStyle(Paint.Style.FILL);
         grainPaint.setStyle(Paint.Style.FILL);
         highlightPaint.setStyle(Paint.Style.FILL);
@@ -129,10 +130,11 @@ public class NavFrostDrawable extends Drawable {
         }
         topRadiusPx = Math.min(dp(CORNER_TOP_DP), Math.min(w, h) / 2f);
         bottomRadiusPx = Math.min(dp(CORNER_BOTTOM_DP), Math.min(w, h) / 2f);
-        // 玻璃填充：上端偏白、下端带极淡蓝，保持通透（不做成不透明底板）
+        // 毛玻璃 tint：暖白半透明，底部按暖调略压深，不掺冷调色；
+        // α 取得比纯色玻璃更低，好让下方的真实模糊底图透出来
         fillShader = new LinearGradient(0f, panelRect.top, 0f, panelRect.bottom,
-                new int[]{ withAlpha(colorCard, 158), withAlpha(colorCard, 140),
-                        withAlpha(blend(colorCard, colorBlueSoft, 0.55f), 132) },
+                new int[]{ withAlpha(colorGlassWarm, 190), withAlpha(colorGlassWarm, 178),
+                        withAlpha(blend(colorGlassWarm, colorShadowWarm, 0.07f), 168) },
                 new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
         // 顶部内高光：上沿一条柔光带
         highlightShader = new LinearGradient(0f, panelRect.top, 0f, panelRect.top + h * 0.46f,
@@ -140,8 +142,8 @@ public class NavFrostDrawable extends Drawable {
                         withAlpha(colorOnPrimary, 0) },
                 new float[]{ 0f, 0.45f, 1f }, Shader.TileMode.CLAMP);
         // 底部内阴影：贴近系统导航条一侧压一层暗影，玻璃厚度感来自这里
-        innerShadowShader = new LinearGradient(0f, panelRect.bottom - h * 0.42f, 0f, panelRect.bottom,
-                new int[]{ withAlpha(colorInk, 0), withAlpha(colorInk, 26), withAlpha(colorInk, 40) },
+        innerShadowShader = new LinearGradient(0f, panelRect.bottom - h * 0.34f, 0f, panelRect.bottom,
+                new int[]{ withAlpha(colorInk, 0), withAlpha(colorInk, 12), withAlpha(colorInk, 22) },
                 new float[]{ 0f, 0.6f, 1f }, Shader.TileMode.CLAMP);
         // 亮边：上缘最亮，向下渐弱
         rimShader = new LinearGradient(0f, panelRect.top, 0f, panelRect.bottom,
@@ -155,6 +157,14 @@ public class NavFrostDrawable extends Drawable {
                 new float[]{ 0f, 0.28f, 0.62f, 1f }, Shader.TileMode.CLAMP);
         buildShape();
         shadersReady = true;
+    }
+
+    /**
+     * 毛玻璃面板的圆角轮廓路径（供上层把真实模糊底图裁进同一形状用）。
+     * 路径对象在本 Drawable 内部复用，调用方只读不修改。
+     */
+    public Path panelPath() {
+        return shadersReady ? shapePath : null;
     }
 
     /** 圆角矩形轮廓（顶部与底部圆角不同）。 */
@@ -196,7 +206,8 @@ public class NavFrostDrawable extends Drawable {
             shadowRadii[7] = rBottom;
             layerPath.reset();
             layerPath.addRoundRect(layerRect, shadowRadii, Path.Direction.CW);
-            shadowPaint.setColor(withAlpha(colorInk, clampAlpha(Math.round(SHADOW_ALPHA[i] * aScale))));
+            shadowPaint.setColor(withAlpha(colorShadowWarm,
+                    clampAlpha(Math.round(SHADOW_ALPHA[i] * aScale))));
             canvas.drawPath(layerPath, shadowPaint);
         }
 
@@ -218,7 +229,7 @@ public class NavFrostDrawable extends Drawable {
         highlightPaint.setShader(null);
         innerPaint.setShader(innerShadowShader);
         innerPaint.setAlpha(alpha);
-        canvas.drawRect(panelRect.left, panelRect.bottom - h * 0.42f, panelRect.right, panelRect.bottom,
+        canvas.drawRect(panelRect.left, panelRect.bottom - h * 0.34f, panelRect.right, panelRect.bottom,
                 innerPaint);
         innerPaint.setShader(null);
 

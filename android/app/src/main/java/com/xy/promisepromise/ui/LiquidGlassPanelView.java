@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat;
 import com.xy.promisepromise.R;
 
 /**
- * 浅色磨砂液态玻璃面板（PLAN-13 G2）。
+ * 浅色磨砂液态玻璃面板（PLAN-13 G2；本轮 §A 统一到暖白玻璃材质）。
  *
  * FrameLayout 容器：onDraw 在子 View 之下绘制玻璃底层（半透明乳白渐变 + 6 枚大尺寸柔光彩色光斑 +
  * 白色半透明磨砂蒙层 + 顶部边缘高光 + 低透明度斜向扫光），再用 1dp 玻璃描边收边。
@@ -41,7 +41,7 @@ public class LiquidGlassPanelView extends FrameLayout {
             R.color.tomato, R.color.indigo, R.color.teal, R.color.amber,
             R.color.tile_tomato, R.color.tile_indigo, R.color.tile_teal, R.color.tile_amber
     };
-    private static final int[] BLOB_ALPHA = { 118, 108, 96, 110, 200, 184, 150, 166 };
+    private static final int[] BLOB_ALPHA = { 84, 78, 70, 80, 146, 134, 110, 122 };
     private static final float[] BLOB_CX = { 0.10f, 0.90f, 0.54f, 0.06f, 0.32f, 0.74f, 0.94f, 0.56f };
     private static final float[] BLOB_CY = { 0.08f, 0.16f, 0.96f, 0.84f, 0.50f, 0.60f, 0.44f, 0.04f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.76f, 0.70f, 0.68f, 0.62f, 0.74f, 0.68f, 0.56f, 0.52f };
@@ -111,7 +111,8 @@ public class LiquidGlassPanelView extends FrameLayout {
     }
 
     private void initPaints(Context context) {
-        cardColor = ContextCompat.getColor(context, R.color.card);
+        // 本轮 §A：与回顾页 / 设置页统一到同一套暖白玻璃材质（底色不再用冷调纯白）
+        cardColor = ContextCompat.getColor(context, R.color.glass_warm);
         headerStartColor = ContextCompat.getColor(context, R.color.header_start);
         highlightColor = ContextCompat.getColor(context, R.color.glass_highlight);
         int glassRim = ContextCompat.getColor(context, R.color.glass_rim);
@@ -120,7 +121,7 @@ public class LiquidGlassPanelView extends FrameLayout {
 
         basePaint.setStyle(Paint.Style.FILL);
         blobPaint.setStyle(Paint.Style.FILL);
-        veilPaint.setColor(withAlpha(cardColor, 24));
+        veilPaint.setColor(withAlpha(cardColor, 34));
         topHiPaint.setColor(withAlpha(highlightColor, 0));
         sweepPaint.setStyle(Paint.Style.FILL);
         sweepPaint.setColor(withAlpha(highlightColor, 255));
@@ -144,7 +145,7 @@ public class LiquidGlassPanelView extends FrameLayout {
         heightPx = h;
         radiusPx = CORNER_RADIUS_DP * density;
         baseShader = new LinearGradient(0f, 0f, 0f, h,
-                withAlpha(cardColor, 150), withAlpha(headerStartColor, 126), Shader.TileMode.CLAMP);
+                withAlpha(cardColor, 186), withAlpha(headerStartColor, 162), Shader.TileMode.CLAMP);
         topShader = new LinearGradient(0f, 0f, 0f, 64f * density,
                 withAlpha(highlightColor, 236), withAlpha(highlightColor, 0), Shader.TileMode.CLAMP);
         sweepShader = new LinearGradient(0f, 0f, bandWidthPx, 0f,

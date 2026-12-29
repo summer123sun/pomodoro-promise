@@ -51,7 +51,7 @@ public class GlassPanelDrawable extends Drawable {
     private static final float SHEEN_DURATION_MS = 700f;
     /** 落影 3 层 α（相对暖调落影基色 glass_shadow_warm）：多层低 α 叠加，避免灰蒙发闷。
      *  单层 α 均 ≤ 24（视觉还原 §1.5：轻柔、不得出现厚重灰色塑料感）。 */
-    private static final float[] SHADOW_ALPHA = { 20f, 14f, 9f };
+    private static final float[] SHADOW_ALPHA = { 16f, 11f, 7f };
     private static final int[] STATE_PRESSED = { android.R.attr.state_pressed };
     private static final int[] STATE_EMPTY = new int[0];
 
@@ -206,7 +206,8 @@ public class GlassPanelDrawable extends Drawable {
      */
     public static GlassPanelDrawable warmWhite(Context context) {
         return new GlassPanelDrawable(context)
-                .setFillColor(ContextCompat.getColor(context, R.color.glass_warm), 132)
+                .setFillColor(ContextCompat.getColor(context, R.color.glass_warm), 120)
+                .setShadowStrength(0.82f)
                 .setCausticEnabled(false)
                 .setLipDp(0f)
                 .setLipEnabled(false)
@@ -497,10 +498,10 @@ public class GlassPanelDrawable extends Drawable {
         final float cy = faceRect.centerY();
 
         // 1) 落影（多层柔影；按压收紧变淡）
-        float dyBase = (dp(2.4f) + liftDp * dp(0.35f)) * (1f - 0.45f * pClamp);
+        float dyBase = (dp(1.9f) + liftDp * dp(0.35f)) * (1f - 0.45f * pClamp);
         float expandFactor = 1f - 0.25f * pClamp;
         for (int i = 0; i < 3; i++) {
-            float ex = (0.4f + i * 1.9f) * density * expandFactor;
+            float ex = (0.9f + i * 2.6f) * density * expandFactor;
             float sdy = dyBase * (0.65f + i * 0.55f);
             tempRect.set(contentRect.left - ex * 0.5f, contentRect.top - ex * 0.15f + sdy,
                     contentRect.right + ex * 0.5f, contentRect.bottom + ex * 0.55f + sdy);

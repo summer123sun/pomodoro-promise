@@ -40,7 +40,7 @@ import java.util.Set;
 
 /**
  * 回顾视图（PLAN-9 §4.3 / 步骤 C；PLAN-18 §2 L1「水光月镜」升级）：
- *  - 淡蓝渐变背景（ReviewBackdropDrawable：淡蓝多段渐变 + 淡蓝柔光团 + 缓慢横扫高光 + 番茄园叶影 + 星芒，滚动视差）；
+ *  - 暖奶油渐变背景（ReviewBackdropDrawable：暖奶油多段渐变 + 暖色柔光团 + 缓慢横扫高光 + 番茄园叶影 + 星芒，滚动视差）；
  *  - 日历卡（GlassCalendarView #431 自绘透明板体：只剩极淡墨线 + 1px 亮边，有记录的日期格为淡蓝渐变并带缓慢扫光，
  *    轻浮 + 轻 3D 倾斜）；
  *  - 选中日摘要 3D 立体玻璃票根（切日 3D 翻牌淡入 + 数字滚动）；
@@ -112,7 +112,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private boolean entered;
 
     /** 页面氛围背景：与清单页 / 计时页同一套暖奶油背景语言（设计稿 §3「清爽日历、玻璃化统计卡片」）。 */
-    private PageBackdropDrawable backdrop;
+    private ReviewBackdropDrawable backdrop;
     private GlassPanelDrawable calendarPanel;
     private GlassPanelDrawable ticketPanel;
     private GlassPanelDrawable ropePanel;
@@ -194,7 +194,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         summaryWeekday = v.findViewById(R.id.tv_summary_weekday);
 
         // 页面水光冷调背景 + 滚动视差 / 按压反馈监听
-        backdrop = new PageBackdropDrawable(requireContext());
+        backdrop = new ReviewBackdropDrawable(requireContext());
         v.setBackground(backdrop);
         if (reviewScroll != null) {
             reviewScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {

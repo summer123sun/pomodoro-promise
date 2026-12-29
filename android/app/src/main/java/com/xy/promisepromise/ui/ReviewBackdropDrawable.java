@@ -24,16 +24,13 @@ import androidx.core.content.ContextCompat;
 import com.xy.promisepromise.R;
 
 /**
- * 回顾页淡蓝渐变背景（本轮复审 §B2）。
+ * 回顾页暖调背景（与清单页同族的暖奶油体系）。
  *
- * 用户复审意见：「有蓝色的地方换成淡蓝色的渐变色那种特效」。原先的冷调水光 / 冷紫靛蓝铺陈
- * 整体改为「浅天蓝 → 更淡蓝」的渐变体系，低对比、柔边、缓慢漂移呼吸，保证 ink 文本对比度 ≥ 4.5。
- *
- * 由后到前：淡蓝多段渐变底（blue_tint → blue_soft → 纸色，低对比）→
- * 4 枚淡蓝柔光团（blue_soft / blue_tint 极低 α，缓慢漂移呼吸）→
+ * 由后到前：暖奶油多段渐变底（上部淡珊瑚粉环境光 → 暖奶油 → 下部极淡鼠尾草绿光影，低对比）→
+ * 4 枚暖色柔光团（hero_rose / hero_cream / ambient_sage 极低 α，缓慢漂移呼吸）→
  * 一道缓慢横扫的高光（周期 8s，只提亮不压暗，不影响文字可读性）→
  * 番茄园叶影 + 番茄果暖光（PLAN-19 §4.5）→ 4 枚四角星芒闪烁。
- * 上一轮的水泡（半透明圆 + 亮弧）与冷调焦散已整体移除：它们是「水」的读感来源。
+ * 冷调铺陈（淡天蓝 / 靛青 / 蓝紫柔光团）已整体移除，回顾页与清单页、设置页同属暖奶油一族。
  *
  * 接口：setScrollOffset(dy) 由 review_scroll 传入作视差（水团 0.12 / 焦散 0.10 / 气泡 0.18 / 星芒 0.05）；
  * 单一 ValueAnimator ticker（仅 invalidateSelf，相位由 SystemClock 计算），setVisible 启停；
@@ -48,8 +45,8 @@ public class ReviewBackdropDrawable extends Drawable {
     private static final float SPARKLE_PARALLAX = 0.05f;
 
     private static final int BLOB_COUNT = 4;
-    private static final int[] BLOB_COLOR_RES = { R.color.blue_soft, R.color.blue_soft, R.color.blue_tint, R.color.blue_soft };
-    private static final float[] BLOB_ALPHA = { 96f, 72f, 58f, 78f };
+    private static final int[] BLOB_COLOR_RES = { R.color.hero_rose, R.color.hero_cream, R.color.ambient_sage, R.color.hero_sun };
+    private static final float[] BLOB_ALPHA = { 88f, 76f, 62f, 48f };
     private static final float[] BLOB_CX_FRAC = { 0.12f, 0.92f, 0.16f, 0.86f };
     private static final float[] BLOB_CY_FRAC = { 0.10f, 0.22f, 0.60f, 0.82f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.58f, 0.50f, 0.55f, 0.48f };
@@ -84,7 +81,7 @@ public class ReviewBackdropDrawable extends Drawable {
     private static final float SHEEN_BAND_FRAC = 0.55f;
 
     private static final int SPARKLE_COUNT = 4;
-    private static final int[] SPARKLE_COLOR_RES = { R.color.teal, R.color.blue_soft, R.color.teal, R.color.amber };
+    private static final int[] SPARKLE_COLOR_RES = { R.color.teal, R.color.hero_rose, R.color.teal, R.color.amber };
     private static final float[] SPARKLE_X_FRAC = { 0.16f, 0.82f, 0.09f, 0.90f };
     private static final float[] SPARKLE_Y_FRAC = { 0.08f, 0.14f, 0.44f, 0.68f };
     private static final float[] SPARKLE_R_DP = { 3.2f, 2.6f, 3.8f, 3.0f };
@@ -95,8 +92,10 @@ public class ReviewBackdropDrawable extends Drawable {
     private final Context appContext;
     private final float density;
     private final int headerEndColor;
-    private final int colorBlueSoft;
-    private final int colorBlueTint;
+    private final int heroRoseColor;
+    private final int heroCreamColor;
+    private final int ambientCreamColor;
+    private final int ambientSageColor;
     private final int paperColor;
     private final int colorOnPrimary;
     private final int colorDeep;
@@ -144,8 +143,10 @@ public class ReviewBackdropDrawable extends Drawable {
         density = context.getResources().getDisplayMetrics().density;
         animationsOn = Motion.animationsEnabled(appContext);
         headerEndColor = ContextCompat.getColor(context, R.color.header_end);
-        colorBlueSoft = ContextCompat.getColor(context, R.color.blue_soft);
-        colorBlueTint = ContextCompat.getColor(context, R.color.blue_tint);
+        heroRoseColor = ContextCompat.getColor(context, R.color.hero_rose);
+        heroCreamColor = ContextCompat.getColor(context, R.color.hero_cream);
+        ambientCreamColor = ContextCompat.getColor(context, R.color.ambient_cream);
+        ambientSageColor = ContextCompat.getColor(context, R.color.ambient_sage);
         paperColor = ContextCompat.getColor(context, R.color.paper);
         colorOnPrimary = ContextCompat.getColor(context, R.color.on_primary);
         colorDeep = ContextCompat.getColor(context, R.color.deep);
@@ -202,11 +203,11 @@ public class ReviewBackdropDrawable extends Drawable {
         }
         widthPx = w;
         heightPx = h;
-        // 淡蓝多段渐变底：顶部近白微暖 → 淡蓝 → 更浅的蓝 → 纸色，ink 文本对比度 ≥ 4.5
+        // 暖奶油多段渐变底：上部淡珊瑚粉环境光 → 暖奶油 → 下部极淡鼠尾草绿光影
         baseShader = new LinearGradient(0f, 0f, 0f, h,
-                new int[]{ blend(headerEndColor, colorBlueTint, 0.62f), colorBlueTint, colorBlueSoft,
-                        blend(colorBlueSoft, paperColor, 0.55f) },
-                new float[]{ 0f, 0.22f, 0.54f, 1f }, Shader.TileMode.CLAMP);
+                new int[]{ blend(headerEndColor, heroRoseColor, 0.58f), heroCreamColor,
+                        ambientCreamColor, blend(ambientCreamColor, ambientSageColor, 0.46f) },
+                new float[]{ 0f, 0.26f, 0.58f, 1f }, Shader.TileMode.CLAMP);
         // 横扫高光：一道柔光带，周期 8s 自左向右缓慢掠过
         sheenShader = new LinearGradient(0f, 0f, w * SHEEN_BAND_FRAC, 0f,
                 new int[]{ Color.TRANSPARENT, withAlpha(colorOnPrimary, 88), Color.TRANSPARENT },
@@ -267,13 +268,13 @@ public class ReviewBackdropDrawable extends Drawable {
         final float aScale = alpha / 255f;
         final float t = (animationsOn && ticker != null) ? seconds : 0f;
 
-        // 1) 冷调渐变底
+        // 1) 暖奶油渐变底
         basePaint.setShader(baseShader);
         basePaint.setAlpha(alpha);
         canvas.drawRect(0f, 0f, w, h, basePaint);
         basePaint.setShader(null);
 
-        // 2) 冷色柔光水团（慢漂移 + 呼吸）
+        // 2) 暖色柔光团（慢漂移 + 呼吸）
         final float blobShift = scrollOffset * BLOB_PARALLAX;
         for (int i = 0; i < BLOB_COUNT; i++) {
             float phase = TWO_PI * t / BLOB_PERIOD_S[i] + BLOB_PHASE[i];

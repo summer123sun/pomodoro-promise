@@ -3,7 +3,6 @@ package com.xy.promisepromise.ui;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -31,12 +30,14 @@ import com.xy.promisepromise.R;
 /**
  * 计时页轻量圆形进度环（设计稿 §2.2 / §2.3 自绘 View）。
  *
- * 与上一版「玻璃仪表盘」环的差别（设计稿要求「轻盈的圆形进度环，减少厚重感」）：
- *  - 轨道细：3dp 描边；未走部分为淡珊瑚低 α 托底（ring_track），已走部分为珊瑚渐变弧；
- *  - 去掉厚底侧壁、60 格刻度、水光焦散与果肉涌动；环内补一块半透明磨砂玻璃圆盘
- *    （细亮边 + 柔内阴影 + 轻微水润感），与清单页玻璃卡共用同一套材质语言；
- *  - 环外只保留一枚柔和外光晕，不再叠蝴蝶 / 叶云等装饰（植物装饰改由页面背景层承担）；
- *  - 末端保留一枚柔光小球（径向渐变光晕 + 实心核），进度末端始终可见。
+ * 环的材质（参考图「环在宽一点」）：
+ *  - 进度弧带加宽到环外径的 6%（356dp 环约 20~21dp），圆头不变；
+ *  - 弧带下方叠 5 层更宽、α 更低的描边做柔和外发光，边缘由外向内逐层收窄，不糊成一片；
+ *  - 弧带外侧保留一圈 2.4dp 细白轨道，弧带加宽也不压没白环；
+ *  - 末端为一枚玻璃球（直径 ≈ 带宽 × 1.4）：半透明珊瑚主体 + 白色镜面高光 + 柔光晕 + 底部微暗边；
+ *  - 环内磨砂玻璃圆盘随弧带内缘微缩，倒计时 / 状态字 / 波浪线 / 苗的排版半径保持不变；
+ *  - 去掉厚底侧壁、60 格刻度、水光焦散与果肉涌动；环外只保留一枚柔和外光晕，
+ *    植物装饰由页面背景层承担。
  *
  * 环内排版（相对圆心，按环半径的比例，随视图尺寸自适应）：
  *  顶部一枚小苗插画 → 超大倒计时（78sp 细字重，ink）→ 状态小字 → 一道细手绘波浪分隔线 → 波浪下方一枚较大幼苗插画。
@@ -68,17 +69,26 @@ public class TimerRingView extends View {
         void onRingClick();
     }
 
-    /** 进度弧描边宽度（dp）：参考图的珊瑚弧明显厚于轨道，这里取介于两者之间的值。 */
-    private static final float STROKE_DP = 5.6f;
-    /** 未走部分（淡珊瑚低 α 细轨道）描边宽度（dp）：比进度弧更细，形成轻盈的整圈底。 */
-    private static final float TRACK_STROKE_DP = 1.4f;
-    /** 视图边缘为外光晕预留的边距（dp）。 */
+    /** 进度弧带宽占环外径的比例：参考图的珊瑚进度带约为环外径的 6%。 */
+    private static final float BAND_FRAC = 0.060f;
+    /** 弧带宽的下限 / 上限（dp）：窄屏与大屏都收在可读区间内。 */
+    private static final float BAND_MIN_DP = 13f;
+    private static final float BAND_MAX_DP = 26f;
+    /** 外圈细白轨道：线宽（dp）与相对视图边缘的内缩（dp）。 */
+    private static final float TRACK_STROKE_DP = 2.4f;
+    private static final float TRACK_INSET_DP = 4f;
+    /** 端点玻璃球外缘与白色轨道内缘之间保留的净空（dp）。 */
+    private static final float BEAD_CLEAR_DP = 1f;
+    /** 弧带辉光：由外到内的附加半宽（dp）与对应 α（逐层收窄、逐层提亮）。 */
+    private static final float[] GLOW_EXTRA_DP = { 13f, 9.5f, 6.5f, 4f, 2f };
+    private static final int[] GLOW_ALPHA = { 8, 11, 15, 20, 26 };
+    /** 端点玻璃球：直径 = 带宽 × 该系数；球外光晕半径 = 球半径 × 该系数。 */
+    private static final float BEAD_DIAM_FACTOR = 1.4f;
+    private static final float BEAD_GLOW_FACTOR = 1.78f;
+    /** 视图边缘为外光晕预留的边距（dp）：环内排版半径基准，不随带宽变化。 */
     private static final float HALO_PAD_DP = 12f;
-    /** 末端柔光小球半径（dp）与光晕半径（dp）：参考图末端是一枚更大的发光珠。 */
-    private static final float BALL_R_DP = 6f;
-    private static final float BALL_GLOW_R_DP = 21f;
-    /** 环内玻璃盘与轨道之间留的细缝（dp）。 */
-    private static final float DISC_GAP_DP = 7f;
+    /** 环内玻璃盘与弧带内缘之间留的细缝（dp）。 */
+    private static final float DISC_GAP_DP = 5f;
 
     /** 呼吸周期（秒）与旋转微光一圈时长（秒）。 */
     private static final float BREATHE_S = 2.8f;
@@ -137,7 +147,6 @@ public class TimerRingView extends View {
     private int colorLineStrong;
     private int colorGlassHi;
     private int colorDiscWarm;
-    private int colorTrack;
     private int colorGlow;
     private int colorCoralSoft;
     private int colorCoralPeach;
@@ -148,6 +157,9 @@ public class TimerRingView extends View {
     private float cx;
     private float cy;
     private float arcR;
+    private float bandR;
+    private float bandW;
+    private float trackR;
     private float discR;
     private float ringOuterR;
     private boolean geometryReady;
@@ -159,10 +171,16 @@ public class TimerRingView extends View {
 
     // ---- Paint（全部复用，onDraw 不分配） ----
     private final Paint haloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arcGlossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 弧带辉光层：比实色弧更宽、α 更低，叠在实色弧下方做柔边。 */
+    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 外圈细白轨道：极细线宽、低 α，只提一圈白环，不压过弧带。 */
+    private final Paint outerTrackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ballPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 端点玻璃球：镜面高光（实心）与底部微暗边（描边）。 */
+    private final Paint ballSpecPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ballShadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ballGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint clockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint statusPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -189,6 +207,12 @@ public class TimerRingView extends View {
 
     private RadialGradient haloShader;
     private RadialGradient ballGlowShader;
+    /** 端点玻璃球主体：半透明珊瑚 + 左上白色镜面高光的径向渐变。 */
+    private RadialGradient ballBodyShader;
+    /** 端点玻璃球底缘暗侧：渐变中心上移，只压暗下半球。 */
+    private RadialGradient ballShadeShader;
+    /** 端点玻璃球镜面高光：左上一枚柔光小斑。 */
+    private RadialGradient ballSpecShader;
     /** 玻璃盘填充（竖向渐变）、盘外接触阴影、盘缘柔内阴影、左上水润高光。 */
     private LinearGradient discShader;
     private RadialGradient discShadowShader;
@@ -260,7 +284,6 @@ public class TimerRingView extends View {
         colorLineStrong = ContextCompat.getColor(ctx, R.color.line_strong);
         colorGlassHi = ContextCompat.getColor(ctx, R.color.glass_hi);
         colorDiscWarm = ContextCompat.getColor(ctx, R.color.ambient_cream);
-        colorTrack = ContextCompat.getColor(ctx, R.color.ring_track);
         colorGlow = ContextCompat.getColor(ctx, R.color.ring_glow);
         colorCoralSoft = ContextCompat.getColor(ctx, R.color.coral_soft);
         colorCoralPeach = ContextCompat.getColor(ctx, R.color.coral_peach);
@@ -269,13 +292,17 @@ public class TimerRingView extends View {
 
     private void setupPaints() {
         haloPaint.setStyle(Paint.Style.FILL);
-        trackPaint.setStyle(Paint.Style.STROKE);
-        trackPaint.setStrokeCap(Paint.Cap.ROUND);
         arcPaint.setStyle(Paint.Style.STROKE);
         arcPaint.setStrokeCap(Paint.Cap.ROUND);
         arcGlossPaint.setStyle(Paint.Style.STROKE);
         arcGlossPaint.setStrokeCap(Paint.Cap.ROUND);
+        glowPaint.setStyle(Paint.Style.STROKE);
+        glowPaint.setStrokeCap(Paint.Cap.ROUND);
+        outerTrackPaint.setStyle(Paint.Style.STROKE);
+        outerTrackPaint.setStrokeCap(Paint.Cap.ROUND);
         ballPaint.setStyle(Paint.Style.FILL);
+        ballSpecPaint.setStyle(Paint.Style.FILL);
+        ballShadePaint.setStyle(Paint.Style.FILL);
         ballGlowPaint.setStyle(Paint.Style.FILL);
         wavePaint.setStyle(Paint.Style.STROKE);
         wavePaint.setStrokeCap(Paint.Cap.ROUND);
@@ -329,12 +356,24 @@ public class TimerRingView extends View {
         float size = Math.min(w, h);
         cx = w / 2f;
         cy = h / 2f;
-        float stroke = STROKE_DP * density;
+        // 环内排版半径（倒计时 / 状态字 / 波浪线 / 苗的位置基准）：不随带宽变化
         arcR = size / 2f - HALO_PAD_DP * density;
-        ringOuterR = arcR + stroke / 2f;
-        arcRect.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR);
-        // 环内磨砂玻璃圆盘：贴住轨道内缘，留一道细缝
-        discR = Math.max(1f, arcR - TRACK_STROKE_DP * density * 0.5f - DISC_GAP_DP * density);
+        // 外圈细白轨道：中心线略内缩，环外径取轨道外缘的两倍
+        float trackW = TRACK_STROKE_DP * density;
+        trackR = size / 2f - TRACK_INSET_DP * density;
+        float outerD = (trackR + trackW / 2f) * 2f;
+        // 弧带宽 = 环外径的 6%（收在 13~26dp 之间）
+        bandW = clamp(outerD * BAND_FRAC, BAND_MIN_DP * density, BAND_MAX_DP * density);
+        // 端点玻璃球比弧带宽，外缘不得越出白色轨道内缘
+        float beadR = bandW * BEAD_DIAM_FACTOR * 0.5f;
+        float beadOverhang = beadR - bandW / 2f;
+        // 弧带外缘紧贴白色轨道内缘
+        float bandOuter = trackR - trackW / 2f - BEAD_CLEAR_DP * density - beadOverhang;
+        bandR = bandOuter - bandW / 2f;
+        ringOuterR = trackR + trackW / 2f;
+        arcRect.set(cx - bandR, cy - bandR, cx + bandR, cy + bandR);
+        // 环内磨砂玻璃圆盘：贴住弧带内缘，留一道细缝
+        discR = Math.max(1f, bandR - bandW / 2f - DISC_GAP_DP * density);
 
         // 外光晕：半径覆盖到视图边缘的柔和径向渐变
         float haloR = size * 0.52f;
@@ -365,7 +404,7 @@ public class TimerRingView extends View {
                 new int[]{ withAlpha(colorCoralSoft, 200), colorCoralSoft, colorTomato },
                 new float[]{ 0f, 0.55f, 1f }, Shader.TileMode.CLAMP);
         arcPaint.setShader(arcShader);
-        arcPaint.setStrokeWidth(stroke);
+        arcPaint.setStrokeWidth(bandW);
 
         // 弧面高光：沿弧长的一道更亮的窄弧，制造玻璃感
         arcGlossShader = new SweepGradient(cx, cy,
@@ -374,12 +413,36 @@ public class TimerRingView extends View {
                 new float[]{ 0f, 0.5f, 1f });
         applySweepStart(arcGlossShader, -90f);
         arcGlossPaint.setShader(arcGlossShader);
-        arcGlossPaint.setStrokeWidth(stroke * 0.34f);
+        arcGlossPaint.setStrokeWidth(bandW * 0.30f);
 
-        // 末端柔光球：更大的发光珠，光晕随之放大
-        float glowR = BALL_GLOW_R_DP * density;
+        // 外圈细白轨道：整圈细白环，画在弧带外侧
+        outerTrackPaint.setStrokeWidth(trackW);
+        outerTrackPaint.setColor(withAlpha(colorGlassHi, 178));
+
+        // 端点玻璃球：直径约为带宽的 1.4 倍（beadR 已在几何段算出）
+        // 球体主体：偏心的渐变（左上白高光 → 半透明珊瑚 → 柔边）
+        ballBodyShader = new RadialGradient(-beadR * 0.26f, -beadR * 0.30f, beadR * 1.50f,
+                new int[]{ withAlpha(colorGlassHi, 238), withAlpha(colorCoralPeach, 226),
+                        withAlpha(colorCoralSoft, 206), withAlpha(colorCoralSoft, 150) },
+                new float[]{ 0f, 0.30f, 0.70f, 1f }, Shader.TileMode.CLAMP);
+        ballPaint.setShader(ballBodyShader);
+        // 球体底缘暗侧：渐变中心上移，只压暗下半球，做出球体厚度
+        ballShadeShader = new RadialGradient(0f, -beadR * 0.92f, beadR * 2.15f,
+                new int[]{ withAlpha(colorTomatoDark, 0), withAlpha(colorTomatoDark, 0),
+                        withAlpha(colorTomatoDark, 44) },
+                new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
+        ballShadePaint.setShader(ballShadeShader);
+        // 镜面高光：左上一枚柔光小斑
+        ballSpecShader = new RadialGradient(-beadR * 0.28f, -beadR * 0.32f, beadR * 0.40f,
+                new int[]{ withAlpha(colorGlassHi, 226), withAlpha(colorGlassHi, 0) },
+                new float[]{ 0f, 1f }, Shader.TileMode.CLAMP);
+        ballSpecPaint.setShader(ballSpecShader);
+        // 球外柔光晕：中心透明 → 球体外缘最亮 → 外缘消隐
+        float glowR = beadR * BEAD_GLOW_FACTOR;
         ballGlowShader = new RadialGradient(0f, 0f, glowR,
-                withAlpha(colorGlow, 172), withAlpha(colorGlow, 0), Shader.TileMode.CLAMP);
+                new int[]{ withAlpha(colorGlow, 0), withAlpha(colorGlow, 46),
+                        withAlpha(colorGlow, 0) },
+                new float[]{ 0f, 0.58f, 1f }, Shader.TileMode.CLAMP);
         ballGlowPaint.setShader(ballGlowShader);
 
         geometryReady = true;
@@ -392,10 +455,10 @@ public class TimerRingView extends View {
      */
     private void alignArcShader(float sweep) {
         float ax = cx;
-        float ay = cy - arcR;
+        float ay = cy - bandR;
         double tipRad = Math.toRadians(-90f + sweep);
-        float bx = cx + arcR * (float) Math.cos(tipRad);
-        float by = cy + arcR * (float) Math.sin(tipRad);
+        float bx = cx + bandR * (float) Math.cos(tipRad);
+        float by = cy + bandR * (float) Math.sin(tipRad);
         float dx = bx - ax;
         float dy = by - ay;
         if (dx * dx + dy * dy < 4f * density * density) {
@@ -705,7 +768,9 @@ public class TimerRingView extends View {
         float dx = x - cx;
         float dy = y - cy;
         float dist = (float) Math.sqrt(dx * dx + dy * dy);
-        return dist >= arcR - STROKE_DP * density && dist <= arcR + STROKE_DP * density;
+        float inner = bandR - bandW / 2f - 4f * density;
+        float outer = ringOuterR + 2f * density;
+        return dist >= inner && dist <= outer;
     }
 
     private float touchAngle(float x, float y) {
@@ -805,53 +870,64 @@ public class TimerRingView extends View {
             haloAmp = 0.16f;
         }
         haloPaint.setAlpha(Math.round(255f * haloAmp));
-        canvas.drawCircle(cx, cy, arcR + 5f * density, haloPaint);
+        canvas.drawCircle(cx, cy, ringOuterR + 4f * density, haloPaint);
 
         // 2) 环内磨砂玻璃圆盘（设计稿 §2.2）：半透明白玻璃盘 + 细亮边 + 柔内阴影 + 轻微水润感
         drawGlassDisc(canvas);
 
-        // 3) 未走部分：淡珊瑚低 α 细轨道（整圈）。ring_track token 自带 α38，直接使用不被覆写。
-        trackPaint.setStrokeWidth(TRACK_STROKE_DP * density);
-        // 轨道再压一档：ring_track token 自带 α38，这里按比例降到约 66%，轨道更浅更细
-        trackPaint.setColor(withAlpha(colorTrack, Math.round(Color.alpha(colorTrack) * 0.66f)));
-        canvas.drawCircle(cx, cy, arcR, trackPaint);
+        // 3) 外圈细白轨道：整圈细白环，画在弧带外侧，弧带加宽也不压没
+        canvas.drawCircle(cx, cy, trackR, outerTrackPaint);
 
         // 4) 已走部分：珊瑚渐变进度弧（沿弧长由浅到深）
         float tipAngle = -90f + sweep;
         if (ratio > 0.001f) {
+            // 4a) 辉光：实色弧下方叠几层更宽、α 更低的描边，边缘由外向内逐层收窄
+            int glowColor = restKind ? colorOk : colorTomato;
+            for (int i = 0; i < GLOW_EXTRA_DP.length; i++) {
+                glowPaint.setColor(withAlpha(glowColor, GLOW_ALPHA[i]));
+                glowPaint.setStrokeWidth(bandW + GLOW_EXTRA_DP[i] * 2f * density);
+                canvas.drawArc(arcRect, -90f, sweep, false, glowPaint);
+            }
+
+            // 4b) 实色弧：珊瑚渐变（沿弧长由浅到深）
             alignArcShader(sweep);
             arcPaint.setShader(arcShader);
             canvas.drawArc(arcRect, -90f, sweep, false, arcPaint);
             arcPaint.setShader(null);
 
-            // 弧面高光：7s 绕行一圈的窄亮弧
+            // 4c) 弧面高光：7s 绕行一圈的窄亮弧
             float shimmerAngle = -90f + (t % SHIMMER_S) / SHIMMER_S * 360f;
-            auxRect.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR);
+            auxRect.set(cx - bandR, cy - bandR, cx + bandR, cy + bandR);
             arcGlossPaint.setShader(arcGlossShader);
             canvas.drawArc(auxRect, shimmerAngle - 26f, 52f, false, arcGlossPaint);
             arcGlossPaint.setShader(null);
         }
 
-        // 5) 末端柔光小球：始终标出弧的末端；未开始时停在正上方作为起点标记
+        // 5) 末端玻璃球：始终标出弧的末端；未开始时停在正上方作为起点标记
         double rad = Math.toRadians(tipAngle);
-        float bx = cx + arcR * (float) Math.cos(rad);
-        float by = cy + arcR * (float) Math.sin(rad);
+        float beadR = bandW * BEAD_DIAM_FACTOR * 0.5f;
+        float bx = cx + bandR * (float) Math.cos(rad);
+        float by = cy + bandR * (float) Math.sin(rad);
         canvas.save();
         canvas.translate(bx, by);
+        // 5a) 球外柔光晕
         ballGlowPaint.setAlpha(255);
-        canvas.drawCircle(0f, 0f, BALL_GLOW_R_DP * density, ballGlowPaint);
-        ballPaint.setColor(restKind ? colorOk : colorCoralPeach);
-        canvas.drawCircle(0f, 0f, BALL_R_DP * density, ballPaint);
-        // 发光珠上缘一枚极淡高光，凑出参考图里的水润球感
-        ballPaint.setColor(withAlpha(colorGlassHi, 130));
-        canvas.drawCircle(-BALL_R_DP * density * 0.28f, -BALL_R_DP * density * 0.32f,
-                BALL_R_DP * density * 0.34f, ballPaint);
+        canvas.drawCircle(0f, 0f, beadR * BEAD_GLOW_FACTOR, ballGlowPaint);
+        // 5b) 半透明珊瑚球体：主体渐变（左上白高光 → 珊瑚 → 柔边）
+        ballPaint.setShader(ballBodyShader);
+        canvas.drawCircle(0f, 0f, beadR, ballPaint);
+        // 5c) 底缘暗侧：只压暗下半球
+        ballShadePaint.setShader(ballShadeShader);
+        canvas.drawCircle(0f, 0f, beadR, ballShadePaint);
+        // 5d) 镜面高光：左上一枚柔光小斑
+        ballSpecPaint.setShader(ballSpecShader);
+        canvas.drawCircle(0f, 0f, beadR, ballSpecPaint);
         canvas.restore();
 
         // 6) 开始瞬间环形冲击波
         if (shock >= 0f && shock <= 1f) {
             float p = shock;
-            float sr = arcR + 2f * density + p * 26f * density;
+            float sr = bandR + 2f * density + p * 26f * density;
             shockPaint.setColor(restKind ? colorOkText : colorTomato);
             shockPaint.setStrokeWidth((4f * (1f - 0.7f * p) + 1f) * density);
             shockPaint.setAlpha(Math.round(120f * (1f - p) * (1f - p)));
@@ -862,7 +938,7 @@ public class TimerRingView extends View {
         if (trailAlpha > 0.01f) {
             trailPaint.setColor(withAlpha(restKind ? colorOkText : colorTomato,
                     Math.round(150f * trailAlpha * 0.5f)));
-            trailPaint.setStrokeWidth((STROKE_DP + 3f) * density);
+            trailPaint.setStrokeWidth(bandW + 3f * density);
             canvas.drawArc(arcRect, trailAngle - TRAIL_HALF_DEG, TRAIL_HALF_DEG * 2f, false, trailPaint);
         }
 

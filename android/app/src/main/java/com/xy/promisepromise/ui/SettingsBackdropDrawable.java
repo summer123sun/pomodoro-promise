@@ -25,16 +25,17 @@ import androidx.core.content.ContextCompat;
 import com.xy.promisepromise.R;
 
 /**
- * 设置页背景（纸色体系版）。
+ * 设置页背景（桃粉 → 奶油暖渐变 + 顶部植物插画）。
  *
- * 自上而下：暖纸渐变（header_start → header_end → paper，与其它页面 bg_page_gradient 同族）→
- * 3 枚极淡植物色光斑（tile_tomato / tile_teal / indigo_soft，低 α 慢漂移呼吸）→
+ * 自上而下：上桃粉 → 下奶油的暖渐变（hero_rose → hero_cream → paper）→
+ * 顶部植物插画（一株大幼苗 + 一枚飘叶，压在桃粉环境光上，页面右上角）→
+ * 3 枚极淡暖色光斑（hero_rose / ambient_sage / hero_cream，低 α 慢漂移呼吸）→
  * 极细纸纹颗粒（128px tile，ink / line_strong 约 4~6% α）→
  * 2 片极淡植物剪影（叶片缓慢漂移 + 轻摆，α 约 6%）→
  * 3 枚缓慢游动的微光点。
  *
- * 与旧版「暖琥珀立体按键台」的差别：整体回到项目纸色（paper / header_start / header_end），
- * 只保留极淡的植物色光斑与纸纹质感，页面主体不再被琥珀色染色。
+ * 与旧版「暖纸渐变」的差别：顶部由纸色改为桃粉环境光，并补上参考图里的植物插画，
+ * 页面不再是一整片偏灰白的底色。
  *
  * 接口：setScrollOffset(dy) 由 settings_scroll 传入作视差（色斑 0.12 / 纸纹 0.16 / 剪影 0.20 / 光点 0.10）；
  * 单一 ValueAnimator ticker（仅 invalidateSelf，相位由 SystemClock 计算），setVisible 启停；
@@ -54,8 +55,8 @@ public class SettingsBackdropDrawable extends Drawable {
     private static final float LEAF_PARALLAX = 0.20f;
     private static final float MOTE_PARALLAX = 0.10f;
 
-    private static final int[] BLOB_COLOR_RES = { R.color.tile_tomato, R.color.tile_teal, R.color.hero_rose };
-    private static final int[] BLOB_ALPHA = { 210, 96, 210 };
+    private static final int[] BLOB_COLOR_RES = { R.color.hero_rose, R.color.ambient_sage, R.color.hero_cream };
+    private static final int[] BLOB_ALPHA = { 150, 62, 120 };
     private static final float[] BLOB_CX_FRAC = { 0.14f, 0.92f, 0.58f };
     private static final float[] BLOB_CY_FRAC = { 0.06f, 0.26f, 0.74f };
     private static final float[] BLOB_RADIUS_FRAC = { 0.58f, 0.50f, 0.62f };
@@ -85,6 +86,8 @@ public class SettingsBackdropDrawable extends Drawable {
     private final float density;
     private final int headerStartColor;
     private final int headerEndColor;
+    private final int heroRoseColor;
+    private final int heroCreamColor;
     private final int paperColor;
     private final int inkColor;
     private final int lineStrongColor;
@@ -95,6 +98,9 @@ public class SettingsBackdropDrawable extends Drawable {
     private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint leafPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint motePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** 顶部植物插画：参考图右上角的大幼苗与飘叶（复用既有 deco_* 矢量）。 */
+    private Drawable heroSprout;
+    private Drawable heroLeaf;
 
     private final RadialGradient[] blobShaders = new RadialGradient[BLOB_COUNT];
     private final float[] blobRadiiPx = new float[BLOB_COUNT];
@@ -124,7 +130,11 @@ public class SettingsBackdropDrawable extends Drawable {
         animationsOn = Motion.animationsEnabled(appContext);
         headerStartColor = ContextCompat.getColor(context, R.color.header_start);
         headerEndColor = ContextCompat.getColor(context, R.color.header_end);
+        heroRoseColor = ContextCompat.getColor(context, R.color.hero_rose);
+        heroCreamColor = ContextCompat.getColor(context, R.color.hero_cream);
         paperColor = ContextCompat.getColor(context, R.color.paper);
+        heroSprout = ContextCompat.getDrawable(context, R.drawable.deco_sprout);
+        heroLeaf = ContextCompat.getDrawable(context, R.drawable.deco_settings_leaf);
         inkColor = ContextCompat.getColor(context, R.color.ink);
         lineStrongColor = ContextCompat.getColor(context, R.color.line_strong);
         leafColor = ContextCompat.getColor(context, R.color.ok_text);
@@ -179,6 +189,30 @@ public class SettingsBackdropDrawable extends Drawable {
         return bitmap;
     }
 
+    /**
+     * 顶部植物插画（参考图右上角）：一株大幼苗 + 一枚飘叶。
+     * 幼苗按页宽取尺寸，叶片落在状态栏下方的桃粉带上，茎与根部被账号卡压住。
+     */
+    private void drawHeroPlant(Canvas canvas, float w, float h, float aScale) {
+        if (heroSprout == null) return;
+        float size = w * 0.26f;
+        float x = w - size * 1.22f;
+        float y = -size * 0.06f;
+        heroSprout.setBounds(Math.round(x), Math.round(y),
+                Math.round(x + size), Math.round(y + size));
+        heroSprout.setAlpha(clampAlpha(Math.round(214f * aScale)));
+        heroSprout.draw(canvas);
+        if (heroLeaf != null) {
+            float ls = size * 0.40f;
+            float lx = w - size * 2.28f;
+            float ly = size * 0.52f;
+            heroLeaf.setBounds(Math.round(lx), Math.round(ly),
+                    Math.round(lx + ls), Math.round(ly + ls));
+            heroLeaf.setAlpha(clampAlpha(Math.round(176f * aScale)));
+            heroLeaf.draw(canvas);
+        }
+    }
+
     /** 叶片剪影路径（单位坐标：以 (0,0) 为柄端，向上生长）。 */
     private static void buildLeafPath(Path path) {
         path.reset();
@@ -206,9 +240,12 @@ public class SettingsBackdropDrawable extends Drawable {
         }
         widthPx = w;
         heightPx = h;
+        // 上桃粉 → 下奶油的暖渐变（顶部环境光带覆盖账号卡一带）
         baseShader = new LinearGradient(0f, 0f, 0f, h,
-                new int[]{ headerStartColor, headerEndColor, paperColor },
-                new float[]{ 0f, 0.34f, 1f }, Shader.TileMode.CLAMP);
+                new int[]{ blend(headerStartColor, heroRoseColor, 0.78f),
+                        blend(heroRoseColor, heroCreamColor, 0.62f),
+                        heroCreamColor, paperColor },
+                new float[]{ 0f, 0.14f, 0.42f, 1f }, Shader.TileMode.CLAMP);
         for (int i = 0; i < BLOB_COUNT; i++) {
             float radius = Math.max(1f, w * BLOB_RADIUS_FRAC[i]);
             blobRadiiPx[i] = radius;
@@ -279,7 +316,10 @@ public class SettingsBackdropDrawable extends Drawable {
         canvas.drawRect(0f, 0f, w, h, basePaint);
         basePaint.setShader(null);
 
-        // 2) 3 枚极淡植物色光斑（慢漂移 + 呼吸）
+        // 2) 顶部植物插画：一株大幼苗压在桃粉环境光上
+        drawHeroPlant(canvas, w, h, aScale);
+
+        // 3) 3 枚极淡暖色光斑（慢漂移 + 呼吸）
         final float blobShift = scrollOffset * BLOB_PARALLAX;
         for (int i = 0; i < BLOB_COUNT; i++) {
             float phase = (float) (Math.PI * 2.0) * t / BLOB_PERIOD_S[i] + BLOB_PHASE[i];
@@ -300,7 +340,7 @@ public class SettingsBackdropDrawable extends Drawable {
         }
         blobPaint.setShader(null);
 
-        // 3) 极细纸纹颗粒
+        // 4) 极细纸纹颗粒
         float grainDy = (scrollOffset * GRAIN_PARALLAX) % GRAIN_TILE;
         if (grainDy < 0f) grainDy += GRAIN_TILE;
         grainMatrix.setTranslate(0f, grainDy);
@@ -308,7 +348,7 @@ public class SettingsBackdropDrawable extends Drawable {
         grainPaint.setAlpha(alpha);
         canvas.drawRect(0f, 0f, w, h, grainPaint);
 
-        // 4) 2 片极淡植物剪影（叶片缓慢漂移 + 轻摆）
+        // 5) 2 片极淡植物剪影（叶片缓慢漂移 + 轻摆）
         final float leafShift = scrollOffset * LEAF_PARALLAX;
         leafPaint.setColor(withAlpha(leafColor, clampAlpha(Math.round(LEAF_ALPHA * aScale))));
         for (int i = 0; i < LEAF_COUNT; i++) {
@@ -329,7 +369,7 @@ public class SettingsBackdropDrawable extends Drawable {
             canvas.restoreToCount(save);
         }
 
-        // 5) 3 枚缓慢游动的微光点
+        // 6) 3 枚缓慢游动的微光点
         final float moteShift = scrollOffset * MOTE_PARALLAX;
         for (int i = 0; i < MOTE_COUNT; i++) {
             float phase = (float) (Math.PI * 2.0) * t / MOTE_PERIOD_S[i] + MOTE_PHASE[i];
@@ -372,6 +412,16 @@ public class SettingsBackdropDrawable extends Drawable {
     @Override
     public int getOpacity() {
         return PixelFormat.TRANSLUCENT;
+    }
+
+    /** 两色线性混色：ratio 为 b 的占比（0~1）。 */
+    private static int blend(int a, int b, float ratio) {
+        float t = Math.max(0f, Math.min(1f, ratio));
+        int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t);
+        int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t);
+        int bl = Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t);
+        int al = Math.round(Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * t);
+        return Color.argb(al, r, g, bl);
     }
 
     private static int withAlpha(int color, int alpha) {

@@ -1,10 +1,12 @@
 package com.xy.promisepromise.ui;
 
 import android.animation.ValueAnimator;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -285,12 +287,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         if (getContext() == null) return;
         final android.content.Context ctx = requireContext();
         int card = ContextCompat.getColor(ctx, R.color.card);
-        int paper = ContextCompat.getColor(ctx, R.color.paper);
-        int indigo = ContextCompat.getColor(ctx, R.color.indigo);
         int blueSoft = ContextCompat.getColor(ctx, R.color.blue_soft);
         int statText = ContextCompat.getColor(ctx, R.color.stat_text);
-        int tomato = ContextCompat.getColor(ctx, R.color.tomato);
-        int deep = ContextCompat.getColor(ctx, R.color.deep);
 
         if (cardCalendar != null) {
             // 浅色透明玻璃板：日历由 GlassCalendarView 自绘（外层卡片不再叠面板）
@@ -300,14 +298,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             cardCalendar.setCameraDistance(8000f * getResources().getDisplayMetrics().density);
         }
         if (daySummaryTicket != null) {
+            // 选中日摘要票根：改浅色毛玻璃（原先暖桃实底 + 番茄描边）
             ticketPanel = new GlassPanelDrawable(ctx)
-                    .setCornerRadiusDp(20f)
-                    .setFillColor(paper, 224)
-                    .setAccentColor(tomato)
+                    .setCornerRadiusDp(26f)
+                    .setFillColor(card, 176)
+                    .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
-                    .setLipDp(4f)
-                    .setShadowStrength(0.8f)
-                    .setRimStrength(0.85f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
+                    .setShadowStrength(0.85f)
+                    .setRimStrength(0.9f)
                     .setSheenEnabled(false)
                     .setPressable(true);
             daySummaryTicket.setBackground(ticketPanel);
@@ -322,12 +323,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 if (chip == null) continue;
                 GlassPanelDrawable chipPanel = new GlassPanelDrawable(ctx)
                         .setCornerRadiusDp(18f)
-                        .setFillColor(card, 178)
+                        .setFillColor(card, 172)
                         .setAccentColor(i == 1 ? statText : blueSoft)
                         .setCausticEnabled(false)
-                        .setLipDp(2.6f)
+                        .setLipDp(0f)
+                        .setLipEnabled(false)
+                        .setRimWidthDp(1f)
                         .setShadowStrength(0.55f)
-                        .setRimStrength(0.8f)
+                        .setRimStrength(0.85f)
                         .setSheenEnabled(false)
                         .setPressable(true);
                 chipPanels[i] = chipPanel;
@@ -336,15 +339,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             }
         }
         if (ropeCard != null) {
+            // 节奏与余量：改浅色毛玻璃（原先深蓝紫实底 + 白字）
             ropePanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(26f)
-                    .setDark(true)
-                    .setFillColor(blend(deep, statText, 0.36f), 242)
-                    .setAccentColor(indigo)
+                    .setFillColor(card, 176)
+                    .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
-                    .setLipDp(4.5f)
-                    .setShadowStrength(0.85f)
-                    .setRimStrength(0.85f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
+                    .setShadowStrength(0.9f)
+                    .setRimStrength(0.9f)
                     .setSheenEnabled(true)
                     .setSheenPeriodMs(7600L)
                     .setPressable(false);
@@ -353,13 +358,15 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
         if (cardRecords != null) {
             recordsPanel = new GlassPanelDrawable(ctx)
-                    .setCornerRadiusDp(24f)
-                    .setFillColor(card, 186)
+                    .setCornerRadiusDp(26f)
+                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
-                    .setLipDp(4f)
-                    .setShadowStrength(0.75f)
-                    .setRimStrength(0.82f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
+                    .setShadowStrength(0.8f)
+                    .setRimStrength(0.88f)
                     .setSheenEnabled(false)
                     .setPressable(false);
             cardRecords.setBackground(recordsPanel);
@@ -367,13 +374,15 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
         if (stagesCard != null) {
             stagesPanel = new GlassPanelDrawable(ctx)
-                    .setCornerRadiusDp(24f)
-                    .setFillColor(card, 186)
+                    .setCornerRadiusDp(26f)
+                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
-                    .setLipDp(4f)
-                    .setShadowStrength(0.75f)
-                    .setRimStrength(0.82f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
+                    .setShadowStrength(0.8f)
+                    .setRimStrength(0.88f)
                     .setSheenEnabled(false)
                     .setPressable(false);
             stagesCard.setBackground(stagesPanel);
@@ -382,13 +391,15 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         if (cardAi != null) {
             // AI 复盘卡沿用回顾页玻璃面板语言：accent 用淡蓝（与其它回顾卡一致，星芒图标用 stat_text 区分）
             aiPanel = new GlassPanelDrawable(ctx)
-                    .setCornerRadiusDp(24f)
-                    .setFillColor(card, 186)
+                    .setCornerRadiusDp(26f)
+                    .setFillColor(card, 176)
                     .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
-                    .setLipDp(4f)
-                    .setShadowStrength(0.75f)
-                    .setRimStrength(0.82f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
+                    .setShadowStrength(0.8f)
+                    .setRimStrength(0.88f)
                     .setSheenEnabled(false)
                     .setPressable(false);
             cardAi.setBackground(aiPanel);
@@ -397,12 +408,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         if (stageTabs != null) {
             tabsTrayPanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(18f)
-                    .setFillColor(card, 150)
+                    .setFillColor(card, 152)
                     .setAccentColor(blueSoft)
                     .setCausticEnabled(false)
-                    .setLipDp(2.5f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
                     .setShadowStrength(0.45f)
-                    .setRimStrength(0.65f)
+                    .setRimStrength(0.8f)
                     .setSheenEnabled(false)
                     .setPressable(false);
             stageTabs.setBackground(tabsTrayPanel);
@@ -803,12 +816,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             ((TextView) item.findViewById(R.id.col_reestimates)).setText(String.valueOf(row.reestimates));
             GlassPanelDrawable rowPanel = new GlassPanelDrawable(ctx)
                     .setCornerRadiusDp(14f)
-                    .setFillColor(cardColor, 170)
+                    .setFillColor(cardColor, 168)
                     .setAccentColor(blueSoftColor)
                     .setCausticEnabled(false)
-                    .setLipDp(2.2f)
+                    .setLipDp(0f)
+                    .setLipEnabled(false)
+                    .setRimWidthDp(1f)
                     .setShadowStrength(0.45f)
-                    .setRimStrength(0.72f)
+                    .setRimStrength(0.8f)
                     .setSheenEnabled(false)
                     .setPressable(true);
             item.setBackground(rowPanel);
@@ -855,8 +870,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 getString(R.string.review_stat_lead, trim(s.avgLeadTimeDays)));
 
         DrumBufferRope r = s.drumBufferRope;
-        rope.setText(getString(R.string.review_rope_fmt, trim(r.drum), r.buffer,
-                Math.round(r.target), r.bufferDays, ropeStatus(r.status), r.todayPomodoros));
+        rope.setText(buildRopeText(r));
     }
 
     /**
@@ -866,6 +880,67 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         if (DrumBufferRope.SURPLUS.equals(status)) return getString(R.string.review_status_surplus);
         if (DrumBufferRope.SCARCE.equals(status)) return getString(R.string.review_status_scarce);
         return getString(R.string.review_status_balanced);
+    }
+
+    /**
+     * 「节奏与余量」正文着色：关键数字用 stat_text 强调，状态词用 ink，其余沿用 muted_ink。
+     * 按模板占位符序号（%1$s…%6$d）定位字段，避免按字面回搜数字造成误命中。
+     * 依据：需求 3.2「关键数字用 tomato_text 或 stat_text 小面积强调」。
+     */
+    private CharSequence buildRopeText(DrumBufferRope r) {
+        String template = getString(R.string.review_rope_fmt);
+        Object[] args = new Object[] {
+                trim(r.drum), Integer.valueOf(r.buffer), Integer.valueOf((int) Math.round(r.target)),
+                Integer.valueOf(r.bufferDays), ropeStatus(r.status), Integer.valueOf(r.todayPomodoros)
+        };
+        StringBuilder text = new StringBuilder();
+        List<int[]> accentRanges = new ArrayList<int[]>();
+        List<int[]> inkRanges = new ArrayList<int[]>();
+        int i = 0;
+        int len = template.length();
+        while (i < len) {
+            char c = template.charAt(i);
+            if (c == '%' && i + 1 < len && Character.isDigit(template.charAt(i + 1))) {
+                int j = i + 1;
+                int index = 0;
+                while (j < len && Character.isDigit(template.charAt(j))) {
+                    index = index * 10 + (template.charAt(j) - '0');
+                    j++;
+                }
+                // 模板形如 %1$s / %2$d：序号与类型符之间可能有 '$' 分隔符
+                if (j < len && template.charAt(j) == '$') j++;
+                if (j < len && (template.charAt(j) == 's' || template.charAt(j) == 'd')) {
+                    char type = template.charAt(j);
+                    Object value = (index >= 1 && index <= args.length) ? args[index - 1] : "";
+                    String piece = (type == 'd')
+                            ? String.valueOf(((Number) value).intValue())
+                            : String.valueOf(value);
+                    int start = text.length();
+                    text.append(piece);
+                    if (index == 1 || index == 2 || index == 3 || index == 6) {
+                        accentRanges.add(new int[] { start, text.length() });
+                    } else if (index == 5) {
+                        inkRanges.add(new int[] { start, text.length() });
+                    }
+                    i = j + 1;
+                    continue;
+                }
+            }
+            text.append(c);
+            i++;
+        }
+        SpannableString out = new SpannableString(text.toString());
+        int accent = ContextCompat.getColor(requireContext(), R.color.stat_text);
+        int ink = ContextCompat.getColor(requireContext(), R.color.ink);
+        for (int[] range : accentRanges) {
+            out.setSpan(new ForegroundColorSpan(accent), range[0], range[1],
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        for (int[] range : inkRanges) {
+            out.setSpan(new ForegroundColorSpan(ink), range[0], range[1],
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
     }
 
     /** 刷新日历数据（有记录日期标记 + 今天）并同步当日摘要 */
@@ -1053,15 +1128,6 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             if (STAGES[i].equals(stage)) return getString(STAGE_LABEL_RES[i]);
         }
         return stage;
-    }
-
-    /** 两个 token 色通道线性混合（ratio 0 = a，1 = b），均带不透明 alpha。 */
-    private static int blend(int a, int b, float ratio) {
-        float t = Math.max(0f, Math.min(1f, ratio));
-        int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t);
-        int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t);
-        int bl = Math.round(Color.blue(b) - (Color.blue(b) - Color.blue(a)) * t);
-        return Color.argb(255, r, g, bl);
     }
 
     private static String trim(double v) {

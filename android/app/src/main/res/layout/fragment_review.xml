@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 回顾页（PLAN-9 §4.3 / 步骤 C / PLAN-11 E2 票根风 / PLAN-19 §4）：去页头 → 日历板（GlassCalendarView 自绘浅色透明玻璃
      + 清澈流动水纹）+ 票根式当日摘要 →
-     三项统计玻璃小卡 → 节奏与余量深蓝灰票根（TicketDrawable 渐变 + 撕口虚线 + 右侧印章）→ 每日记录票根行 → 今日回顾四步票根风编号。
+     三项统计玻璃小卡 → 节奏与余量浅色毛玻璃卡（关键数字用 stat_text 强调）→ 每日记录玻璃条 → 今日回顾四步票根风编号。
+     全部回顾页卡片统一为「浅色毛玻璃」语言：大圆角 + 半透明浅色填充 + 1px 细亮边 + 顶部高光 + 底部内阴影 + 柔和漫射阴影。
      保留 id：review_scroll、record_container、stat_avg_daily / stat_avg_per_activity / stat_avg_lead（含 _label）、rope、
      review_stages、stage_tabs_container、stage_tabs、btn_tracked / btn_recorded / btn_processed / btn_visualized、
      stage_indicator、review_status。 -->
@@ -257,7 +258,7 @@
                         android:layout_weight="1"
                         android:fontFamily="@font/misans"
                         android:text="@string/review_section_rope"
-                        android:textColor="@color/on_deep"
+                        android:textColor="@color/ink"
                         android:textFontWeight="600"
                         android:textSize="16sp" />
 
@@ -270,7 +271,7 @@
                     android:layout_marginTop="8dp"
                     android:fontFamily="@font/misans"
                     android:lineSpacingExtra="4dp"
-                    android:textColor="@color/on_deep"
+                    android:textColor="@color/muted_ink"
                     android:textSize="14sp" />
             </LinearLayout>
 

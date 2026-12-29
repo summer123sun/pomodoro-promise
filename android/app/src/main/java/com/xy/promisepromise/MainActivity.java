@@ -38,6 +38,7 @@ import com.xy.promisepromise.ui.AiSettingsFragment;
 import com.xy.promisepromise.ui.AppController;
 import com.xy.promisepromise.ui.ListFragment;
 import com.xy.promisepromise.ui.Motion;
+import com.xy.promisepromise.ui.NavFrostDrawable;
 import com.xy.promisepromise.ui.OnboardingActivity;
 import com.xy.promisepromise.ui.ReviewFragment;
 import com.xy.promisepromise.ui.SettingsFragment;
@@ -50,9 +51,11 @@ import com.xy.promisepromise.ui.TodayFragment;
  * 持有全局 AppController（状态仓库 + 本地账号 + 后台线程 + 计时轮询）。
  * 首次启动先进入引导页；通知权限延后到首次开始计时前再申请。
  *
- * 本轮改造 §C：底部导航整条完全透明——玻璃胶囊（ui/NavCapsuleDrawable）已整体下线，
+ * 本轮改造 §C：底部导航图标条保持透明——玻璃胶囊（ui/NavCapsuleDrawable）已整体下线，
  * nav_shell 与 nav 均无底色 / 无描边，图标与标签共用同一颜色 @color/ink（无 selector 状态差异，
  * 点击与选中都不变色）；选中态只由标签的极小上浮位移做非颜色提示。
+ * 底栏区域另有一层毛玻璃（ui/NavFrostDrawable 挂在 nav_frost 上）：半透明浅色玻璃 + 细亮边 +
+ * 顶部内高光 + 底部内阴影 + 柔和外落影 + 极细磨砂颗粒 + 左右边缘折射亮线；该层只作背景，不拦截触摸。
  * 系统栏 inset 只作用于 root 的左右 / 上 padding 与 nav_shell 的底部 margin；
  * container 不再预留底部 padding（那会截断页面背景并露出 root 平色带），底部空间改由四页滚动内容承担。
  */
@@ -99,6 +102,7 @@ public class MainActivity extends AppCompatActivity {
 
     private View containerView;
     private View navShell;
+    private View navFrost;
     private BottomNavigationView nav;
     private int currentItemId = R.id.nav_list;
 
@@ -140,10 +144,15 @@ public class MainActivity extends AppCompatActivity {
         containerView = findViewById(R.id.container);
         navShell = findViewById(R.id.nav_shell);
         nav = findViewById(R.id.nav);
-        // 本轮改造 §C：底栏完全透明——nav_shell 只作为定位容器（无背景、无描边、无 elevation），
+        navFrost = findViewById(R.id.nav_frost);
+        // 本轮改造 §C：底栏图标条本身保持透明——nav_shell 只作为定位容器（无背景、无描边、无 elevation），
         // 玻璃胶囊（ui/NavCapsuleDrawable）已整体下线，导航项也不再挂任何背景。
         navShell.setBackground(null);
         navShell.setElevation(0f);
+        // 底栏毛玻璃层：通栏圆角矩形（左右留白 nav_frost_inset，贴系统导航条上方，底部圆角略大）。
+        // 只画背景，不设 OnTouchListener、不设 clickable，导航点击与切换行为与本轮之前完全一致。
+        navFrost.setBackground(new NavFrostDrawable(this));
+        navFrost.setElevation(0f);
         // 底栏已由 nav_shell 的底部 margin 避开系统导航条；屏蔽 BottomNavigationView 自带的
         // window inset 监听器，否则它会再给 nav 加底部 inset padding（约 24dp），把内容区压成 40dp
         ViewCompat.setOnApplyWindowInsetsListener(nav, new androidx.core.view.OnApplyWindowInsetsListener() {

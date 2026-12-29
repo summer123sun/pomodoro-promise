@@ -16,10 +16,11 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- 悬浮底栏（本轮 §C）：整条完全透明——不挂玻璃胶囊、不挂通栏 Dock、无任何底色或描边，
-         只保留 4 枚图标与文字；图标与文字用同一颜色（@color/ink），选中态不做变色，
-         仅由 MainActivity 给选中项标签一个极小的上浮位移作为非颜色提示。
-         按压反馈只保留图标 0.90 缩放（itemRippleColor 设为透明，避免按压时出现色块）。 -->
+    <!-- 悬浮底栏（本轮 §C + 视觉收敛）：图标与文字仍统一 @color/ink（选中态不变色），
+         仅由 MainActivity 给选中项标签一个极小的上浮位移作为非颜色提示；
+         按压反馈只保留图标 0.90 缩放（itemRippleColor 设为透明，避免按压时出现色块）。
+         nav_shell 自身保持透明且不拦截触摸，毛玻璃层由 MainActivity 以 NavFrostDrawable 挂在
+         nav_frost 上（左右留白 nav_frost_inset，贴系统导航条上方，底部圆角略大）。 -->
     <FrameLayout
         android:id="@+id/nav_shell"
         android:layout_width="match_parent"
@@ -31,10 +32,24 @@
         android:background="@android:color/transparent"
         android:elevation="0dp">
 
+        <!-- 底栏毛玻璃层：通栏圆角矩形（左右留边 nav_frost_inset，贴系统导航条上方，底部圆角略大），
+             只画背景不接收触摸，导航点击与切换行为不变 -->
+        <FrameLayout
+            android:id="@+id/nav_frost"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/nav_frost_inset"
+            android:layout_marginEnd="@dimen/nav_frost_inset"
+            android:background="@android:color/transparent"
+            android:elevation="0dp"
+            android:importantForAccessibility="no" />
+
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/nav"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/nav_frost_inset"
+            android:layout_marginEnd="@dimen/nav_frost_inset"
             android:background="@android:color/transparent"
             android:elevation="0dp"
             app:elevation="0dp"

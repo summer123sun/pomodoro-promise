@@ -116,6 +116,14 @@ public class PageBackdropDrawable extends Drawable {
 
     /** 预生成极细纸纹 tile：ink / line_strong 随机颗粒，α 约 4~6.7%（确定性 LCG，无闪烁）。 */
     private static Bitmap buildGrain(int inkColor, int lineColor) {
+        return buildGrain(inkColor, lineColor, 10, 7);
+    }
+
+    /**
+     * 预生成颗粒 tile（包内共用）：ink / line_strong 随机颗粒，α = baseAlpha + 低位抖动（确定性 LCG，无闪烁）。
+     * 清单页纸纹用 (10, 7)（约 4~6.7%）；底栏磨砂层用 (8, 7)（约 3~6%），同一份实现避免两套颗粒材质。
+     */
+    static Bitmap buildGrain(int inkColor, int lineColor, int baseAlpha, int alphaSpan) {
         int size = GRAIN_TILE;
         int[] pixels = new int[size * size];
         int inkR = Color.red(inkColor);
@@ -130,7 +138,7 @@ public class PageBackdropDrawable extends Drawable {
             int bits = (int) (state >>> 33);
             int a = 0;
             if ((bits & 0x0F) < 6) {
-                a = 10 + ((bits >>> 4) & 0x07);
+                a = baseAlpha + ((bits >>> 4) & alphaSpan);
             }
             if (((bits >>> 8) & 1) == 0) {
                 pixels[i] = Color.argb(a, inkR, inkG, inkB);

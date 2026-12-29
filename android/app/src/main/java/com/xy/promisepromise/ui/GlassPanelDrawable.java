@@ -98,6 +98,10 @@ public class GlassPanelDrawable extends Drawable {
     private float lipDp;
     private float shadowStrength = 0.9f;
     private float rimStrength = 0.85f;
+    /** 亮边描边宽度（dp）：0 = 沿用既有默认（浅色 1.6dp / 深色 1.7dp）。 */
+    private float rimWidthDp;
+    /** 厚底 lip 是否绘制：关闭后只留半透明填充 + 顶部高光 + 底部内阴影（苹果风浅色玻璃）。 */
+    private boolean lipEnabled = true;
     private boolean sheenEnabled;
     private long sheenPeriodMs = 6400L;
     private boolean pressable = true;
@@ -246,6 +250,25 @@ public class GlassPanelDrawable extends Drawable {
         float next = Math.max(0f, Math.min(2f, strength));
         if (shadowStrength != next) {
             shadowStrength = next;
+            invalidateSelf();
+        }
+        return this;
+    }
+
+    /** 亮边描边宽度（dp）：0 = 沿用既有默认（浅色 1.6dp / 深色 1.7dp）。 */
+    public GlassPanelDrawable setRimWidthDp(float dp) {
+        float next = Math.max(0f, dp);
+        if (rimWidthDp != next) {
+            rimWidthDp = next;
+            invalidateSelf();
+        }
+        return this;
+    }
+
+    /** 厚底 lip 开关：关闭后卡片只保留半透明玻璃填充与高光 / 内阴影，底边不再压深色带。 */
+    public GlassPanelDrawable setLipEnabled(boolean enabled) {
+        if (lipEnabled != enabled) {
+            lipEnabled = enabled;
             invalidateSelf();
         }
         return this;
@@ -419,14 +442,16 @@ public class GlassPanelDrawable extends Drawable {
             canvas.drawRoundRect(tempRect, radiusPx + ex, radiusPx + ex, shadowPaint);
         }
 
-        // 2) 厚底 lip
-        lipPaint.setColor(withAlpha(lipColor, clampAlpha(Math.round(
-                (dark ? 238f : 188f) * (1f - 0.12f * pClamp) * aScale))));
-        canvas.drawRoundRect(lipRect, radiusPx, radiusPx, lipPaint);
-        lipPaint.setColor(withAlpha(colorInk, clampAlpha(Math.round((dark ? 46f : 30f) * aScale))));
-        tempRect.set(lipRect.left + radiusPx * 0.4f, lipRect.bottom - dp(1.6f),
-                lipRect.right - radiusPx * 0.4f, lipRect.bottom - dp(0.8f));
-        canvas.drawRoundRect(tempRect, dp(0.5f), dp(0.5f), lipPaint);
+        // 2) 厚底 lip（苹果风浅色玻璃可整体关闭，只留半透明填充）
+        if (lipEnabled) {
+            lipPaint.setColor(withAlpha(lipColor, clampAlpha(Math.round(
+                    (dark ? 238f : 188f) * (1f - 0.12f * pClamp) * aScale))));
+            canvas.drawRoundRect(lipRect, radiusPx, radiusPx, lipPaint);
+            lipPaint.setColor(withAlpha(colorInk, clampAlpha(Math.round((dark ? 46f : 30f) * aScale))));
+            tempRect.set(lipRect.left + radiusPx * 0.4f, lipRect.bottom - dp(1.6f),
+                    lipRect.right - radiusPx * 0.4f, lipRect.bottom - dp(0.8f));
+            canvas.drawRoundRect(tempRect, dp(0.5f), dp(0.5f), lipPaint);
+        }
 
         // 3) 半透明玻璃填充
         fillPaint.setShader(fillShader);
@@ -517,7 +542,7 @@ public class GlassPanelDrawable extends Drawable {
 
         // 4) 亮边 rim（左上最亮 → 右下柔）
         rimPaint.setShader(rimShader);
-        rimPaint.setStrokeWidth(dp(dark ? 1.7f : 1.6f));
+        rimPaint.setStrokeWidth(rimWidthDp > 0f ? dp(rimWidthDp) : dp(dark ? 1.7f : 1.6f));
         rimPaint.setAlpha(clampAlpha(Math.round(255f * rimStrength * aScale)));
         canvas.drawPath(facePath, rimPaint);
         rimPaint.setShader(null);

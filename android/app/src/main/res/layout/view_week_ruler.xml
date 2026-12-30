@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 日期条（本周改造）：可左右滑动浏览的一串日期（10 周），由 ListFragment.setupWeekRuler 动态填充。
-     横向滚动容器 + 内部等宽日期列；点某一天跳到回顾页并选中该日。 -->
+<!-- 日期条：可左右滑动浏览的一串日期（10 周），由 ListFragment.setupWeekRuler 动态填充。
+     横向滚动容器 + 内部等宽日期列；并入「今日承诺」板块头内，点某一天就地切换清单页所看的日期。 -->
 <HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/week_ruler_scroll"
     android:layout_width="match_parent"
@@ -15,7 +15,5 @@
         android:layout_height="match_parent"
         android:gravity="bottom"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
         android:paddingBottom="4dp" />
 </HorizontalScrollView>

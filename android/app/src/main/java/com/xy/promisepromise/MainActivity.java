@@ -3,21 +3,16 @@
 package com.xy.promisepromise;
 
 import android.Manifest;
-import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -90,23 +85,8 @@ public class MainActivity extends AppCompatActivity {
     /** 底栏 item 最小高度（dp；SPEC §15.6 要求 ≥ 48dp，实际撑满 64dp 内高） */
     private static final int NAV_ITEM_MIN_HEIGHT_DP = 48;
 
-    /** PLAN-18 §4 L3：底栏整体极缓浮动 ±1.5dp / 5.2s */
-    private static final float NAV_FLOAT_AMP_DP = 1.5f;
-    private static final float NAV_FLOAT_PERIOD_S = 5.2f;
-    /** 导航项按压缩放（作用在图标上） */
-    private static final float NAV_PRESS_SCALE = 0.90f;
     /** 选中项的极小上浮位移（dp）：唯一的非颜色选中提示 */
     private static final int NAV_SELECTED_LIFT_DP = 2;
-
-    /** 选中图标待机动效：摆动角度（度）与周期（ms），只作用 rotation / rotationX / rotationY */
-    private static final float NAV_IDLE_LEAF_DEG = 6f;          // 清单（叶）：左右摆动
-    private static final long NAV_IDLE_LEAF_MS = 3400L;
-    private static final float NAV_IDLE_TOMATO_DEG = 4f;        // 计时（番茄）：3D 呼吸
-    private static final long NAV_IDLE_TOMATO_MS = 2200L;
-    private static final float NAV_IDLE_BUTTERFLY_DEG = 8f;     // 回顾（蝴蝶）：振翅
-    private static final long NAV_IDLE_BUTTERFLY_MS = 2800L;
-    private static final float NAV_IDLE_FLOWER_DEG = 10f;       // 设置（花）：极缓往复
-    private static final long NAV_IDLE_FLOWER_MS = 6000L;
 
     private AppController controller;
     private boolean notificationRequested;
@@ -143,22 +123,6 @@ public class MainActivity extends AppCompatActivity {
     private final View[] navIconViews = new View[TAB_IDS.length];
     /** 选中态指示器（自绘珊瑚色圆角方块，同时包住图标与文字）。 */
     private final ActiveIndicatorDrawable[] navIndicators = new ActiveIndicatorDrawable[TAB_IDS.length];
-    private ValueAnimator navFloatAnim;
-    private long navFloatBaseMs;
-
-    /** 选中图标的待机动效（只动 rotation 类属性，不碰 scale 与上抬占用的 translationY） */
-    private ValueAnimator navIdleAnim;
-    private int navIdleIndex = -1;
-    private float navIdleAmpDeg;
-    /** 复用同一个更新监听器，切 Tab 时不新建对象 */
-    private final ValueAnimator.AnimatorUpdateListener navIdleListener =
-            new ValueAnimator.AnimatorUpdateListener() {
-                @Override
-                public void onAnimationUpdate(ValueAnimator animation) {
-                    applyNavIdleFrame((Float) animation.getAnimatedValue());
-                }
-            };
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -219,7 +183,6 @@ public class MainActivity extends AppCompatActivity {
                 currentItemId = item.getItemId();
                 applyNavItemLayout();
                 applyNavSelection(currentItemId);
-                updateNavIdle(currentItemId);
                 showTab(currentItemId);
                 if (navBlur != null) navBlur.requestRefresh();
                 return true;
@@ -303,8 +266,6 @@ public class MainActivity extends AppCompatActivity {
             controller.resume();
             controller.refresh();
         }
-        // 待机微动效：恢复可见后若处于停止态则重新接管
-        if (navIdleAnim == null) updateNavIdle(currentItemId);
         // 页面可见：恢复底栏抓取并补一次刷新
         if (navBlur != null) navBlur.setActive(true);
     }
@@ -322,8 +283,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        startNavFloat();
-        updateNavIdle(currentItemId);
         // 注册底栏模糊的刷新源：滚动（节流 ≥90ms）与页面数据刷新导致的全局重排
         if (rootView != null && navBlur != null) {
             ViewTreeObserver vto = rootView.getViewTreeObserver();
@@ -337,8 +296,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        stopNavFloat();
-        stopNavIdle();
         if (rootView != null && navBlur != null) {
             ViewTreeObserver vto = rootView.getViewTreeObserver();
             if (vto.isAlive()) {
@@ -529,8 +486,8 @@ public class MainActivity extends AppCompatActivity {
     /**
      * 本轮改造 §C：绑定 4 个导航项——不挂任何背景（底栏整条透明，玻璃胶囊已下线），
      * 只缓存图标与标签视图。
-     * 按压 0.90 + 弹簧回弹作用在图标上（OnTouchListener 返回 false 不拦截点击），
-     * 按压不产生任何颜色变化（itemRippleColor 已设为透明）。
+     * 底栏动画已全部下线：不挂按压缩放，也不做图标待机摆动，
+     * 选中态只由珊瑚色指示器与 2dp 上浮表达（itemRippleColor 已设为透明）。
      */
     private void bindNavItems() {
         if (nav == null) return;
@@ -541,34 +498,6 @@ public class MainActivity extends AppCompatActivity {
             navItemViews[i] = item;
             navIconViews[i] = findIconView(item);
             final View icon = navIconViews[i];
-            item.setOnTouchListener(new View.OnTouchListener() {
-                @Override
-                public boolean onTouch(View v, MotionEvent event) {
-                    int action = event.getActionMasked();
-                    View target = icon != null ? icon : v;
-                    if (action == MotionEvent.ACTION_DOWN) {
-                        if (target.isEnabled() && Motion.animationsEnabled(target.getContext())) {
-                            target.animate().cancel();
-                            target.animate().scaleX(NAV_PRESS_SCALE).scaleY(NAV_PRESS_SCALE)
-                                    .setDuration(110L)
-                                    .setInterpolator(new DecelerateInterpolator())
-                                    .start();
-                        }
-                    } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                        if (Motion.animationsEnabled(target.getContext())) {
-                            target.animate().cancel();
-                            target.animate().scaleX(1f).scaleY(1f)
-                                    .setDuration(400L)
-                                    .setInterpolator(Motion.springInterpolator())
-                                    .start();
-                        } else {
-                            target.setScaleX(1f);
-                            target.setScaleY(1f);
-                        }
-                    }
-                    return false;
-                }
-            });
         }
     }
 
@@ -718,7 +647,7 @@ public class MainActivity extends AppCompatActivity {
      * 本轮改造 §C：选中态不做任何颜色变化（图标与标签共用 @color/ink，无 selector 状态差异），
      * 只给选中项一个极小的上浮位移作为非颜色提示：
      *   选中：整项（图标 + 标签）上浮 2dp；未选中：回到原位。
-     * 位移作用在导航项本身，图标内部的按压缩放与待机动效（见 bindNavItems 与 updateNavIdle）不受影响。
+     * 位移作用在导航项本身（底栏已取消图标待机摆动、按压缩放与整体浮动，页面切换也不再播淡入淡出）。
      */
     private void applyNavSelection(int itemId) {
         if (nav == null) return;
@@ -735,91 +664,6 @@ public class MainActivity extends AppCompatActivity {
         compactNavItems();
     }
 
-    /**
-     * 选中图标待机动效（底栏「有生命感」）：只控制 rotation / rotationX / rotationY，
-     * 与既有「上抬 2dp + scale 0.86→1 的 440ms spring」不抢属性：
-     *   清单（叶）  ：rotationZ ±6°  / 3.4s —— 缓慢左右摆动
-     *   计时（番茄）：rotationX ±4°  / 2.2s —— 3D 呼吸感（避开上抬占用的 translationY）
-     *   回顾（蝴蝶）：rotationY ±8°  / 2.8s —— 振翅式倾摆
-     *   设置（花）  ：rotationZ ±10° / 6.0s —— 极缓慢往复自转
-     * 相位从 0 起（正弦零点），切 Tab 时旧图标立即归位、新图标从 0 接管，不跳变；
-     * 系统「移除动画」开启时只保留静态终态（旋转归零）。
-     */
-    private void updateNavIdle(int itemId) {
-        stopNavIdle();
-        int index = tabIndex(itemId);
-        if (index < 0 || index >= navIconViews.length) return;
-        View icon = navIconViews[index];
-        if (icon == null) return;
-        if (!Motion.animationsEnabled(this)) return;
-        long period;
-        float amp;
-        switch (index) {
-            case 1:
-                period = NAV_IDLE_TOMATO_MS;
-                amp = NAV_IDLE_TOMATO_DEG;
-                break;
-            case 2:
-                period = NAV_IDLE_BUTTERFLY_MS;
-                amp = NAV_IDLE_BUTTERFLY_DEG;
-                break;
-            case 3:
-                period = NAV_IDLE_FLOWER_MS;
-                amp = NAV_IDLE_FLOWER_DEG;
-                break;
-            default:
-                period = NAV_IDLE_LEAF_MS;
-                amp = NAV_IDLE_LEAF_DEG;
-                break;
-        }
-        icon.setCameraDistance(8000f * getResources().getDisplayMetrics().density);
-        navIdleIndex = index;
-        navIdleAmpDeg = amp;
-        navIdleAnim = ValueAnimator.ofFloat(0f, (float) (Math.PI * 2.0));
-        navIdleAnim.setDuration(period);
-        navIdleAnim.setRepeatCount(ValueAnimator.INFINITE);
-        navIdleAnim.setInterpolator(new LinearInterpolator());
-        navIdleAnim.addUpdateListener(navIdleListener);
-        navIdleAnim.start();
-    }
-
-    /** 待机动效每帧：正弦摆动（起点为 0），只改旋转类属性，不做对象分配。 */
-    private void applyNavIdleFrame(float phase) {
-        int index = navIdleIndex;
-        if (index < 0 || index >= navIconViews.length) return;
-        View icon = navIconViews[index];
-        if (icon == null) return;
-        float deg = (float) Math.sin(phase) * navIdleAmpDeg;
-        if (index == 1) {
-            icon.setRotationX(deg);   // 番茄：3D 呼吸
-        } else if (index == 2) {
-            icon.setRotationY(deg);   // 蝴蝶：振翅
-        } else {
-            icon.setRotation(deg);    // 叶 / 花：平面摆动
-        }
-    }
-
-    /** 停止待机动效并让全部图标的旋转类属性归零（切 Tab 时旧选中图标立刻回正）。 */
-    private void stopNavIdle() {
-        if (navIdleAnim != null) {
-            navIdleAnim.removeAllUpdateListeners();
-            navIdleAnim.cancel();
-            navIdleAnim = null;
-        }
-        navIdleIndex = -1;
-        resetNavIdleTransforms();
-    }
-
-    /** 归零所有图标的 rotation / rotationX / rotationY（待机归位用）。 */
-    private void resetNavIdleTransforms() {
-        for (View icon : navIconViews) {
-            if (icon == null) continue;
-            icon.setRotation(0f);
-            icon.setRotationX(0f);
-            icon.setRotationY(0f);
-        }
-    }
-
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
@@ -831,44 +675,8 @@ public class MainActivity extends AppCompatActivity {
         return 0;
     }
 
-    /** 底栏整体极缓浮动 ±1.5dp / 5.2s（只动 translationY，不改 layout margin / 高度与 inset 适配）。 */
-    private void startNavFloat() {
-        if (navShell == null) return;
-        if (!Motion.animationsEnabled(this)) {
-            navShell.setTranslationY(0f);
-            return;
-        }
-        if (navFloatAnim != null) return;
-        navFloatBaseMs = SystemClock.uptimeMillis();
-        final float amp = NAV_FLOAT_AMP_DP * getResources().getDisplayMetrics().density;
-        navFloatAnim = ValueAnimator.ofFloat(0f, 1f);
-        navFloatAnim.setDuration(1000L);
-        navFloatAnim.setRepeatCount(ValueAnimator.INFINITE);
-        navFloatAnim.setInterpolator(new LinearInterpolator());
-        navFloatAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                float t = (SystemClock.uptimeMillis() - navFloatBaseMs) / 1000f;
-                if (navShell != null) {
-                    navShell.setTranslationY((float) Math.sin(2.0 * Math.PI * t / NAV_FLOAT_PERIOD_S) * amp);
-                }
-            }
-        });
-        navFloatAnim.start();
-    }
-
-    private void stopNavFloat() {
-        if (navFloatAnim != null) {
-            navFloatAnim.cancel();
-            navFloatAnim = null;
-        }
-        if (navShell != null) navShell.setTranslationY(0f);
-    }
-
     @Override
     protected void onDestroy() {
-        stopNavFloat();
-        stopNavIdle();
         super.onDestroy();
     }
 
@@ -889,10 +697,6 @@ public class MainActivity extends AppCompatActivity {
             fragment = new TodayFragment();
         }
         FragmentTransaction tx = fm.beginTransaction();
-        // 页面切换淡入 120ms（SPEC §15.5）；系统关闭动画时一律不播
-        if (Motion.animationsEnabled(this)) {
-            tx.setCustomAnimations(R.anim.fade_in, R.anim.fade_out);
-        }
         tx.replace(R.id.container, fragment).commit();
     }
 }

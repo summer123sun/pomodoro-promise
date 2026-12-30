@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 日期条单日列：顶部番茄红细针（仅今天可见）+ 周几 + 日号（Nunito 12sp）+ 小圆点；整列可点（跳该日回顾）。 -->
+<!-- 日期条单日列：顶部番茄红细针（仅今天可见）+ 周几 + 日号（Nunito 12sp）+ 小圆点；整列可点（切换清单页所看的日期）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="46dp"
     android:layout_height="wrap_content"

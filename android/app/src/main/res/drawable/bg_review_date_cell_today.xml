@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日期选择器今天：珊瑚色描边（不填充），与既有自绘月历的今天标记一致。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/card" />
+    <stroke
+        android:width="1.6dp"
+        android:color="@color/tomato" />
+</shape>

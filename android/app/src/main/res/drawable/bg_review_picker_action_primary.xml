@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日期选择器主动作（确定）：珊瑚实底 + 白字 + 22dp 圆角。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/tomato" />
+    <corners android:radius="22dp" />
+</shape>

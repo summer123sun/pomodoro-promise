@@ -12,7 +12,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -203,8 +202,6 @@ public class TimerRingView extends View {
     private final Paint discEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint discRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint discSpecPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** 环内底部大苗插画：复用 res/drawable/deco_sprout.xml 矢量素材。 */
-    private Drawable bigSprout;
     private final Path wavePath = new Path();
 
     private RadialGradient haloShader;
@@ -273,7 +270,6 @@ public class TimerRingView extends View {
         setFocusable(true);
         applyThemeColors();
         setupPaints();
-        bigSprout = ContextCompat.getDrawable(context, R.drawable.deco_sprout);
     }
 
     private void applyThemeColors() {
@@ -1035,7 +1031,7 @@ public class TimerRingView extends View {
         drawWave(canvas, cy + WAVE_Y_FRAC * arcR);
 
         // 波浪分隔线下方的较大幼苗插画（设计稿 §2.3）
-        drawBigSprout(canvas);
+        drawBottomPlant(canvas, t, running, elapsed);
     }
 
     /**
@@ -1094,131 +1090,162 @@ public class TimerRingView extends View {
     }
 
     /**
-     * 环内底部大苗（设计稿 §2.3）：波浪分隔线下方一枚较大的幼苗插画，
-     * 坐在一枚柔和的桃色坡地土丘上。素材复用 res/drawable/deco_sprout.xml（与背景层同一份矢量）。
+     * 环内底部主苗（设计稿 §2.3）：波浪分隔线下方、土丘上的一株番茄苗，
+     * 形态随番茄进度在四个阶段之间变化：
+     *   阶段 0（0~25%）刚破土的嫩芽 → 1（25~50%）长叶小苗 → 2（50~75%）开花 + 青果 → 3（75~100%）成熟红番茄 + 星光。
+     * 阶段切换播放 300ms 弹性生长弹跳；运行中整株轻摇；暂停 / 空闲 / 关闭动画时为静态终态。
      */
-    private void drawBigSprout(Canvas canvas) {
-        if (bigSprout == null) return;
-        float baseY = cy + BIG_SPROUT_Y_FRAC * arcR;
-        float width = BIG_SPROUT_W_FRAC * arcR;
+    private void drawBottomPlant(Canvas canvas, float t, boolean running, float elapsed) {
+        final float alphaF = clamp(sproutStageAnim, 0f, 1f);
+        if (alphaF <= 0.01f) return;
+        final float width = BIG_SPROUT_W_FRAC * arcR;
+        final float height = 0.56f * width;
+        final float baseY = cy + BIG_SPROUT_Y_FRAC * arcR;
         // 柔和的桃色土丘
         soilPaint.setColor(withAlpha(colorHillPeach, 210));
         auxRect.set(cx - width * 0.34f, baseY - width * 0.09f,
                 cx + width * 0.34f, baseY + width * 0.15f);
         canvas.drawOval(auxRect, soilPaint);
-        // 随专注进度长大：0.70（刚起步）→ 1.00（走完一个番茄）
-        float grow = 0.70f + 0.30f * clamp(elapsedFraction(), 0f, 1f);
-        // 运行中轻摇：绕土丘中心摆动 3.2°
+
+        // 运行中轻摇：绕土面摆动 3.2°
         float swayDeg = 0f;
-        if (animationsOn && timerState == STATE_RUNNING) {
+        if (animationsOn && running) {
             swayDeg = (float) Math.sin(swayPhase * Math.PI * 2f) * 3.2f;
         }
-        int w = Math.max(1, Math.round(width * grow));
-        int h = Math.max(1, Math.round(width * grow * (72f / 108f)));
-        // 插画：矢量内容的中轴在 x=54、土丘线在 y=62，按此对齐
-        bigSprout.setBounds(0, 0, w, h);
+        // 换阶段的弹性缩放 + 随进度连续长大
+        float grow = (0.90f + 0.10f * alphaF) * (0.88f + 0.12f * clamp(elapsedFraction(), 0f, 1f));
+
         canvas.save();
-        canvas.rotate(swayDeg, cx, baseY);
-        canvas.translate(cx - 54f / 108f * w, baseY - 62f / 72f * h);
-        bigSprout.draw(canvas);
+        canvas.translate(cx, baseY);
+        canvas.rotate(swayDeg, 0f, 0f);
+        canvas.scale(grow, grow);
+
+        if (sproutStage == 0) {
+            // 刚破土：短茎 + 两片小叶 + 顶芽
+            float h = height * 0.34f;
+            drawSproutStem(canvas, 0f, 0f, 0f, -h, width * 0.030f, alphaF);
+            drawSproutLeaf(canvas, -width * 0.11f, -h * 0.86f, width * 0.115f, width * 0.040f,
+                    -30f, colorOk, 232, alphaF);
+            drawSproutLeaf(canvas, width * 0.11f, -h * 0.90f, width * 0.120f, width * 0.042f,
+                    28f, colorOk, 232, alphaF);
+            drawSproutLeaf(canvas, width * 0.12f, -h * 0.92f, width * 0.070f, width * 0.020f,
+                    28f, colorTeal, 170, alphaF);
+            spLeafPaint.setColor(withAlpha(colorOkText, Math.round(215f * alphaF)));
+            canvas.drawCircle(0f, -h * 1.06f, width * 0.028f, spLeafPaint);
+        } else if (sproutStage == 1) {
+            // 长叶小苗：长茎 + 两片大叶 + 顶叶
+            float h = height * 0.62f;
+            drawSproutStem(canvas, 0f, 0f, 0f, -h, width * 0.032f, alphaF);
+            drawSproutLeaf(canvas, -width * 0.19f, -h * 0.70f, width * 0.200f, width * 0.072f,
+                    -30f, colorOk, 236, alphaF);
+            drawSproutLeaf(canvas, width * 0.19f, -h * 0.80f, width * 0.210f, width * 0.075f,
+                    29f, colorOk, 236, alphaF);
+            drawSproutLeaf(canvas, -width * 0.19f, -h * 0.72f, width * 0.120f, width * 0.040f,
+                    -30f, colorTeal, 160, alphaF);
+            drawSproutLeaf(canvas, width * 0.19f, -h * 0.82f, width * 0.125f, width * 0.042f,
+                    29f, colorTeal, 160, alphaF);
+            drawSproutLeaf(canvas, 0f, -h * 1.02f, width * 0.095f, width * 0.055f,
+                    0f, colorOkText, 220, alphaF);
+        } else if (sproutStage == 2) {
+            // 开花 + 青果
+            float h = height * 0.70f;
+            drawSproutStem(canvas, 0f, 0f, 0f, -h, width * 0.034f, alphaF);
+            drawSproutLeaf(canvas, -width * 0.20f, -h * 0.66f, width * 0.205f, width * 0.074f,
+                    -30f, colorOk, 232, alphaF);
+            drawSproutLeaf(canvas, width * 0.20f, -h * 0.76f, width * 0.215f, width * 0.077f,
+                    28f, colorOk, 232, alphaF);
+            drawSproutLeaf(canvas, -width * 0.20f, -h * 0.68f, width * 0.122f, width * 0.041f,
+                    -30f, colorTeal, 158, alphaF);
+            drawSproutLeaf(canvas, width * 0.20f, -h * 0.78f, width * 0.127f, width * 0.043f,
+                    28f, colorTeal, 158, alphaF);
+            spFruitPaint.setColor(withAlpha(colorTeal, Math.round(244f * alphaF)));
+            canvas.drawCircle(0f, -h * 0.80f, width * 0.135f, spFruitPaint);
+            spFruitShadePaint.setColor(withAlpha(colorOk, Math.round(158f * alphaF)));
+            canvas.drawCircle(width * 0.028f, -h * 0.76f, width * 0.100f, spFruitShadePaint);
+            spFruitHiPaint.setColor(withAlpha(colorGlassHi, Math.round(190f * alphaF)));
+            canvas.save();
+            canvas.rotate(-28f, -width * 0.055f, -h * 0.86f);
+            canvas.drawOval(-width * 0.075f, -width * 0.028f, -width * 0.015f, -width * 0.006f,
+                    spFruitHiPaint);
+            canvas.restore();
+            drawSproutLeaf(canvas, -width * 0.075f, -h * 0.98f, width * 0.060f, width * 0.028f,
+                    -30f, colorOkText, 232, alphaF);
+            drawSproutLeaf(canvas, width * 0.075f, -h * 0.98f, width * 0.060f, width * 0.028f,
+                    30f, colorOkText, 232, alphaF);
+            // 一朵小花
+            float fx = width * 0.24f;
+            float fy = -h * 0.52f;
+            spPetalPaint.setColor(withAlpha(colorAmber, Math.round(210f * alphaF)));
+            for (int i = 0; i < 5; i++) {
+                double a = Math.toRadians(-90 + i * 72);
+                canvas.drawCircle(fx + (float) Math.cos(a) * width * 0.048f,
+                        fy + (float) Math.sin(a) * width * 0.048f, width * 0.038f, spPetalPaint);
+            }
+            spPetalCorePaint.setColor(withAlpha(colorTomato, Math.round(235f * alphaF)));
+            canvas.drawCircle(fx, fy, width * 0.030f, spPetalCorePaint);
+        } else {
+            // 成熟红番茄：深底 + 偏移亮面 + 高光 + 萼片 + 星光
+            float h = height * 0.76f;
+            drawSproutStem(canvas, 0f, 0f, 0f, -h, width * 0.036f, alphaF);
+            drawSproutLeaf(canvas, -width * 0.21f, -h * 0.62f, width * 0.215f, width * 0.077f,
+                    -30f, colorOk, 236, alphaF);
+            drawSproutLeaf(canvas, width * 0.21f, -h * 0.72f, width * 0.225f, width * 0.080f,
+                    27f, colorOk, 236, alphaF);
+            drawSproutLeaf(canvas, -width * 0.21f, -h * 0.64f, width * 0.128f, width * 0.043f,
+                    -30f, colorTeal, 160, alphaF);
+            drawSproutLeaf(canvas, width * 0.21f, -h * 0.74f, width * 0.133f, width * 0.045f,
+                    27f, colorTeal, 160, alphaF);
+            spFruitShadePaint.setColor(withAlpha(colorTomatoDark, Math.round(242f * alphaF)));
+            canvas.drawCircle(0f, -h * 0.82f, width * 0.165f, spFruitShadePaint);
+            spFruitPaint.setColor(withAlpha(colorTomato, Math.round(248f * alphaF)));
+            canvas.drawCircle(-width * 0.028f, -h * 0.85f, width * 0.140f, spFruitPaint);
+            spFruitHiPaint.setColor(withAlpha(colorGlassHi, Math.round(205f * alphaF)));
+            canvas.save();
+            canvas.rotate(-28f, -width * 0.060f, -h * 0.90f);
+            canvas.drawOval(-width * 0.065f, -width * 0.032f, width * 0.006f, -width * 0.007f,
+                    spFruitHiPaint);
+            canvas.restore();
+            // 萼片
+            drawSproutLeaf(canvas, -width * 0.072f, -h * 1.00f, width * 0.062f, width * 0.030f,
+                    -30f, colorOk, 240, alphaF);
+            drawSproutLeaf(canvas, width * 0.072f, -h * 1.00f, width * 0.062f, width * 0.030f,
+                    30f, colorOk, 240, alphaF);
+            drawSproutLeaf(canvas, 0f, -h * 1.02f, width * 0.050f, width * 0.028f,
+                    0f, colorOkText, 240, alphaF);
+            boolean sparkleOn = elapsed > 0.9f && (!animationsOn || running);
+            if (sparkleOn) {
+                drawSparkle(canvas, -width * 0.28f, -h * 0.98f, width * 0.048f, t, 0f, alphaF);
+                drawSparkle(canvas, width * 0.24f, -h * 0.90f, width * 0.040f, t, 1.9f, alphaF);
+            }
+        }
+
         canvas.restore();
     }
 
     /**
-     * 顶部小苗插画（自绘并缓存 Paint/Path，onDraw 不分配对象）：
-     * 阶段 0（0~25%）嫩芽两片小叶 → 1（25~50%）小苗 → 2（50~75%）开花 + 青果 → 3（75~100%）成熟红番茄 + 星光。
-     * 阶段切换 300ms 弹性生长弹跳；>90% 且运行中轻摇摆；暂停 / 空闲 / 关闭动画静态终态。
+     * 顶部小芽插画（自绘并缓存 Paint/Path，onDraw 不分配对象）：
+     * 固定形态的嫩芽（短茎 + 两片小叶 + 顶芽），只作环内装饰；
+     * 随番茄进度换形态生长的主苗在环内底部（见 drawBottomPlant）。
+     * 运行中轻摇；暂停 / 空闲 / 关闭动画时静止。
      */
     private void drawSprout(Canvas canvas, float t, boolean running, float elapsed) {
         final float d = density;
-        final float stageV = clamp(sproutStageAnim, 0f, 1.15f);
-        // 阶段弹簧负责「换阶段时的弹一下」，这里再叠一层随时间连续长大的系数
-        final float scale = SPROUT_SCALE * (0.80f + 0.20f * stageV)
-                * (0.88f + 0.12f * clamp(elapsedFraction(), 0f, 1f));
-        final float alphaF = clamp(stageV, 0f, 1f);
-        if (alphaF <= 0.01f) return;
+        final float scale = SPROUT_SCALE * (0.90f + 0.10f * clamp(elapsedFraction(), 0f, 1f));
+        final float alphaF = 1f;
         final float baseY = cy + SPROUT_Y_FRAC * arcR + 9f * d;
-        final boolean swayOn = animationsOn && running && sproutStage == 3 && elapsed > 0.9f;
+        final boolean swayOn = animationsOn && running;
         final float sway = swayOn ? SPROUT_SWAY_DEG * (float) Math.sin(t * SPROUT_SWAY_S) : 0f;
 
         canvas.save();
         canvas.translate(cx, baseY);
         if (scale != 1f) canvas.scale(scale, scale);
         if (sway != 0f) canvas.rotate(sway);
-
-        if (sproutStage == 0) {
-            // 嫩芽：短茎 + 两片小叶 + 顶芽
-            drawSproutStem(canvas, 0f, 0f, 0f, -13f * d, 2.3f * d, alphaF);
-            drawSproutLeaf(canvas, -7.4f * d, -14.6f * d, 7.6f * d, 4.1f * d, -30f, colorOk, 232, alphaF);
-            drawSproutLeaf(canvas, 7.4f * d, -15.6f * d, 7.8f * d, 4.2f * d, 28f, colorOk, 232, alphaF);
-            drawSproutLeaf(canvas, 7.6f * d, -15.9f * d, 4.6f * d, 1.9f * d, 28f, colorTeal, 170, alphaF);
-            spLeafPaint.setColor(withAlpha(colorOkText, Math.round(215f * alphaF)));
-            canvas.drawCircle(0f, -17.6f * d, 2.2f * d, spLeafPaint);
-        } else if (sproutStage == 1) {
-            // 小苗：长高茎 + 三片叶
-            drawSproutStem(canvas, 0f, 0f, 0f, -28f * d, 2.6f * d, alphaF);
-            drawSproutLeaf(canvas, -10.2f * d, -23f * d, 10f * d, 5f * d, -32f, colorOk, 236, alphaF);
-            drawSproutLeaf(canvas, 10.2f * d, -25.6f * d, 10.4f * d, 5.1f * d, 29f, colorOk, 236, alphaF);
-            drawSproutLeaf(canvas, 0f, -33.4f * d, 5.6f * d, 3.6f * d, 0f, colorOkText, 220, alphaF);
-            drawSproutLeaf(canvas, -10.4f * d, -23.4f * d, 6.4f * d, 2.2f * d, -32f, colorTeal, 160, alphaF);
-            drawSproutLeaf(canvas, 10.4f * d, -26f * d, 6.6f * d, 2.2f * d, 29f, colorTeal, 160, alphaF);
-        } else if (sproutStage == 2) {
-            // 开花 + 青果（teal / ok）
-            drawSproutStem(canvas, 0f, 0f, 0f, -31f * d, 2.7f * d, alphaF);
-            drawSproutLeaf(canvas, -11.2f * d, -20.6f * d, 10.4f * d, 5.1f * d, -30f, colorOk, 232, alphaF);
-            drawSproutLeaf(canvas, 11.2f * d, -22.4f * d, 10.6f * d, 5.2f * d, 28f, colorOk, 232, alphaF);
-            drawSproutLeaf(canvas, -11.4f * d, -21f * d, 6.4f * d, 2.1f * d, -30f, colorTeal, 158, alphaF);
-            drawSproutLeaf(canvas, 11.4f * d, -22.8f * d, 6.6f * d, 2.1f * d, 28f, colorTeal, 158, alphaF);
-            spFruitPaint.setColor(withAlpha(colorTeal, Math.round(244f * alphaF)));
-            canvas.drawCircle(0f, -37.8f * d, 8.6f * d, spFruitPaint);
-            spFruitShadePaint.setColor(withAlpha(colorOk, Math.round(158f * alphaF)));
-            canvas.drawCircle(1.5f * d, -36f * d, 6.6f * d, spFruitShadePaint);
-            spFruitHiPaint.setColor(withAlpha(colorGlassHi, Math.round(190f * alphaF)));
-            canvas.save();
-            canvas.rotate(-28f, -3.2f * d, -41.4f * d);
-            canvas.drawOval(-5.4f * d, -2.2f * d, -1.2f * d, -0.4f * d, spFruitHiPaint);
-            canvas.restore();
-            drawSproutLeaf(canvas, -5f * d, -46f * d, 4.4f * d, 2.1f * d, -32f, colorOkText, 232, alphaF);
-            drawSproutLeaf(canvas, 5f * d, -46f * d, 4.4f * d, 2.1f * d, 32f, colorOkText, 232, alphaF);
-            stemPaint.setColor(withAlpha(colorOkText, Math.round(200f * alphaF)));
-            stemPaint.setStrokeWidth(1.8f * d);
-            canvas.drawLine(0f, -25f * d, 13f * d, -32f * d, stemPaint);
-            float fx = 14.6f * d;
-            float fy = -34f * d;
-            spPetalPaint.setColor(withAlpha(colorAmber, Math.round(210f * alphaF)));
-            for (int i = 0; i < 5; i++) {
-                double a = Math.toRadians(-90 + i * 72);
-                canvas.drawCircle(fx + (float) Math.cos(a) * 3.1f * d,
-                        fy + (float) Math.sin(a) * 3.1f * d, 2.5f * d, spPetalPaint);
-            }
-            spPetalCorePaint.setColor(withAlpha(colorTomato, Math.round(235f * alphaF)));
-            canvas.drawCircle(fx, fy, 2f * d, spPetalCorePaint);
-        } else {
-            // 成熟红番茄：深底 + 偏移亮面 + 高光 + 萼片 + 星光
-            drawSproutStem(canvas, 0f, 0f, 0f, -33f * d, 2.8f * d, alphaF);
-            drawSproutLeaf(canvas, -12.4f * d, -19.6f * d, 11.2f * d, 5.3f * d, -30f, colorOk, 236, alphaF);
-            drawSproutLeaf(canvas, 12.4f * d, -21.4f * d, 11.4f * d, 5.4f * d, 27f, colorOk, 236, alphaF);
-            spFruitShadePaint.setColor(withAlpha(colorTomatoDark, Math.round(242f * alphaF)));
-            canvas.drawCircle(0f, -37.6f * d, 11.8f * d, spFruitShadePaint);
-            spFruitPaint.setColor(withAlpha(colorTomato, Math.round(248f * alphaF)));
-            canvas.drawCircle(-1.8f * d, -39.4f * d, 9.9f * d, spFruitPaint);
-            spFruitHiPaint.setColor(withAlpha(colorGlassHi, Math.round(205f * alphaF)));
-            canvas.save();
-            canvas.rotate(-28f, -4.4f * d, -43.2f * d);
-            canvas.drawOval(-4.6f * d, -2.3f * d, 0.4f * d, -0.1f * d, spFruitHiPaint);
-            canvas.restore();
-            drawSproutLeaf(canvas, -6.3f * d, -49.2f * d, 5.4f * d, 2.6f * d, -30f, colorOk, 240, alphaF);
-            drawSproutLeaf(canvas, 6.3f * d, -49.2f * d, 5.4f * d, 2.6f * d, 30f, colorOk, 240, alphaF);
-            drawSproutLeaf(canvas, 0f, -50.6f * d, 4.2f * d, 2.5f * d, 0f, colorOkText, 240, alphaF);
-            drawSproutStem(canvas, 0f, -48.4f * d, 0f, -53f * d, 2f * d, alphaF);
-            boolean sparkleOn = elapsed > 0.9f && (!animationsOn || running);
-            if (sparkleOn) {
-                drawSparkle(canvas, -18.5f * d, -50f * d, 3.6f * d, t, 0f, alphaF);
-                drawSparkle(canvas, 16f * d, -45.6f * d, 3f * d, t, 1.9f, alphaF);
-                drawSparkle(canvas, 13.4f * d, -25.6f * d, 2.4f * d, t, 3.4f, alphaF);
-            }
-        }
-
+        drawSproutStem(canvas, 0f, 0f, 0f, -13f * d, 2.3f * d, alphaF);
+        drawSproutLeaf(canvas, -7.4f * d, -14.6f * d, 7.6f * d, 4.1f * d, -30f, colorOk, 232, alphaF);
+        drawSproutLeaf(canvas, 7.4f * d, -15.6f * d, 7.8f * d, 4.2f * d, 28f, colorOk, 232, alphaF);
+        drawSproutLeaf(canvas, 7.6f * d, -15.9f * d, 4.6f * d, 1.9f * d, 28f, colorTeal, 170, alphaF);
+        spLeafPaint.setColor(withAlpha(colorOkText, Math.round(215f * alphaF)));
+        canvas.drawCircle(0f, -17.6f * d, 2.2f * d, spLeafPaint);
         canvas.restore();
     }
 

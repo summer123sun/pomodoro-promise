@@ -54,6 +54,7 @@ public final class LocalEndpoints {
     public Map<String, Object> handle(String method, String path, Object rawBody, Map<String, Object> state) {
         Map<String, Object> body = Values.asMap(rawBody);
         if (body == null) body = new LinkedHashMap<String, Object>();
+        ensureDayArchive(state);
         if ("GET".equals(method)) {
             if ("/api/state".equals(path)) return ok(state, null);
             if ("/api/settings".equals(path)) return settingsGet(state);
@@ -61,6 +62,7 @@ public final class LocalEndpoints {
             if ("/api/timer/state".equals(path)) return timerState(state);
             if ("/api/records".equals(path)) return recordsList(state);
             if ("/api/stats".equals(path)) return statsOnly(state);
+            if (path.startsWith("/api/today/day")) return todayDay(state, queryValue(path, "date"));
         } else if ("PUT".equals(method)) {
             if ("/api/settings".equals(path)) return settingsUpdate(state, body);
         } else if ("POST".equals(method)) {
@@ -321,6 +323,62 @@ public final class LocalEndpoints {
         String activityId = (raw instanceof String) ? (String) raw : null;
         Map<String, Object> entry = rules.undoFinish(state, activityId);
         return ok(state, extra("entry", entry));
+    }
+
+    /**
+     * GET /api/today/day?date=YYYY-MM-DD：取某一天的承诺明细与聚合量（只读）。
+     * 今天取活数据（today.committed），历史取 dayArchive 里的快照，未来没有归档即为空。
+     */
+    public Map<String, Object> todayDay(Map<String, Object> state, String date) {
+        String day = (date == null || date.trim().isEmpty()) ? rules.localDate() : date.trim();
+        boolean isToday = day.equals(rules.localDate());
+        List<Object> committed;
+        long pomodoros;
+        long estimateError;
+        long reestimates;
+        if (isToday) {
+            Map<String, Object> todayMap = Values.asMap(state.get("today"));
+            List<Object> live = (todayMap == null) ? null : Values.asList(todayMap.get("committed"));
+            committed = rules.snapshotCommitted(state, live, day);
+            pomodoros = Values.lng(todayMap, "pomodorosCompleted", 0);
+            estimateError = Rules.computeEstimateError(live);
+            reestimates = Rules.countReestimates(live);
+        } else {
+            committed = Rules.archivedCommitted(state, day);
+            Map<String, Object> record = rules.recordFor(state, day);
+            pomodoros = (record == null) ? 0 : Values.lng(record, "pomodoros", 0);
+            estimateError = (record == null) ? 0 : Values.lng(record, "estimateError", 0);
+            reestimates = (record == null) ? 0 : Values.lng(record, "reestimates", 0);
+        }
+        return ok(state, extra("date", day,
+                "committed", committed,
+                "isToday", Boolean.valueOf(isToday),
+                "pomodoros", Values.L(pomodoros),
+                "estimateError", Values.L(estimateError),
+                "reestimates", Values.L(reestimates)));
+    }
+
+    /** 老状态升级：补一个空的按天归档容器（本地扩展字段，不参与同步）。 */
+    private static void ensureDayArchive(Map<String, Object> state) {
+        if (state == null) return;
+        if (!(state.get(Rules.KEY_DAY_ARCHIVE) instanceof Map)) {
+            state.put(Rules.KEY_DAY_ARCHIVE, new LinkedHashMap<String, Object>());
+        }
+    }
+
+    /** 取查询串参数（?date=2026-12-29）。 */
+    private static String queryValue(String path, String key) {
+        if (path == null) return null;
+        int mark = path.indexOf('?');
+        if (mark < 0) return null;
+        String query = path.substring(mark + 1);
+        String[] pairs = query.split("&");
+        for (String pair : pairs) {
+            int eq = pair.indexOf('=');
+            if (eq <= 0) continue;
+            if (key.equals(pair.substring(0, eq))) return pair.substring(eq + 1);
+        }
+        return null;
     }
 
     // ---------------- 计时器 ----------------

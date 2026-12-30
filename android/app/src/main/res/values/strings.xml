@@ -49,7 +49,7 @@
     <string name="today_current_desc">当前活动：%1$s</string>
     <string name="today_need_current">还没有当前活动：点一张任务卡开始专注</string>
     <string name="list_pick_guide_task">还没有当前活动：到计时页点「开始任务」，在弹窗里挑一个</string>
-    <string name="list_pick_guide_commit">还没有今日承诺：在下面「今日承诺」卡里勾选并提交</string>
+    <string name="list_pick_guide_commit">还没有今日承诺：在下面「挑选今日任务」卡里勾选并提交</string>
     <string name="today_need_reestimate_int">请输入大于 0 的整数</string>
     <string name="today_void_title">放弃当前番茄钟？</string>
     <string name="today_void_message">该钟将作废，不计入任何统计。</string>
@@ -360,7 +360,6 @@
     <string name="list_date_fmt">%1$s · %2$s</string>
     <string name="list_btn_design_task">＋ 设计任务</string>
     <string name="list_design_task_desc">设计任务</string>
-    <string name="list_section_today_tasks">今日任务</string>
     <string name="list_today_empty_title">还没有今日任务</string>
     <string name="list_today_empty_action">设计任务</string>
     <string name="list_task_progress">已完成 %1$d / 预估 %2$d</string>
@@ -534,26 +533,38 @@
     <string name="ai_review_section_empty">（本段没有内容）</string>
     <string name="ai_review_profile_switched">档案已切换，本次结果未保存</string>
 
-    <!-- 清单页重排（参考图版式，本轮 §C）：顶部插画带 → 今日任务进度卡 → 进行中的任务（标题行 + 任务卡列表）
-         → ＋新建任务描边按钮 → 底部汇总胶囊。 -->
-    <string name="list_section_ongoing_title">进行中的任务</string>
-    <string name="list_view_all">查看全部 ›</string>
+    <!-- 清单页（今日承诺板块 + 日期切换）：顶部插画带 → 今日承诺卡（标题 + 完成进度 + 日期条）
+         → 承诺任务列表 → 挑选今日任务卡 → ＋新建任务描边按钮 → 底部汇总胶囊。 -->
+    <string name="list_section_today_promise_title">今日承诺</string>
+    <string name="list_promise_title_of_day">%1$s的承诺</string>
+    <string name="list_back_to_today">回到今天 ›</string>
     <string name="list_today_ratio_label">已完成</string>
     <string name="list_encourage_progress">继续加油，完成今天的目标吧！</string>
     <string name="list_encourage_done">今天的任务全部完成，辛苦了！</string>
     <string name="list_encourage_empty">还没有今日承诺，先定一个小目标吧。</string>
+    <string name="list_encourage_day_progress">这天完成 %1$d / %2$d 个任务。</string>
+    <string name="list_encourage_day_done">这天的任务全部完成，辛苦了！</string>
+    <string name="list_encourage_day_empty">这天没有承诺记录。</string>
+    <string name="list_encourage_day_future">这天还没到，还没有承诺。</string>
     <string name="list_btn_new_task">＋ 新建任务</string>
     <string name="list_summary_fmt">今日专注 %1$d 个番茄 · 连续专注 %2$d 分钟</string>
+    <string name="list_summary_day_fmt">当天专注 %1$d 个番茄 · 专注 %2$d 分钟</string>
     <!-- 任务卡分类 chip：口径来自活动自身字段（计划外标记 / 期限日期），不是另存一套分类 -->
     <string name="list_chip_today">今日</string>
+    <string name="list_chip_thatday">当日</string>
     <string name="list_chip_planned">计划</string>
     <string name="list_chip_unplanned">计划外</string>
     <string name="list_chip_anytime">随时</string>
     <string name="list_chip_current">当前</string>
     <string name="list_plan_anytime">未排期</string>
-    <string name="list_today_empty_hint">还没有今日任务。点下面的「＋ 新建任务」，或从「全部任务」里挑一件提交为今日承诺。</string>
+    <string name="list_today_empty_hint">还没有今日承诺。点下面的「＋ 新建任务」，或从「全部任务」里挑一件提交为今日承诺。</string>
+    <string name="list_day_empty_hint">这天没有承诺记录。</string>
+    <string name="list_day_future_empty_hint">这天还没到，暂无承诺。</string>
+    <string name="list_readonly_hint">历史日期为只读：可以查看当天的承诺，不能提交或修改。</string>
+    <string name="list_readonly_hint_future">未来的日期还没有承诺，可以先回到今天提交。</string>
+    <string name="list_commit_timer_busy">计时进行中，任务已提交，结束当前番茄后可在计时页切换</string>
     <string name="list_pick_current_desc">设为当前活动：%1$s</string>
-    <string name="list_today_card_desc">今日任务进度</string>
+    <string name="list_today_card_desc">今日承诺进度</string>
     <string name="list_summary_desc">今日专注与连续专注统计</string>
     <string name="list_pick_done_hint">已完成的任务不能再设为当前活动</string>
     <string name="list_count_fmt">%1$d 项</string>
@@ -573,7 +584,7 @@
     <string name="timer_pick_order_saved">顺序已保存</string>
 
     <!-- 清单页：今日承诺入口上移到主界面 + 可滑动日期条 -->
-    <string name="list_commit_panel_title">今日承诺</string>
+    <string name="list_commit_panel_title">挑选今日任务</string>
     <string name="list_commit_panel_hint">勾选今天要投入的任务，再提交为今日承诺。</string>
     <string name="list_commit_panel_empty">所有任务都已在今日承诺里。</string>
     <string name="list_commit_panel_more">还有 %1$d 项，去「全部任务」里挑</string>
@@ -585,8 +596,8 @@
     <!-- 回顾页：手动选日期 + 今日回顾扩展（跟踪/记录/处理/可视化 + 评估/应用） -->
     <string name="review_pick_date">选择日期</string>
     <string name="review_pick_date_title">选择回顾日期</string>
-    <string name="review_daily_card_title">今日回顾 · 五步与两问</string>
-    <string name="review_daily_card_hint">跟踪 → 记录 → 处理 → 可视化，再回到「计划」修正明天的预估。</string>
+    <string name="review_daily_card_title">评估与应用 · 这一天的复盘</string>
+    <string name="review_daily_card_hint">把实际做到的和你以为能做到的摆在一起看，再定下明天要改的一件事。</string>
     <string name="review_daily_stat_pomodoros">完成番茄</string>
     <string name="review_daily_stat_interrupt">中断次数</string>
     <string name="review_daily_stat_avg">每番茄中断</string>
@@ -606,4 +617,31 @@
     <string name="review_daily_circle">○</string>
     <string name="review_daily_over">高估</string>
     <string name="review_daily_not_today">承诺矩阵只记录当天的承诺。</string>
+
+    <!-- 回顾页：日期选择器（项目主题自绘，替代系统 DatePickerDialog） -->
+    <string name="review_picker_month_fmt">%1$d年%2$d月</string>
+    <string name="review_picker_cancel">取消</string>
+    <string name="review_picker_today">今天</string>
+    <string name="review_picker_confirm">确定</string>
+    <string name="review_picker_future_desc">不可选</string>
+
+    <!-- 回顾页：当天结论 + 一天的五步（计划 → 跟踪 → 记录 → 处理 → 可视化） -->
+    <string name="review_back_to_today">回到今天</string>
+    <string name="review_loop_title">一天的五步</string>
+    <string name="review_loop_hint">早上定下承诺 → 全天跟踪 → 傍晚记录、处理和可视化。</string>
+    <string name="review_loop_step_plan">计划</string>
+    <string name="review_conclusion_fmt">完成 %1$d 个番茄 · 承诺完成 %2$d/%3$d 项 · 五步走完 %4$d/5</string>
+    <string name="review_conclusion_fmt_no_plan">完成 %1$d 个番茄 · 五步走完 %2$d/5</string>
+    <string name="review_conclusion_empty">这一天还没有记录。</string>
+    <string name="review_loop_pending_fmt">五步还差：%1$s</string>
+    <string name="review_loop_all_done">五步都走完了。</string>
+
+    <!-- 回顾页：评估（实际与预期）与一句可执行的改进提示 -->
+    <string name="review_daily_check_fmt2">承诺完成率 %1$d%% · 高估活动 %2$d 项 · 预估偏差 %3$d · 追加预估 %4$d 次 · 近 %5$d 天日均 %6$s 个番茄</string>
+    <string name="review_daily_check_history_fmt">承诺完成率 %1$d%% · 记录 %2$d 个番茄 · 预估偏差 %3$d · 追加预估 %4$d 次</string>
+    <string name="review_daily_check_hint_over">预留比实际多用了 %1$d 个番茄，明天的预估可以少留几个格。</string>
+    <string name="review_daily_check_hint_under">实际比预留多用了 %1$d 个番茄，明天的预估可以多留一格。</string>
+    <string name="review_daily_check_hint_exact">预估和实际正好对上。</string>
+    <string name="review_daily_check_hint_reestimate">当天追加预估 %1$d 次，说明活动拆得偏粗，明天先拆小再估。</string>
+    <string name="review_daily_matrix_no_archive">这一天没有留下承诺明细的归档。</string>
 </resources>

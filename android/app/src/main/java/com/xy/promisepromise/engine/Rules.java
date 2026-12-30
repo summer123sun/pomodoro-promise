@@ -18,6 +18,15 @@ public final class Rules {
     public static final String KIND_CIRCLE = "circle";
     public static final String KIND_TRIANGLE = "triangle";
 
+    /** 按天归档的承诺明细在状态里的键（本机扩展字段，不参与对等同步）。 */
+    public static final String KEY_DAY_ARCHIVE = "dayArchive";
+
+    /** 承诺明细的分类标记。 */
+    public static final String CAT_UNPLANNED = "unplanned";
+    public static final String CAT_TODAY = "today";
+    public static final String CAT_PLANNED = "planned";
+    public static final String CAT_ANYTIME = "anytime";
+
     private final Clock clock;
     private final Random random = new Random();
 
@@ -576,8 +585,72 @@ public final class Rules {
         return record;
     }
 
+    /**
+     * 按天归档当天的承诺明细（快照）。
+     * 跨天时当天明细会随 today 一起被丢弃，先存一份只含渲染字段的快照，
+     * 清单页切到历史日期时才有内容可展示。
+     * 只有状态里已经存在 dayArchive 键时才写入：归档是本机扩展字段，
+     * 共享 golden 夹具等其它来源的状态没有这个键，写进去会破坏与参考引擎一致的 state 形状。
+     */
+    public void archiveDay(Map<String, Object> state, String date) {
+        if (state == null || date == null || date.isEmpty()) return;
+        Map<String, Object> archive = Values.asMap(state.get(KEY_DAY_ARCHIVE));
+        if (archive == null) return;
+        Map<String, Object> today = Values.asMap(state.get("today"));
+        List<Object> committed = (today == null) ? null : Values.asList(today.get("committed"));
+        archive.put(date, snapshotCommitted(state, committed, date));
+    }
+
+    /**
+     * 承诺明细快照：activityId / title / completed / used / reserved / category / deadline。
+     * 只留渲染需要的字段，且每项都是新对象，不持有 today.committed 里的可变引用。
+     */
+    public List<Object> snapshotCommitted(Map<String, Object> state, List<Object> committed, String date) {
+        List<Object> out = new ArrayList<Object>();
+        if (committed == null) return out;
+        for (Object o : committed) {
+            Map<String, Object> entry = Values.asMap(o);
+            if (entry == null) continue;
+            String activityId = Values.str(entry, "activityId", "");
+            Map<String, Object> activity = findActivity(state, activityId);
+            boolean unplanned = (activity != null) && Values.truthy(activity.get("unplanned"));
+            String deadline = (activity == null) ? null : Values.strOrNull(activity, "deadline");
+            Map<String, Object> snap = new LinkedHashMap<String, Object>();
+            snap.put("activityId", activityId);
+            snap.put("title", Values.str(entry, "title", ""));
+            snap.put("completed", Boolean.valueOf(Values.truthy(entry.get("completed"))));
+            snap.put("used", Values.L(consumedSlots(entry)));
+            snap.put("reserved", Values.L(reservedSlots(entry)));
+            snap.put("category", categoryOf(unplanned, deadline, date));
+            snap.put("deadline", deadline);
+            out.add(snap);
+        }
+        return out;
+    }
+
+    /** 分类标记：计划外 → 当日（期限等于参照日）→ 计划（期限晚于参照日）→ 随时。 */
+    public static String categoryOf(boolean unplanned, String deadline, String refDate) {
+        if (unplanned) return CAT_UNPLANNED;
+        if (deadline == null || deadline.trim().isEmpty()) return CAT_ANYTIME;
+        if (refDate == null) return CAT_ANYTIME;
+        String d = deadline.trim();
+        if (d.equals(refDate)) return CAT_TODAY;
+        if (d.compareTo(refDate) > 0) return CAT_PLANNED;
+        return CAT_ANYTIME;
+    }
+
+    /** 取某日归档的承诺明细快照（没有归档时返回空列表）。 */
+    public static List<Object> archivedCommitted(Map<String, Object> state, String date) {
+        if (state == null || date == null) return new ArrayList<Object>();
+        Map<String, Object> archive = Values.asMap(state.get(KEY_DAY_ARCHIVE));
+        if (archive == null) return new ArrayList<Object>();
+        List<Object> list = Values.asList(archive.get(date));
+        return (list == null) ? new ArrayList<Object>() : list;
+    }
+
     public Map<String, Object> finalizeDay(Map<String, Object> state) {
         Map<String, Object> day = Values.asMap(state.get("today"));
+        archiveDay(state, Values.str(day, "date", ""));
         Map<String, Object> existing = recordFor(state, Values.str(day, "date", ""));
         Map<String, Object> record = (existing != null) ? existing : newRecord(Values.str(day, "date", ""));
         record.put("pomodoros", Values.L(Values.lng(day, "pomodorosCompleted", 0)));

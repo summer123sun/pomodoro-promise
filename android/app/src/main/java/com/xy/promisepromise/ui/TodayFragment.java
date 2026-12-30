@@ -42,20 +42,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 计时页（PLAN-15 I1 重做）：整页只有一个大圆环计时器 + 唯一主按钮。
+ * 计时页（视觉重做）：大圆环计时器 + 当前任务毛玻璃卡 + 唯一主按钮胶囊。
  *
  * 结构：
  *  - 根 FrameLayout 背景 = {@link PageBackdropDrawable}（纸纹 + 柔光色斑 + 暗角；onStart / onStop 启停 ticker，滚动视差）；
- *  - 大圆环 ring（{@link TimerRingView}，默认 356dp，窄屏按 屏宽−24dp 收缩）：环内只显示类型小标签 + 超大倒计时
- *      + 状态小字 + 番茄苗成长插画（PLAN-16 J1 不再绘制任务名，长任务名不再有越界风险）；
+ *  - 大圆环 ring（{@link TimerRingView}，默认 320dp，窄屏按 屏宽−24dp 收缩）：环内为超大倒计时
+ *      + 状态小字 + 顶部小芽 + 底部随番茄进度换形态的番茄苗（嫩芽 → 小苗 → 开花青果 → 成熟红番茄）；
  *      空闲时环显示完整番茄时长（沿用原口径）；
- *  - 唯一主按钮 btn_primary（PLAN-16 J2 液态玻璃胶囊：LiquidButtonDrawable 自绘背景 + lucian #007 播放/暂停变形图标；
- *      空闲 / 暂停中（继续）/ 无当前任务 = 番茄液态玻璃 tomato→tomato_dark，运行中（暂停）= 深蓝液态玻璃 deep→deep_2，
- *      白字 on_primary 粗体 18sp + 轻阴影）四态文案：
+ *  - 当前任务卡 card_task（{@link GlassCardView} 真实背板模糊）：显示当前任务名与预估 / 已完成番茄数，
+ *      右侧两枚小按钮：完成当前任务（引擎 today/finish，清单页随之更新）与今日番茄统计弹层；
+ *  - 唯一主按钮 btn_primary（{@link GlassCardView} 毛玻璃胶囊 + lucian #007 播放/暂停变形图标，珊瑚色图标与文字）四态文案：
  *      空闲有任务「开始任务」→ POST /api/timer/start（activityId = today.currentActivityId）；
  *      运行中「暂停任务」→ 先打开打断选择窗口（不直接暂停）；暂停中「继续任务」→ POST /api/timer/resume；
- *      无当前任务「去清单选任务」→ 切清单 Tab + Toast；
- *  - 点击圆环 = 与主按钮相同的 onPrimaryClick；按住 / 拖动环面只做高亮光弧拖尾（纯视觉，不改计时 / 不发请求）。
+ *      无当前任务「选择任务」→ 就地弹出任务选择弹层；
+ *  - 点击圆环 = 打开「选择今日任务」弹层（选任务 + ↑↓ 调今日顺序）；按住 / 拖动环面只做高亮光弧拖尾。
  *
  * 打断流程（保留）：运行中点暂停 → sheet_interrupt.xml 选择内部 / 外部打断 → dialog_mark.xml 记录事项 →
  * 先 POST /api/today/mark（type / title / place）→ 成功后再 POST /api/timer/pause；取消记录或关闭窗口则计时保持运行。
@@ -69,18 +69,16 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private View btnPrimary;
     private TextView btnPrimaryLabel;
     private ImageView btnPrimaryIcon;
-    private LiquidButtonDrawable liquid;
     private PlayPauseDrawable playPause;
     private PageBackdropDrawable backdrop;
     private TimerAmbientView ambientBack;
     private View todayRoot;
-    /** 动作行（设计稿 §2.5）：暂停 / 继续 / 完成 / 更多 */
-    private View actionPause;
-    private View actionResume;
-    private View actionComplete;
-    private View actionMore;
-    /** 动作卡抬头的状态小字（空闲 / 进行中 / 已暂停）。 */
-    private TextView tvActionsState;
+    /** 当前任务卡：任务名 / 预估与已完成 / 完成当前任务 / 今日番茄统计 */
+    private View cardTask;
+    private TextView tvTaskTitle;
+    private TextView tvTaskMeta;
+    private View ivTaskComplete;
+    private View ivTaskMore;
     /** 动作行「更多」打开的今日番茄统计弹层（既有布局 sheet_today_stats）。 */
     private BottomSheetDialog statsSheet;
     /** 今日番茄统计弹层的内容视图：刷新统计数字与当前任务列表用。 */
@@ -123,18 +121,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private int lastBtnTextRes;
     private ValueAnimator btnTextAnimator;
     private boolean entered;
-    /** 上一次主按钮计时态（-1 首次不脉冲；0 空闲 / 1 暂停 / 2 运行），用于状态切换触发液面涌动 */
-    private int lastBtnState = -1;
-
-    /** 入场一次高光（首屏 240ms 后扫过一次；周期扫光由 LiquidButtonDrawable 自己实现，不重复叠加） */
-    private final Runnable entranceSheen = new Runnable() {
-        @Override
-        public void run() {
-            if (getView() == null || !isAdded() || btnPrimary == null || btnPrimary.getParent() == null) return;
-            Motion.sheen(btnPrimary, 30f, 110, 4f, 2f, 4f, 4f);
-        }
-    };
-
     // ---- 打断选择窗口 / 记录对话框 ----
     private BottomSheetDialog interruptSheet;
     private AlertDialog markDialog;
@@ -154,54 +140,51 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         btnPrimary = v.findViewById(R.id.btn_primary);
         btnPrimaryLabel = v.findViewById(R.id.btn_primary_label);
         btnPrimaryIcon = v.findViewById(R.id.btn_primary_icon);
+        cardTask = v.findViewById(R.id.card_task);
+        tvTaskTitle = v.findViewById(R.id.tv_task_title);
+        tvTaskMeta = v.findViewById(R.id.tv_task_meta);
+        ivTaskComplete = v.findViewById(R.id.iv_task_complete);
+        ivTaskMore = v.findViewById(R.id.iv_task_more);
 
-        // 动作行四格（设计稿 §2.5）：
-        //  · 暂停 = 既有能力（运行中走打断流程 → POST /api/timer/pause）；
-        //  · 继续 = 既有能力（暂停中 → POST /api/timer/resume）；
-        //  · 完成 = 引擎与本地端点都没有「提前完成本次番茄」的能力
-        //    （/api/timer/stop 的语义是作废本次番茄并计一次 voidedCount，与「完成」相反），
-        //    因此保持禁用，不凭空造业务、不改引擎与协议；
-        //  · 更多 = 接既有弹层 sheet_today_stats（今日番茄统计 + 设置当前任务 + 去清单）。
-        actionPause = v.findViewById(R.id.action_pause);
-        actionResume = v.findViewById(R.id.action_resume);
-        actionComplete = v.findViewById(R.id.action_complete);
-        actionMore = v.findViewById(R.id.action_more);
-        tvActionsState = v.findViewById(R.id.tv_actions_state);
-        if (actionPause != null) {
-            actionPause.setOnClickListener(new View.OnClickListener() {
+        // 当前任务卡：完成当前任务（引擎 today/finish，清单页随状态刷新自动更新）
+        // 与今日番茄统计弹层（既有 sheet_today_stats）。
+        if (ivTaskComplete != null) {
+            ivTaskComplete.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    onActionPause();
+                    finishCurrentTask();
                 }
             });
         }
-        if (actionResume != null) {
-            actionResume.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    onActionResume();
-                }
-            });
-        }
-        if (actionMore != null) {
-            actionMore.setOnClickListener(new View.OnClickListener() {
+        if (ivTaskMore != null) {
+            ivTaskMore.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     onActionMore();
                 }
             });
         }
-        Ui.setEnabledVisible(actionComplete, false);
-        Ui.setEnabledVisible(actionMore, true);
+        if (tvTaskTitle != null) {
+            tvTaskTitle.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showTaskPickerSheet();
+                }
+            });
+        }
 
-        // 真实背板模糊：氛围背景层 + 顶部插画带渲染成整页唯一一份磨砂背板，动作卡各自采样。
+        // 真实背板模糊：氛围背景层渲染成整页唯一一份磨砂背板，当前任务卡与主按钮胶囊各自采样。
         backdropProvider = new GlassBackdropProvider();
         backdropProvider.setSource(v, null);
-        View cardActions = v.findViewById(R.id.card_actions);
-        if (cardActions instanceof GlassCardView) {
-            GlassCardView card = (GlassCardView) cardActions;
+        if (cardTask instanceof GlassCardView) {
+            GlassCardView card = (GlassCardView) cardTask;
             card.setCornerRadiusDp(24f);
             card.setBackdropProvider(backdropProvider);
+        }
+        if (btnPrimary instanceof GlassCardView) {
+            GlassCardView capsule = (GlassCardView) btnPrimary;
+            capsule.setCornerRadiusDp(31f);
+            capsule.setBackdropProvider(backdropProvider);
         }
 
         // 计时页氛围层（ambient_back 在 today_scroll 之下，触摸穿透）
@@ -235,13 +218,8 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             backdrop.setScrollOffset(todayScroll.getScrollY());
         }
 
-        // PLAN-16 J2：主按钮液态玻璃背景（番茄液态玻璃默认；运行中由 render 切深蓝）
-        liquid = new LiquidButtonDrawable(requireContext());
-        liquid.setStyle(LiquidButtonDrawable.STYLE_TOMATO);
-        if (btnPrimary != null) btnPrimary.setBackground(liquid);
-
-        // lucian #007：主按钮上的播放 / 暂停变形图标（on_primary 白色，番茄 / 深蓝玻璃底）
-        playPause = new PlayPauseDrawable(requireContext());
+        // lucian #007：主按钮上的播放 / 暂停变形图标（珊瑚色，压在毛玻璃胶囊上）
+        playPause = new PlayPauseDrawable(requireContext(), R.color.tomato_dark);
         if (btnPrimaryIcon != null) btnPrimaryIcon.setImageDrawable(playPause);
         if (btnPrimary != null) {
             btnPrimary.setOnClickListener(new View.OnClickListener() {
@@ -254,11 +232,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             Motion.pressSquash(btnPrimary);
         }
 
-        // 点击圆环本体 = 与主按钮相同的 onPrimaryClick（拖尾为纯视觉，不触发业务）
+        // 点击圆环本体 = 打开「选择今日任务」弹层（选任务 + ↑↓ 调今日顺序）
         ring.setOnRingClickListener(new TimerRingView.OnRingClickListener() {
             @Override
             public void onRingClick() {
-                onPrimaryClick();
+                showTaskPickerSheet();
             }
         });
 
@@ -289,17 +267,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (ambientBack != null) ambientBack.setFocus(cx, cy, outerR);
     }
 
-    /** 页面进入：圆环 → 主按钮错峰 3D 上浮淡入（ring_wrap 入场避免与圆环自身按压缩放冲突），按钮高光扫过一次（周期扫光由 LiquidButtonDrawable 负责）。 */
+    /** 页面进入：圆环 → 当前任务卡 → 主按钮错峰 3D 上浮淡入。 */
     private void playEntrance() {
         if (entered) return;
         entered = true;
-        Motion.enterStagger(90L, ringWrap != null ? ringWrap : ring, btnPrimary);
-        if (btnPrimary == null) return;
-        btnPrimary.postDelayed(entranceSheen, 240L);
-    }
-
-    private void cancelEntranceSheen() {
-        if (btnPrimary != null) btnPrimary.removeCallbacks(entranceSheen);
+        Motion.enterStagger(80L, ringWrap != null ? ringWrap : ring, cardTask, btnPrimary);
     }
 
     private void cancelBtnTextAnimator() {
@@ -316,10 +288,6 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         controller.addListener(this);
         if (backdrop != null) backdrop.setVisible(true, false);
         if (backdropProvider != null) backdropProvider.setActive(true);
-        if (liquid != null) {
-            liquid.setVisible(true, false);
-            liquid.start();
-        }
         if (controller.state() == null) {
             controller.refresh();
         } else {
@@ -333,12 +301,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         if (controller != null) {
             controller.removeListener(this);
         }
-        cancelEntranceSheen();
         cancelBtnTextAnimator();
-        if (liquid != null) {
-            liquid.setVisible(false, false);
-            liquid.stop();
-        }
         if (backdrop != null) backdrop.setVisible(false, false);
         if (backdropProvider != null) backdropProvider.setActive(false);
         // 离开页面时关闭仍打开的弹层 / 对话框，避免窗口泄漏
@@ -364,12 +327,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
 
     @Override
     public void onDestroyView() {
-        cancelEntranceSheen();
         cancelBtnTextAnimator();
-        if (liquid != null) {
-            liquid.stop();
-            liquid.setVisible(false, false);
-        }
         if (todayScroll != null) {
             ViewTreeObserver vto = todayScroll.getViewTreeObserver();
             if (vto.isAlive()) vto.removeOnScrollChangedListener(scrollListener);
@@ -381,16 +339,16 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             backdropProvider.release();
             backdropProvider = null;
         }
-        actionPause = null;
-        actionResume = null;
-        actionComplete = null;
-        actionMore = null;
+        cardTask = null;
+        tvTaskTitle = null;
+        tvTaskMeta = null;
+        ivTaskComplete = null;
+        ivTaskMore = null;
         statsSheet = null;
         statsSheetContent = null;
         ambientBack = null;
         todayRoot = null;
         backdrop = null;
-        liquid = null;
         todayScroll = null;
         ringWrap = null;
         ring = null;
@@ -463,44 +421,30 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         }
         applyPrimaryText(textRes);
 
-        // 动作行可用态（设计稿 §2.5）：
-        //  · 暂停仅运行中可用；
-        //  · 继续仅暂停中可用；
-        //  · 完成恒不可用（引擎无「提前完成本次番茄」端点，/api/timer/stop 是作废语义）；
-        //  · 更多恒可用（打开既有今日番茄统计弹层）。
-        Ui.setEnabledVisible(actionPause, running);
-        Ui.setEnabledVisible(actionResume, paused);
-        Ui.setEnabledVisible(actionComplete, false);
-        Ui.setEnabledVisible(actionMore, true);
-        if (tvActionsState != null) {
-            tvActionsState.setText(running ? R.string.today_status_running
-                    : paused ? R.string.today_status_paused : R.string.today_status_idle);
+        // 当前任务卡：任务名 + 预估 / 已完成番茄数；没有当前任务时显示空态文案。
+        CommittedEntry current = currentEntry(s);
+        if (tvTaskTitle != null) {
+            if (current != null) {
+                tvTaskTitle.setText(current.title);
+                tvTaskTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink));
+            } else {
+                tvTaskTitle.setText(R.string.timer_no_current);
+                tvTaskTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.muted_ink));
+            }
         }
+        if (tvTaskMeta != null) {
+            tvTaskMeta.setText(current != null
+                    ? getString(R.string.timer_current_metrics, current.reservedBoxes(), current.usedSlots())
+                    : getString(R.string.timer_card_empty_sub));
+        }
+        Ui.setEnabledVisible(ivTaskComplete, current != null);
+        Ui.setEnabledVisible(ivTaskMore, true);
         // 弹层开着时同步刷新统计数字与当前任务列表
         if (statsSheet != null && statsSheet.isShowing()) {
             refreshStatsSheet();
         }
         if (pickSheet != null && pickSheet.isShowing()) {
             refreshPickSheet();
-        }
-
-        // PLAN-16 J2：运行中 = 深蓝液态玻璃（与番茄环对比）；空闲 / 暂停中 / 去清单 = 番茄液态玻璃；
-        // 状态切换瞬间触发液面涌动（开始 / 继续 = burst，其余 pulse），首次渲染不播。
-        if (liquid != null) {
-            // PLAN-17 K3：运行且剩 ≤10s 时外发光与边缘流光 0.8s 快脉冲并改 tomato 色；其余复原
-            liquid.setUrgent(ambientUrgent);
-            boolean styleChanged = liquid.setStyle(running
-                    ? LiquidButtonDrawable.STYLE_DEEP : LiquidButtonDrawable.STYLE_TOMATO);
-            liquid.setFlowBoost(running ? 1.3f : 1f);
-            int state = running ? 2 : (paused ? 1 : 0);
-            if (lastBtnState != -1 && (styleChanged || lastBtnState != state)) {
-                if (state == 2) {
-                    liquid.burst();
-                } else {
-                    liquid.pulse();
-                }
-            }
-            lastBtnState = state;
         }
 
         // 计时中 = 暂停双竖条；空闲 / 暂停 = 播放三角；只在形态变化时播放变形
@@ -568,27 +512,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     }
 
     /**
-     * 动作行「暂停」：运行中走既有打断流程（内部 / 外部打断 → 记录事项 → 暂停），与主按钮运行态同一条链路。
-     */
-    private void onActionPause() {
-        if (controller == null) return;
-        AppState s = controller.state();
-        if (s == null || !s.timer.isRunning()) return;
-        showInterruptSheet();
-    }
-
-    /**
-     * 动作行「继续」：暂停中直接 POST /api/timer/resume，与主按钮暂停态同一条链路。
-     */
-    private void onActionResume() {
-        if (controller == null) return;
-        AppState s = controller.state();
-        if (s == null || !s.timer.isPaused()) return;
-        controller.write("POST", "/api/timer/resume", null);
-    }
-
-    /**
-     * 动作行「更多」：打开既有弹层 sheet_today_stats。
+     * 当前任务卡「更多」：打开既有弹层 sheet_today_stats。
      * 该布局与文案（今日番茄 / 作废 / 剩余三格统计 + 设置当前任务 + 去清单 + 关闭）是项目既有资产，
      * 此前没有入口，本轮把它接到动作行上；不新增业务，只复用既有布局与既有接口。
      */
@@ -808,6 +732,35 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         List<String> ids = new ArrayList<String>();
         for (CommittedEntry e : list) ids.add(e.activityId);
         saveOrder(ids);
+    }
+
+    /**
+     * 完成当前任务：POST /api/today/finish（引擎把该条承诺划掉、活动归档并清空当前活动），
+     * 清单页随状态刷新自动更新为已完成，可在清单页用圆形勾选撤销。
+     * 计时进行中先作废本次番茄（/api/timer/stop 的语义就是放弃这一次），再完成任务。
+     */
+    private void finishCurrentTask() {
+        if (controller == null) return;
+        AppState s = controller.state();
+        CommittedEntry current = currentEntry(s);
+        if (current == null) {
+            feedback(getString(R.string.timer_no_current));
+            return;
+        }
+        final Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("activityId", current.activityId);
+        final String title = current.title;
+        if (s.timer.isRunning() || s.timer.isPaused()) {
+            controller.write("POST", "/api/timer/stop", null, new AppController.WriteCallback() {
+                @Override
+                public void onSuccess(AppState state) {
+                    controller.write("POST", "/api/today/finish", body);
+                }
+            });
+        } else {
+            controller.write("POST", "/api/today/finish", body);
+        }
+        feedback(getString(R.string.today_btn_finish) + "「" + title + "」");
     }
 
     /**

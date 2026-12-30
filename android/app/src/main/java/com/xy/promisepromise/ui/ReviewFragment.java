@@ -1,7 +1,7 @@
 package com.xy.promisepromise.ui;
 
 import android.animation.ValueAnimator;
-import android.app.DatePickerDialog;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -15,7 +15,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
-import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -28,12 +27,16 @@ import androidx.fragment.app.Fragment;
 
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.engine.Rules;
+import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.local.DailyNoteStore;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.CommittedEntry;
 import com.xy.promisepromise.model.DailyReview;
 import com.xy.promisepromise.model.DrumBufferRope;
 import com.xy.promisepromise.model.RecordRow;
+import com.xy.promisepromise.model.Slot;
+import com.xy.promisepromise.model.SlotKind;
 import com.xy.promisepromise.model.Stats;
 
 import java.time.LocalDate;
@@ -45,13 +48,15 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 回顾视图（PLAN-9 §4.3 / 步骤 C；PLAN-18 §2 L1「水光月镜」升级）：
+ * 回顾视图（PLAN-9 §4.3 / 步骤 C；本轮：日期选择器重做 + 参照《番茄工作法图解》重排信息层次 + 卡片去灰）：
  *  - 暖奶油渐变背景（ReviewBackdropDrawable：暖奶油多段渐变 + 暖色柔光团 + 缓慢横扫高光 + 番茄园叶影 + 星芒，滚动视差）；
  *  - 日历卡（GlassCalendarView #431 自绘透明板体：只剩极淡墨线 + 1px 亮边，有记录的日期格为淡蓝渐变并带缓慢扫光，
- *    轻浮 + 轻 3D 倾斜）；
+ *    轻浮 + 轻 3D 倾斜）；「选择日期」改调项目主题的 ReviewDatePickerDialog，不用系统 DatePickerDialog；
+ *  - 当天结论 + 一天的五步（计划 → 跟踪 → 记录 → 处理 → 可视化，只读展示，不新增持久化阶段）；
  *  - 选中日摘要 3D 立体玻璃票根（切日 3D 翻牌淡入 + 数字滚动）；
- *  - 三项统计悬浮玻璃小块（错峰轻浮 + 按压回弹）；节奏与余量深色玻璃板（底色偏淡蓝紫渐变 + 印章入场增强）；
- *  - 每日记录玻璃条（立体 + 按压回弹 + 入场错峰）；今日回顾四步 3D 果冻按键 + 液态玻璃滑块；
+ *  - 今日回顾四步 3D 果冻按键 + 液态玻璃滑块（协议语义不变，仍是 POST /api/review 的四个既有阶段）；
+ *  - 评估（实际与预期差多少 + 一句可执行的改进提示）与应用（今日收获 / 明日改进）；
+ *  - 主卡片统一走 ui/GlassCardView（真实背板模糊 + 半透明填充 + 顶部高光 + 亮边 + 落影），与清单页 / 计时页同一套材质；
  *  - 保留全部既有 id 与业务请求链路（sendStage / render / AppController.Listener）。
  */
 public class ReviewFragment extends Fragment implements AppController.Listener, AiReviewCard.Host {
@@ -74,6 +79,24 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private static final float CARD_FLOAT_DP = 2.5f;
     private static final float CARD_FLOAT_PERIOD_S = 6f;
     private static final float MAX_TILT_DEG = 4f;
+    /** 回顾页主卡片的圆角（dp）：与清单页 / 计时页同一套圆角语言。 */
+    private static final float CARD_RADIUS_DP = 24f;
+    /** 统计小卡的圆角（dp）。 */
+    private static final float CHIP_RADIUS_DP = 18f;
+    /** 一天的五步在页面上的圆点与标签（顺序即步骤顺序）。 */
+    private static final int[] LOOP_DOT_IDS = {
+            R.id.loop_dot_plan, R.id.loop_dot_tracked, R.id.loop_dot_recorded,
+            R.id.loop_dot_processed, R.id.loop_dot_visualized
+    };
+    private static final int[] LOOP_LABEL_IDS = {
+            R.id.loop_label_plan, R.id.loop_label_tracked, R.id.loop_label_recorded,
+            R.id.loop_label_processed, R.id.loop_label_visualized
+    };
+    private static final int[] LOOP_LABEL_RES = {
+            R.string.review_loop_step_plan, R.string.review_stage_tracked,
+            R.string.review_stage_recorded, R.string.review_stage_processed,
+            R.string.review_stage_visualized
+    };
 
     private AppController controller;
     private LinearLayout recordContainer;
@@ -99,6 +122,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private View cardAi;
     /** 今日回顾扩展卡：跟踪 / 处理 / 可视化（进度矩阵）+ 戴明循环的评估与应用。 */
     private View cardDailyReview;
+    /** 当天结论 + 一天的五步（只读展示）。 */
+    private View cardDayOverview;
+    private TextView tvDayConclusion;
+    private View btnBackToToday;
+    private TextView tvLoopSummary;
+    private TextView tvDailyCheckHint;
+    private View[] loopDots;
+    private TextView[] loopLabels;
+    /** 本机状态（含跨天承诺明细的归档快照）：一次读入，状态变化时失效。 */
+    private Map<String, Object> localRawState;
+    private boolean localRawStateLoaded;
     /** 手动选日期入口（年 / 月 / 日直接挑）。 */
     private View btnPickDate;
     private TextView dailyStatPomodoros;
@@ -110,7 +144,6 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private EditText etDailyGain;
     private EditText etDailyImprove;
     private View btnDailyNoteSave;
-    private GlassPanelDrawable dailyPanel;
     /** 清单页点某一天传过来的待显示日期（回顾页 Fragment 每次切页都重建，用它接力）。 */
     private LocalDate pendingDate;
     /** 笔记输入框当前对应的日期（换日期才重新载入，避免覆盖正在输入的内容）。 */
@@ -141,12 +174,9 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
 
     /** 页面氛围背景：与清单页 / 计时页同一套暖奶油背景语言（设计稿 §3「清爽日历、玻璃化统计卡片」）。 */
     private ReviewBackdropDrawable backdrop;
-    private GlassPanelDrawable calendarPanel;
+    /** 真实背板模糊：整页唯一一份磨砂背板，卡片各自采样自己位置的那一块。 */
+    private GlassBackdropProvider backdropProvider;
     private GlassPanelDrawable ticketPanel;
-    private GlassPanelDrawable ropePanel;
-    private GlassPanelDrawable recordsPanel;
-    private GlassPanelDrawable stagesPanel;
-    private GlassPanelDrawable aiPanel;
     private GlassPanelDrawable tabsTrayPanel;
     private View[] statChips;
     private PressTarget[] fixedPressTargets;
@@ -231,10 +261,24 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         etDailyGain = v.findViewById(R.id.et_daily_gain);
         etDailyImprove = v.findViewById(R.id.et_daily_improve);
         btnDailyNoteSave = v.findViewById(R.id.btn_daily_note_save);
+        cardDayOverview = v.findViewById(R.id.card_day_overview);
+        tvDayConclusion = v.findViewById(R.id.tv_day_conclusion);
+        btnBackToToday = v.findViewById(R.id.btn_back_to_today);
+        tvLoopSummary = v.findViewById(R.id.tv_loop_summary);
+        tvDailyCheckHint = v.findViewById(R.id.tv_daily_check_hint);
+        loopDots = new View[LOOP_DOT_IDS.length];
+        loopLabels = new TextView[LOOP_LABEL_IDS.length];
+        for (int i = 0; i < LOOP_DOT_IDS.length; i++) {
+            loopDots[i] = v.findViewById(LOOP_DOT_IDS[i]);
+            loopLabels[i] = v.findViewById(LOOP_LABEL_IDS[i]);
+        }
 
         // 页面水光冷调背景 + 滚动视差 / 按压反馈监听
         backdrop = new ReviewBackdropDrawable(requireContext());
         v.setBackground(backdrop);
+        // 真实背板模糊：把页面暖色背景渲染成整页唯一一份磨砂背板，卡片各自采样（回顾页没有顶部插画带）
+        backdropProvider = new GlassBackdropProvider();
+        backdropProvider.setSource(v, null);
         if (reviewScroll != null) {
             reviewScroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
                 @Override
@@ -250,6 +294,10 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                     for (int i = 0; i < cardDecors.size(); i++) {
                         GardenDecorView decor = cardDecors.get(i);
                         if (decor != null) decor.setAnimationsPaused(true);
+                    }
+                    // 背景层内容滚动后，磨砂背板按 ≥90ms 节流刷新（与清单页同一套节奏）
+                    if (backdropProvider != null) {
+                        backdropProvider.requestRefresh();
                     }
                 }
             });
@@ -270,7 +318,19 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             }
         }
         applyCardDecor(v);
-        applyTicketBackgrounds();
+        applyCardMaterials();
+        // 主卡片统一走玻璃卡（真实背板模糊），圆角与清单页 / 计时页同一套
+        bindGlassCard(cardDayOverview, CARD_RADIUS_DP);
+        bindGlassCard(stagesCard, CARD_RADIUS_DP);
+        bindGlassCard(cardDailyReview, CARD_RADIUS_DP);
+        bindGlassCard(cardRecords, CARD_RADIUS_DP);
+        bindGlassCard(cardAi, CARD_RADIUS_DP);
+        bindGlassCard(ropeCard, CARD_RADIUS_DP);
+        if (statChips != null) {
+            for (int i = 0; i < statChips.length; i++) {
+                bindGlassCard(statChips[i], CHIP_RADIUS_DP);
+            }
+        }
         stageButtons = new AppCompatButton[STAGES.length];
         stageDrawables = new JellyButtonDrawable[STAGES.length];
 
@@ -323,6 +383,15 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 }
             });
         }
+        // 回到今天：所选日期不是今天时才出现
+        if (btnBackToToday != null) {
+            btnBackToToday.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    backToToday();
+                }
+            });
+        }
         // 今日收获 / 明日改进：写进本机扩展元数据（按档案分区、按日期分键）
         if (btnDailyNoteSave != null) {
             btnDailyNoteSave.setOnClickListener(new View.OnClickListener() {
@@ -359,21 +428,24 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     }
 
     /** PLAN-18 §2 L1：回顾页各卡片改液态水光玻璃面板 / 深色水光玻璃 / 立体票根（全部保留既有 id 与 padding）。 */
-    private void applyTicketBackgrounds() {
+    /**
+     * 回顾页卡片材质：主卡片统一走 ui/GlassCardView（真实背板模糊 + 半透明填充 + 顶部高光 + 亮边 + 落影），
+     * 与清单页 / 计时页同一套材质，卡片不再压在暖色背景上发灰。
+     * 票根摘要与步骤托盘仍是平面玻璃面板（自绘票根与自绘月历保持原样，不套玻璃卡）。
+     */
+    private void applyCardMaterials() {
         if (getContext() == null) return;
         final android.content.Context ctx = requireContext();
         int blueSoft = ContextCompat.getColor(ctx, R.color.blue_soft);
-        int statText = ContextCompat.getColor(ctx, R.color.stat_text);
 
         if (cardCalendar != null) {
-            // 浅色透明玻璃板：日历由 GlassCalendarView 自绘（外层卡片不再叠面板）
-            calendarPanel = null;
+            // 日历由 GlassCalendarView 自绘透明板体：外层卡片不再叠面板
             cardCalendar.setBackground(null);
             cardCalendar.setElevation(0f);
             cardCalendar.setCameraDistance(8000f * getResources().getDisplayMetrics().density);
         }
         if (daySummaryTicket != null) {
-            // 选中日摘要票根：改浅色毛玻璃（原先暖桃实底 + 番茄描边）
+            // 选中日摘要票根：浅色毛玻璃（票根本体的立体感保持原样）
             ticketPanel = GlassPanelDrawable.warmWhite(ctx)
                     .setCornerRadiusDp(26f)
                     .setAccentColor(blueSoft)
@@ -385,89 +457,6 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             daySummaryTicket.setBackground(ticketPanel);
             daySummaryTicket.setElevation(0f);
             daySummaryTicket.setCameraDistance(8000f * getResources().getDisplayMetrics().density);
-        }
-        GlassPanelDrawable[] chipPanels = null;
-        if (statChips != null) {
-            chipPanels = new GlassPanelDrawable[statChips.length];
-            for (int i = 0; i < statChips.length; i++) {
-                View chip = statChips[i];
-                if (chip == null) continue;
-                GlassPanelDrawable chipPanel = GlassPanelDrawable.warmWhite(ctx)
-                        .setCornerRadiusDp(18f)
-                        .setAccentColor(i == 1 ? statText : blueSoft)
-                        .setRimWidthDp(1f)
-                        .setShadowStrength(0.55f)
-                        .setRimStrength(0.85f)
-                        .setSheenEnabled(false)
-                        .setPressable(true);
-                chipPanels[i] = chipPanel;
-                chip.setBackground(chipPanel);
-                chip.setElevation(0f);
-            }
-        }
-        if (ropeCard != null) {
-            // 节奏与余量：改浅色毛玻璃（原先深蓝紫实底 + 白字）
-            ropePanel = GlassPanelDrawable.warmWhite(ctx)
-                    .setCornerRadiusDp(26f)
-                    .setAccentColor(blueSoft)
-                    .setRimWidthDp(1f)
-                    .setShadowStrength(0.9f)
-                    .setRimStrength(0.9f)
-                    .setSheenEnabled(true)
-                    .setSheenPeriodMs(7600L)
-                    .setPressable(false);
-            ropeCard.setBackground(ropePanel);
-            ropeCard.setElevation(0f);
-        }
-        if (cardRecords != null) {
-            recordsPanel = GlassPanelDrawable.warmWhite(ctx)
-                    .setCornerRadiusDp(26f)
-                    .setAccentColor(blueSoft)
-                    .setRimWidthDp(1f)
-                    .setShadowStrength(0.8f)
-                    .setRimStrength(0.88f)
-                    .setSheenEnabled(false)
-                    .setPressable(false);
-            cardRecords.setBackground(recordsPanel);
-            cardRecords.setElevation(0f);
-        }
-        if (stagesCard != null) {
-            stagesPanel = GlassPanelDrawable.warmWhite(ctx)
-                    .setCornerRadiusDp(26f)
-                    .setAccentColor(blueSoft)
-                    .setRimWidthDp(1f)
-                    .setShadowStrength(0.8f)
-                    .setRimStrength(0.88f)
-                    .setSheenEnabled(false)
-                    .setPressable(false);
-            stagesCard.setBackground(stagesPanel);
-            stagesCard.setElevation(0f);
-        }
-        if (cardDailyReview != null) {
-            // 今日回顾扩展卡：与其它回顾卡同一套浅色毛玻璃语言
-            dailyPanel = GlassPanelDrawable.warmWhite(ctx)
-                    .setCornerRadiusDp(26f)
-                    .setAccentColor(blueSoft)
-                    .setRimWidthDp(1f)
-                    .setShadowStrength(0.8f)
-                    .setRimStrength(0.88f)
-                    .setSheenEnabled(false)
-                    .setPressable(false);
-            cardDailyReview.setBackground(dailyPanel);
-            cardDailyReview.setElevation(0f);
-        }
-        if (cardAi != null) {
-            // AI 复盘卡沿用回顾页玻璃面板语言：accent 用淡蓝（与其它回顾卡一致，星芒图标用 stat_text 区分）
-            aiPanel = GlassPanelDrawable.warmWhite(ctx)
-                    .setCornerRadiusDp(26f)
-                    .setAccentColor(blueSoft)
-                    .setRimWidthDp(1f)
-                    .setShadowStrength(0.8f)
-                    .setRimStrength(0.88f)
-                    .setSheenEnabled(false)
-                    .setPressable(false);
-            cardAi.setBackground(aiPanel);
-            cardAi.setElevation(0f);
         }
         if (stageTabs != null) {
             tabsTrayPanel = GlassPanelDrawable.warmWhite(ctx)
@@ -484,6 +473,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         }
 
         // 非可点击卡片的按压反馈目标（由 review_scroll 统一命中判定）
+        // 玻璃卡自带按压反馈（材质降一档透明度），这里只登记视图，面板为空。
         int fixedCount = (daySummaryTicket != null ? 1 : 0) + (statChips != null ? statChips.length : 0);
         if (fixedCount > 0) {
             fixedPressTargets = new PressTarget[fixedCount];
@@ -493,13 +483,14 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             }
             if (statChips != null) {
                 for (int i = 0; i < statChips.length; i++) {
-                    if (statChips[i] != null && chipPanels != null) {
-                        fixedPressTargets[idx++] = new PressTarget(statChips[i], chipPanels[i], 0.95f);
+                    if (statChips[i] != null) {
+                        fixedPressTargets[idx++] = new PressTarget(statChips[i], null, 0.95f);
                     }
                 }
             }
         }
     }
+
 
     /** 页面进入：页头 / 日历板 / 摘要 / 统计 / 票根 / 记录 / 四步错峰 3D 上浮淡入，玻璃面板高光扫过一次（尊重系统动画开关）。 */
     private void playEntrance() {
@@ -507,6 +498,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         entered = true;
         Motion.enterUp3D(cardCalendar, 40L, 18f, 0.96f, 8f, 460L);
         Motion.enterUp3D(daySummaryTicket, 140L, 12f, 0.95f, 7f, 420L);
+        Motion.enterUp3D(cardDayOverview, 180L, 14f, 0.95f, 7f, 420L);
         if (statChips != null) {
             for (int i = 0; i < statChips.length; i++) {
                 if (statChips[i] == null) continue;
@@ -690,6 +682,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                         .start();
             }
             if (target.panel != null) target.panel.setPressedState(true);
+            if (target.view instanceof GlassCardView) target.view.setPressed(true);
         } else {
             if (anim) {
                 view.animate().cancel();
@@ -704,6 +697,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 view.setScaleY(1f);
             }
             if (target.panel != null) target.panel.setPressedState(false);
+            if (target.view instanceof GlassCardView) target.view.setPressed(false);
         }
     }
 
@@ -751,10 +745,11 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     public void onStart() {
         super.onStart();
         if (backdrop != null) backdrop.setVisible(true, false);
-        if (calendarPanel != null) calendarPanel.setVisible(true, false);
-        if (ropePanel != null) ropePanel.setVisible(true, false);
+        if (backdropProvider != null) backdropProvider.setActive(true);
         controller = ((MainActivity) requireActivity()).controller();
         controller.addListener(this);
+        // 新的一天可能带来新的归档快照：本机状态缓存失效
+        localRawStateLoaded = false;
         if (aiCard != null) aiCard.attach(controller);
         controller.refreshReview();
         render();
@@ -766,8 +761,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         super.onStop();
         stopAmbient();
         if (backdrop != null) backdrop.setVisible(false, false);
-        if (calendarPanel != null) calendarPanel.stop();
-        if (ropePanel != null) ropePanel.stop();
+        if (backdropProvider != null) backdropProvider.setActive(false);
         if (stageDrawables != null) {
             for (int i = 0; i < stageDrawables.length; i++) {
                 if (stageDrawables[i] != null) stageDrawables[i].stop();
@@ -784,6 +778,10 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         releaseActivePress();
         if (backdrop != null) {
             backdrop.setVisible(false, false);
+        }
+        if (backdropProvider != null) {
+            backdropProvider.release();
+            backdropProvider = null;
         }
         if (reviewScroll != null) {
             reviewScroll.setOnScrollChangeListener(null);
@@ -807,12 +805,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         stageDrawables = null;
         stageButtons = null;
         backdrop = null;
-        calendarPanel = null;
         ticketPanel = null;
-        ropePanel = null;
-        recordsPanel = null;
-        stagesPanel = null;
-        aiPanel = null;
         tabsTrayPanel = null;
         entered = false;
         lastSummaryIso = null;
@@ -822,6 +815,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
 
     @Override
     public void onChanged() {
+        // 本机状态可能已换日（归档新增）：缓存失效
+        localRawStateLoaded = false;
         render();
     }
 
@@ -1120,24 +1115,35 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         return LocalDate.now();
     }
 
-    /** 手动选日期：年 / 月 / 日直接挑，不再只能一月一月翻。 */
+    /** 手动选日期：项目主题的日期选择器（暖色圆角卡 + 珊瑚色选中，不用系统 DatePickerDialog）。 */
     private void showDatePicker() {
         if (getContext() == null || calendar == null) return;
         final LocalDate base = reviewDate();
-        new DatePickerDialog(requireContext(), new DatePickerDialog.OnDateSetListener() {
-            @Override
-            public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
-                if (calendar == null) return;
-                calendar.selectDate(LocalDate.of(year, month + 1, dayOfMonth));
-            }
-        }, base.getYear(), base.getMonthValue() - 1, base.getDayOfMonth()).show();
+        final LocalDate today = LocalDate.now();
+        ReviewDatePickerDialog.show(requireContext(), base, today,
+                new ReviewDatePickerDialog.OnPickedListener() {
+                    @Override
+                    public void onPicked(LocalDate date) {
+                        // 取消时回调 null：保持当前选择不变
+                        if (date == null || calendar == null) return;
+                        calendar.selectDate(date);
+                    }
+                });
     }
+
 
     /**
      * 今日回顾扩展（口径来自《番茄工作法图解》）：
      *  跟踪 = 完成番茄数与中断次数；处理 = 每番茄平均中断次数；
      *  可视化 = 承诺 × 活动 进度矩阵（早晨画圈＝承诺，晚上画星＝完成，空圈偏多＝预估过高）；
      *  戴明循环的评估 = 承诺完成率与高估活动数；应用 = 今日收获与明日改进。
+     */
+    /**
+     * 当日回顾扩展（口径来自《番茄工作法图解》）：
+     *  跟踪 = 完成番茄数与中断次数；处理 = 每番茄平均中断次数；
+     *  可视化 = 承诺 × 活动 进度矩阵（早晨画圈＝承诺，晚上画星＝完成，空圈偏多＝预估过高）；
+     *  戴明循环的评估 = 承诺完成率、高估活动数与预估偏差；应用 = 今日收获与明日改进。
+     *  历史天的承诺明细取状态里的归档快照，因此矩阵与评估对历史天同样成立。
      */
     private void renderDailyReview() {
         if (cardDailyReview == null || controller == null) return;
@@ -1147,11 +1153,22 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         boolean isToday = date.equals(LocalDate.now());
         String dateIso = date.toString();
 
-        List<CommittedEntry> committed = (state.today == null) ? null : state.today.committed;
+        // 承诺明细：今天取活数据，历史天取归档快照
+        List<CommittedEntry> committed = isToday
+                ? (state.today == null ? null : state.today.committed)
+                : archivedCommitted(dateIso);
         RecordRow row = findRecord(dateIso);
         int pomodoros = isToday
                 ? (state.today == null ? 0 : state.today.pomodorosCompleted)
                 : (row == null ? 0 : row.pomodoros);
+
+        // 一天的五步（只读展示，不落库）
+        renderDayLoop(DayLoop.compute(committed, pomodoros, row));
+        // 回到今天的入口：所选日期不是今天时才出现
+        if (btnBackToToday != null) {
+            btnBackToToday.setVisibility(isToday ? View.GONE : View.VISIBLE);
+        }
+
         int interrupts = 0;
         if (isToday) {
             if (committed != null) {
@@ -1174,13 +1191,19 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
 
         renderDailyMatrix(committed, isToday);
 
+        int estimateError = (row == null) ? 0 : row.estimateError;
+        int reestimates = (row == null) ? 0 : row.reestimates;
         if (tvDailyCheck != null) {
             if (isToday) {
                 List<DailyReview.Row> rows = DailyReview.rows(committed);
-                tvDailyCheck.setText(getString(R.string.review_daily_check_fmt,
+                tvDailyCheck.setText(getString(R.string.review_daily_check_fmt2,
                         DailyReview.completionRatePercent(committed),
                         DailyReview.overestimatedCount(rows),
-                        RECENT_DAYS, trim(recentDailyAverage())));
+                        estimateError, reestimates, RECENT_DAYS, trim(recentDailyAverage())));
+            } else if (committed != null && !committed.isEmpty()) {
+                tvDailyCheck.setText(getString(R.string.review_daily_check_history_fmt,
+                        DailyReview.completionRatePercent(committed),
+                        pomodoros, estimateError, reestimates));
             } else if (row != null) {
                 tvDailyCheck.setText(getString(R.string.review_daily_check_other,
                         row.pomodoros, row.estimateError, row.reestimates));
@@ -1188,26 +1211,29 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 tvDailyCheck.setText(R.string.review_daily_check_empty);
             }
         }
+        if (tvDailyCheckHint != null) {
+            tvDailyCheckHint.setText(buildCheckHint(row));
+        }
         loadNoteFields(dateIso);
     }
 
+
     /** 进度矩阵：每条承诺一行（★ 已完成的番茄 / ○ 还没消耗的预估格；空圈偏多标「高估」）。 */
+    /**
+     * 进度矩阵：每条承诺一行（★ 已完成的番茄 / ○ 还没消耗的预估格；空圈偏多标「高估」）。
+     * 今天的承诺取活数据，历史天取归档快照还原出来的条目，口径一致。
+     */
     private void renderDailyMatrix(List<CommittedEntry> committed, boolean isToday) {
         if (dailyMatrixContainer == null) return;
         dailyMatrixContainer.removeAllViews();
         if (tvDailyMatrixEmpty != null) tvDailyMatrixEmpty.setVisibility(View.GONE);
-        if (!isToday) {
-            if (tvDailyMatrixEmpty != null) {
-                tvDailyMatrixEmpty.setVisibility(View.VISIBLE);
-                tvDailyMatrixEmpty.setText(R.string.review_daily_not_today);
-            }
-            return;
-        }
         List<DailyReview.Row> rows = DailyReview.rows(committed);
         if (rows.isEmpty()) {
             if (tvDailyMatrixEmpty != null) {
                 tvDailyMatrixEmpty.setVisibility(View.VISIBLE);
-                tvDailyMatrixEmpty.setText(R.string.review_daily_matrix_empty);
+                tvDailyMatrixEmpty.setText(isToday
+                        ? R.string.review_daily_matrix_empty
+                        : R.string.review_daily_matrix_no_archive);
             }
             return;
         }
@@ -1223,6 +1249,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
             dailyMatrixContainer.addView(item);
         }
     }
+
 
     /** 矩阵标记：★ 已完成的番茄 + ○ 还没消耗的预估格（超过上限折叠成 +N）。 */
     private String marksOf(DailyReview.Row row) {
@@ -1389,6 +1416,200 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private void feedback(String message) {
         if (message == null || message.isEmpty()) return;
         Ui.show(getView(), message);
+    }
+
+    // ---------------- 一天的循环（计划 → 跟踪 → 记录 → 处理 → 可视化） ----------------
+
+    /**
+     * 一天的循环进度（只读展示，不落库、不新增持久化阶段）。
+     *
+     * 口径全部来自既有数据：
+     *  - 计划 = 那天有承诺（今天看 AppState.today.committed，历史天看状态里的 dayArchive 归档快照）；
+     *  - 跟踪 = 那天跑过番茄（今天看 AppState.today.pomodorosCompleted，历史天看 RecordRow.pomodoros）；
+     *  - 记录 / 处理 / 可视化 = RecordRow.stages 里既有的 recorded / processed / visualized。
+     */
+    public static final class DayLoop {
+
+        public static final int STEP_PLAN = 0;
+        public static final int STEP_TRACKED = 1;
+        public static final int STEP_RECORDED = 2;
+        public static final int STEP_PROCESSED = 3;
+        public static final int STEP_VISUALIZED = 4;
+        public static final int STEP_COUNT = 5;
+
+        /** 某一天的循环状态。 */
+        public static final class State {
+            public final boolean[] done = new boolean[STEP_COUNT];
+            /** 那天的承诺条数。 */
+            public final int committedCount;
+            /** 那天的承诺完成条数。 */
+            public final int completedCount;
+            /** 那天的番茄数。 */
+            public final int pomodoros;
+            /** 五步里走完几步。 */
+            public final int doneCount;
+
+            State(boolean[] done, int committedCount, int completedCount, int pomodoros) {
+                System.arraycopy(done, 0, this.done, 0, STEP_COUNT);
+                this.committedCount = committedCount;
+                this.completedCount = completedCount;
+                this.pomodoros = pomodoros;
+                int n = 0;
+                for (int step = 0; step < STEP_COUNT; step++) {
+                    if (this.done[step]) n++;
+                }
+                this.doneCount = n;
+            }
+
+            /** 某一步是否完成。 */
+            public boolean done(int step) {
+                return step >= 0 && step < STEP_COUNT && done[step];
+            }
+        }
+
+        private DayLoop() {
+        }
+
+        /**
+         * 算出某一天的循环状态。
+         *
+         * @param committed 那天的承诺明细（今天为活数据，历史天为归档快照还原出来的条目）
+         * @param pomodoros 那天的番茄数
+         * @param row       那天的记录行（可为空）
+         */
+        public static State compute(List<CommittedEntry> committed, int pomodoros, RecordRow row) {
+            boolean[] done = new boolean[STEP_COUNT];
+            int count = 0;
+            int completed = 0;
+            if (committed != null) {
+                for (CommittedEntry entry : committed) {
+                    if (entry == null) continue;
+                    count++;
+                    if (entry.completed) completed++;
+                }
+            }
+            done[STEP_PLAN] = count > 0;
+            done[STEP_TRACKED] = pomodoros > 0;
+            done[STEP_RECORDED] = row != null && row.stageDone("recorded");
+            done[STEP_PROCESSED] = row != null && row.stageDone("processed");
+            done[STEP_VISUALIZED] = row != null && row.stageDone("visualized");
+            return new State(done, count, completed, pomodoros);
+        }
+    }
+
+    /** 把一个容器挂成玻璃卡：真实背板模糊 + 圆角。 */
+    private void bindGlassCard(View view, float radiusDp) {
+        if (!(view instanceof GlassCardView)) return;
+        GlassCardView card = (GlassCardView) view;
+        card.setCornerRadiusDp(radiusDp);
+        card.setBackdropProvider(backdropProvider);
+        card.setElevation(0f);
+    }
+
+    /** 回到今天：把所选日期切回今天（与月历上点今天同一条路径）。 */
+    private void backToToday() {
+        if (calendar == null) return;
+        calendar.selectDate(LocalDate.now());
+    }
+
+    /** 五步进度 + 一句人话结论。 */
+    private void renderDayLoop(DayLoop.State state) {
+        if (loopDots != null) {
+            for (int i = 0; i < loopDots.length && i < DayLoop.STEP_COUNT; i++) {
+                boolean done = state.done(i);
+                View dot = loopDots[i];
+                if (dot != null) {
+                    dot.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(
+                            requireContext(), done ? R.color.tomato : R.color.line)));
+                }
+                if (loopLabels[i] != null) {
+                    loopLabels[i].setTextColor(ContextCompat.getColor(requireContext(),
+                            done ? R.color.ink : R.color.muted_ink));
+                }
+            }
+        }
+        if (tvLoopSummary != null) {
+            StringBuilder pending = new StringBuilder();
+            for (int i = 0; i < DayLoop.STEP_COUNT; i++) {
+                if (state.done(i)) continue;
+                if (pending.length() > 0) pending.append('、');
+                pending.append(getString(LOOP_LABEL_RES[i]));
+            }
+            tvLoopSummary.setText(pending.length() == 0
+                    ? getString(R.string.review_loop_all_done)
+                    : getString(R.string.review_loop_pending_fmt, pending.toString()));
+        }
+        if (tvDayConclusion != null) {
+            tvDayConclusion.setText(buildConclusion(state));
+        }
+    }
+
+    /** 当天结论（一句人话）：番茄数 · 承诺完成 · 五步进度。 */
+    private String buildConclusion(DayLoop.State state) {
+        if (state.committedCount == 0 && state.pomodoros == 0 && state.doneCount == 0) {
+            return getString(R.string.review_conclusion_empty);
+        }
+        if (state.committedCount > 0) {
+            return getString(R.string.review_conclusion_fmt, state.pomodoros,
+                    state.completedCount, state.committedCount, state.doneCount);
+        }
+        return getString(R.string.review_conclusion_fmt_no_plan, state.pomodoros, state.doneCount);
+    }
+
+    /** 评估：一句可执行的改进提示（只由当天数据推出，不编造）。 */
+    private String buildCheckHint(RecordRow row) {
+        if (row == null) return "";
+        int error = row.estimateError;
+        int reestimate = row.reestimates;
+        String hint;
+        if (error > 0) {
+            hint = getString(R.string.review_daily_check_hint_over, error);
+        } else if (error < 0) {
+            hint = getString(R.string.review_daily_check_hint_under, -error);
+        } else {
+            hint = getString(R.string.review_daily_check_hint_exact);
+        }
+        if (reestimate > 0) {
+            hint = hint + " " + getString(R.string.review_daily_check_hint_reestimate, reestimate);
+        }
+        return hint;
+    }
+
+    /**
+     * 历史某天的承诺明细：状态里的 dayArchive 归档快照（跨天后当天明细只剩归档）。
+     * 归档条目只留渲染字段，这里按「已消耗 / 预留」的格数还原成承诺条目，口径与当天一致。
+     */
+    private List<CommittedEntry> archivedCommitted(String dateIso) {
+        List<CommittedEntry> out = new ArrayList<CommittedEntry>();
+        Map<String, Object> raw = rawState();
+        if (raw == null) return out;
+        for (Object o : Rules.archivedCommitted(raw, dateIso)) {
+            Map<String, Object> entry = Values.asMap(o);
+            if (entry == null) continue;
+            int reserved = (int) Values.lng(entry, "reserved", 0);
+            int used = (int) Values.lng(entry, "used", 0);
+            if (reserved <= 0) continue;
+            if (used > reserved) used = reserved;
+            List<Slot> slots = new ArrayList<Slot>();
+            for (int i = 0; i < used; i++) slots.add(new Slot(SlotKind.BOX, true));
+            for (int i = used; i < reserved; i++) slots.add(new Slot(SlotKind.BOX, false));
+            out.add(new CommittedEntry(
+                    Values.str(entry, "activityId", ""),
+                    Values.str(entry, "title", ""),
+                    slots,
+                    Values.truthy(entry.get("completed")),
+                    null, null, 0, false, false, null, 0));
+        }
+        return out;
+    }
+
+    /** 本机状态（跨天承诺明细的归档快照在里面）：一次读入，状态变化时失效。 */
+    private Map<String, Object> rawState() {
+        if (!localRawStateLoaded) {
+            localRawStateLoaded = true;
+            localRawState = (controller == null) ? null : controller.localStore().loadState();
+        }
+        return localRawState;
     }
 
     /** AI 复盘卡：打开「AI 分析设置」子页（填模型接口地址、模型名与 API Key）。 */

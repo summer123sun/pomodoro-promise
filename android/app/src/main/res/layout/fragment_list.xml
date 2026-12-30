@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 清单页（清单页视觉还原 §C + §3 布局修复）：参考图版式，严格走正常文档流。
+<!-- 清单页（「今日承诺」板块 + 日期切换）：参考图版式，严格走正常文档流。
      自上而下 —— 顶部插画带（ListHeroView：暖粉奶油半透明天幕 + 柔光太阳 + 幼苗 + 飘叶）
-     → 「今日任务」进度卡（today_panel：玻璃卡，N / M 已完成 + 番茄色圆角进度条 + 鼓励语 + 右上日期与日历图标）
-     → 一周刻度尺（view_week_ruler，保留既有入口）
-     → 「进行中的任务」分组标题行（番茄色圆点 + 粗体标题 + 右侧「查看全部 ›」）
-     → 任务卡列表（task_list_container，每条一张半透明玻璃卡：圆形勾选 / 任务名 / 分类 chip / 期限 / 番茄胶囊）
+     → 「今日承诺」板块头（today_panel：玻璃卡，标题 + 所看日期 + N / M 已完成 + 番茄色圆角进度条 + 鼓励语 + 日期条）
+     → 选任务引导条（没有当前活动时指明下一步）
+     → 承诺任务列表（task_list_container，每条一张半透明玻璃卡：圆形勾选 / 任务名 / 分类 chip / 期限 / 番茄胶囊）
+     → 挑选今日任务卡（commit_panel：勾选待承诺任务 + 提交今日承诺）
      → 「＋ 新建任务」描边胶囊按钮（btn_add_task）
      → 底部汇总胶囊（summary_capsule：今日专注番茄数 · 连续专注分钟数 + 柱状图图标）
      → 紧凑入口行（未来任务 / 全部任务 / 紧急事项；参考图没有但必须可达）。
+
+     日期切换：日期条并入「今日承诺」板块头，点某一天就地切到那一天并展示那天的承诺；
+     历史日期只读（不显示挑选任务卡与新建任务入口）。
 
      底部预留：内容容器 list_content 的 paddingBottom 由 ListFragment 按
      「导航条高度 + 底栏外边距 + 系统底部安全区 inset + 余量」动态写入，
@@ -44,7 +47,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="112dp" />
 
-            <!-- 2) 今日任务进度卡（玻璃卡；上缘压在插画带下沿，形成参考图的叠压关系） -->
+            <!-- 2) 「今日承诺」板块头（玻璃卡；上缘压在插画带下沿，形成参考图的叠压关系） -->
             <com.xy.promisepromise.ui.GlassCardView
                 android:id="@+id/today_panel"
                 android:layout_width="match_parent"
@@ -62,7 +65,7 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="16dp">
 
-                    <!-- 标题行：左「今日任务」，右动态日期（12月29日 · 周二）+ 日历小图标 -->
+                    <!-- 标题行：左「今日承诺」，右动态日期（12月29日 · 周二）+ 日历小图标 + 回到今天 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -75,7 +78,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:fontFamily="@font/misans"
-                            android:text="@string/list_section_today_tasks"
+                            android:text="@string/list_section_today_promise_title"
                             android:textColor="@color/ink"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -96,6 +99,24 @@
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_calendar" />
+
+                        <TextView
+                            android:id="@+id/btn_back_to_today"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_press_ripple_22"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:paddingStart="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="@string/list_back_to_today"
+                            android:textColor="@color/tomato_text"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <!-- 数字 + 进度条行：左「N / M 已完成」，右番茄色圆角进度条 + 鼓励语 + 幼苗 -->
@@ -178,13 +199,42 @@
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
+
+                    <!-- 日期条（并入「今日承诺」板块：所看日期在板块头里一眼可见，点某天就地切到那一天） -->
+                    <include layout="@layout/view_week_ruler" />
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
 
-            <!-- 3) 一周刻度尺（紧凑一行，保留在今日任务卡下方；今天番茄红细针） -->
-            <include layout="@layout/view_week_ruler" />
+            <!-- 4) 选任务引导条：没有当前活动时指明下一步（没有当前活动时计时页会把人弹回本页） -->
+            <TextView
+                android:id="@+id/tv_pick_guide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_chip_capsule"
+                android:fontFamily="@font/misans"
+                android:lineSpacingExtra="3dp"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="10dp"
+                android:textColor="@color/tomato_text"
+                android:textSize="13sp"
+                android:visibility="gone" />
 
-            <!-- 3.5) 今日承诺卡：待承诺任务勾选 + 直接提交（提交入口不再只藏在「查看全部」弹层里） -->
+            <!-- 5) 承诺任务列表（每条一张半透明玻璃卡，由 ListFragment.bindTaskRow 绑定） -->
+            <LinearLayout
+                android:id="@+id/task_list_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical" />
+
+            <!-- 5.5) 挑选今日任务卡：待承诺任务勾选 + 直接提交（提交入口不再只藏在「查看全部」弹层里） -->
             <com.xy.promisepromise.ui.GlassCardView
                 android:id="@+id/commit_panel"
                 android:layout_width="match_parent"
@@ -265,81 +315,6 @@
                         android:textSize="16sp" />
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
-
-            <!-- 4) 「进行中的任务」分组标题行 -->
-            <LinearLayout
-                android:id="@+id/section_header"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginEnd="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:id="@+id/section_dot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_dot" />
-
-                <TextView
-                    android:id="@+id/tv_section_title"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/misans"
-                    android:text="@string/list_section_ongoing_title"
-                    android:textColor="@color/ink"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btn_view_all"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_press_ripple_22"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/misans"
-                    android:paddingStart="10dp"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="4dp"
-                    android:paddingBottom="6dp"
-                    android:text="@string/list_view_all"
-                    android:textColor="@color/muted_ink"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <!-- 4.5) 选任务引导条：没有当前活动时指明下一步（没有当前活动时计时页会把人弹回本页） -->
-            <TextView
-                android:id="@+id/tv_pick_guide"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_chip_capsule"
-                android:fontFamily="@font/misans"
-                android:lineSpacingExtra="3dp"
-                android:paddingStart="14dp"
-                android:paddingTop="10dp"
-                android:paddingEnd="14dp"
-                android:paddingBottom="10dp"
-                android:textColor="@color/tomato_text"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <!-- 5) 任务卡列表（每条一张半透明玻璃卡，由 ListFragment.bindTaskRow 绑定） -->
-            <LinearLayout
-                android:id="@+id/task_list_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="16dp"
-                android:orientation="vertical" />
 
             <!-- 6) 「＋ 新建任务」描边胶囊按钮（复用既有新建任务入口：进入今日任务清单页并展开新建表单） -->
             <TextView

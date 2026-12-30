@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 回顾页日期选择器（项目主题自绘，替代系统 DatePickerDialog）：
+     暖奶油纸底圆角卡 + 珊瑚色选中与主行动色。
+     结构：月份导航（‹ 2026年12月 ›）→ 星期表头（周日起始，与 ui/GlassCalendarView 一致）
+     → 6×7 日期网格 → 取消 / 今天 / 确定。
+     网格行与日期格在 ReviewDatePickerDialog 里按月生成（未来日置灰不可选）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:id="@+id/rp_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_review_date_picker"
+        android:elevation="12dp"
+        android:orientation="vertical"
+        android:outlineAmbientShadowColor="@color/glass_shadow"
+        android:outlineSpotShadowColor="@color/glass_shadow"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+
+        <!-- 月份导航 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:id="@+id/rp_prev"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_press_ripple_22"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="@color/ink"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/rp_month_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:textColor="@color/ink"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/rp_next"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/bg_press_ripple_22"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:text="›"
+                android:textColor="@color/ink"
+                android:textSize="24sp" />
+        </FrameLayout>
+
+        <!-- 星期表头（周日起始，代码按 calendar_weekdays 填充） -->
+        <LinearLayout
+            android:id="@+id/rp_weekdays"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:orientation="horizontal" />
+
+        <!-- 日期网格（6 行 × 7 列，代码按月生成） -->
+        <LinearLayout
+            android:id="@+id/rp_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:orientation="vertical" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/line" />
+
+        <!-- 取消 / 今天 / 确定 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/rp_cancel"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_review_picker_action"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:text="@string/review_picker_cancel"
+                android:textColor="@color/ink"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/rp_today"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_review_picker_action"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:text="@string/review_picker_today"
+                android:textColor="@color/tomato_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/rp_confirm"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_review_picker_action_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:text="@string/review_picker_confirm"
+                android:textColor="@color/on_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

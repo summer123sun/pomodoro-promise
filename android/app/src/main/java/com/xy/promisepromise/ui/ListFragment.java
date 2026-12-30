@@ -47,6 +47,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.engine.Rules;
+import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.model.ActivityItem;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.CommittedEntry;
@@ -67,21 +69,24 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 清单页（清单页重排 · 本轮 §C）：按参考图版式重排为「顶部插画带 → 今日任务进度卡 → 进行中的任务（标题行 + 任务卡列表）
- * → 紧凑入口行 → ＋新建任务描边按钮 → 底部汇总胶囊」。
+ * 清单页（「今日承诺」板块 + 日期切换）：「顶部插画带 → 今日承诺板块头 → 承诺任务列表 → 挑选今日任务卡
+ * → ＋新建任务描边按钮 → 底部汇总胶囊」。
  *
  * 结构：
  *   1) 顶部插画带 list_hero（ListHeroView 自绘：暖粉奶油渐变 + 柔光太阳 + 幼苗 + 飘叶，向页面底端淡出）；
- *   2) 今日任务进度卡 today_panel（暖白玻璃 GlassPanelDrawable.warmWhite）：
- *      左「N / M 已完成」（N = 今日承诺任务数，M = 已完成数）+ 右 TodayProgressView 番茄色圆角进度条 +
- *      鼓励语（有进度 / 全部完成 / 尚无承诺 三态）+ 右上动态日期与日历图标；
- *   3) 一周刻度尺 view_week_ruler（紧凑一行，保留在今日任务卡下方，纯装饰）；
- *   4) 「进行中的任务」分组标题行 section_header（番茄色圆点 + 粗体标题 + 右侧「查看全部 ›」→ 全部任务弹层）；
- *   5) 任务卡列表 task_list_container（每条一张暖白玻璃卡：圆形勾选 / 任务名 / 分类 chip / 计划时间 / 番茄胶囊）：
+ *   2) 「今日承诺」板块头 today_panel（暖白玻璃 GlassCardView）：
+ *      标题（今天 / 所看日期）+ 左「N / M 已完成」（N = 承诺任务数，M = 已完成数）+ TodayProgressView 番茄色圆角进度条 +
+ *      鼓励语（有进度 / 全部完成 / 尚无承诺 三态）+ 右上动态日期与日历图标 + 「回到今天」入口 + 一周刻度尺 view_week_ruler；
+ *   3) 选任务引导条 tv_pick_guide（没有当前活动时指明下一步；看历史日期时改为只读提示）；
+ *   4) 承诺任务列表 task_list_container（每条一张暖白玻璃卡：圆形勾选 / 任务名 / 分类 chip / 计划时间 / 番茄胶囊）：
  *      点卡片进任务详情，长按卡片设为当前活动（POST /api/today/pick，计时中锁定提示），点圆圈完成 / 撤销完成；
- *   6) 紧凑入口行 entry_pills_row：未来任务 / 全部任务 / 紧急事项三个入口（参考图没有，但必须保持可达）；
- *   7) 「＋ 新建任务」描边按钮 btn_add_task（进入今日任务清单页并展开新建表单，复用既有新建入口）；
- *   8) 底部汇总胶囊 summary_capsule：今日专注番茄数 + 连续专注分钟数 + 柱状图图标。
+ *   5) 挑选今日任务卡 commit_panel（勾选待承诺任务 + 提交今日承诺）；
+ *   6) 「＋ 新建任务」描边按钮 btn_add_task（进入今日任务清单页并展开新建表单，复用既有新建入口）；
+ *   7) 底部汇总胶囊 summary_capsule：专注番茄数 + 连续专注分钟数 + 柱状图图标；
+ *   8) 紧凑入口行 entry_pills_row：未来任务 / 全部任务 / 紧急事项三个入口（参考图没有，但必须保持可达）。
+ *
+ * 日期切换：点日期条上的某一天就地切到那一天并展示那天的承诺（不再跳回顾页）；
+ * 历史与未来日期只读（不能提交承诺 / 勾选完成 / 编辑删除），跨天的承诺明细来自状态里的 dayArchive 归档快照。
  *
  * 任务新建 / 编辑 / 删除仍在今日任务清单页（TaskDetailActivity，PLAN-13 G1）；原 showActivityDialog 保留供内部兼容。
  */
@@ -100,6 +105,21 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private static final int BOTTOM_RESERVE_EXTRA_DP = 20;
 
     private AppController controller;
+
+    /** 任务行数据：今天的活数据与历史归档快照统一成同一形状，供 bindTaskRow 渲染。 */
+    private static final class TaskRow {
+        String activityId = "";
+        String title = "";
+        /** 分类标记（unplanned / today / planned / anytime）。 */
+        String category = Rules.CAT_ANYTIME;
+        /** 活动期限（yyyy-MM-dd 或 null）。 */
+        String deadline;
+        boolean completed;
+        /** 是否是计时页的当前任务（只有今天有）。 */
+        boolean current;
+        int used;
+        int reserved;
+    }
 
     // ---- 滚动容器 ----
     private ScrollView listScroll;
@@ -145,13 +165,16 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 }
             };
 
-    // ---- 顶部插画带 / 今日任务进度卡 ----
+    // ---- 顶部插画带 / 「今日承诺」板块头 ----
     private ListHeroView listHero;
     private View todayPanel;
+    private TextView tvTodayTitle;
     private TextView tvActivityDate;
     private TextView tvTodayRatio;
     private TextView tvTodayEncourage;
     private TodayProgressView todayProgress;
+    /** 「回到今天」入口（所看日期不是今天时可见）。 */
+    private View btnBackToToday;
 
     // ---- 任务卡列表 ----
     private LinearLayout taskListContainer;
@@ -159,6 +182,19 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private String selectedActivityId;
     private String lastStateCurrentId;
     private String lastCardsSignature;
+
+    // ---- 日期切换 ----
+    /** 当前查看的日期（yyyy-MM-dd）；null 表示跟随今天。 */
+    private String viewDate;
+    /** 历史日期下的承诺明细快照（来自状态里的 dayArchive）。 */
+    private final List<TaskRow> dayRows = new ArrayList<TaskRow>();
+    /** 历史日期的快照是否已从状态里读出来。 */
+    private boolean dayRowsLoaded;
+    /** 日期条各列的日号（用于切换选中态）。 */
+    private final List<TextView> weekDayNumbers = new ArrayList<TextView>();
+    /** 日期条各列对应的日期。 */
+    private final List<LocalDate> weekDates = new ArrayList<LocalDate>();
+    private HorizontalScrollView rulerScroll;
 
     // ---- 紧凑入口 / 新建任务 / 底部汇总 ----
     private View cardFuture;
@@ -176,7 +212,6 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private TextView tvCommitMore;
     private MaterialButton btnCommitMain;
     private View btnAddTask;
-    private View btnViewAll;
     private View summaryCapsule;
     private TextView tvSummary;
 
@@ -260,13 +295,14 @@ public class ListFragment extends Fragment implements AppController.Listener {
         });
         applyBottomReserve(0);
         todayPanel = v.findViewById(R.id.today_panel);
+        tvTodayTitle = v.findViewById(R.id.tv_today_title);
         tvActivityDate = v.findViewById(R.id.tv_activity_date);
         tvTodayRatio = v.findViewById(R.id.tv_today_ratio);
         tvTodayEncourage = v.findViewById(R.id.tv_today_encourage);
         todayProgress = v.findViewById(R.id.today_progress);
+        btnBackToToday = v.findViewById(R.id.btn_back_to_today);
         taskListContainer = v.findViewById(R.id.task_list_container);
         btnAddTask = v.findViewById(R.id.btn_add_task);
-        btnViewAll = v.findViewById(R.id.btn_view_all);
         summaryCapsule = v.findViewById(R.id.summary_capsule);
         tvSummary = v.findViewById(R.id.tv_summary);
 
@@ -339,12 +375,12 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 }
             });
         }
-        // 「查看全部 ›」：打开全部任务弹层
-        if (btnViewAll != null) {
-            btnViewAll.setOnClickListener(new View.OnClickListener() {
+        // 「回到今天」：从历史 / 未来日期回到今天（恢复可编辑状态）
+        if (btnBackToToday != null) {
+            btnBackToToday.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    showActivitiesSheet();
+                    backToToday();
                 }
             });
         }
@@ -354,7 +390,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
         Motion.pressSquash(cardActivities);
         Motion.pressSquash(cardUrgent);
         Motion.pressSquash(btnAddTask);
-        Motion.pressSquash(btnViewAll);
+        Motion.pressSquash(btnBackToToday);
 
         v.post(new Runnable() {
             @Override
@@ -389,14 +425,16 @@ public class ListFragment extends Fragment implements AppController.Listener {
     /**
      * 日期条：可左右滑动浏览的一串日期（10 周 = 70 天，首屏把今天滚到中间）。
      * 每列 = 周几 + 日号 + 圆点；今天上方番茄红细针 + tomato_text 加粗；
-     * 点某一天跳到回顾页并选中该日（不再只能一周一周翻）。
+     * 点某一天就地切换清单页所看的日期（不再跳回顾页），当前所看的日期有番茄色胶囊高亮。
      */
     private void setupWeekRuler(View root) {
         weekRuler = root.findViewById(R.id.week_ruler);
-        final HorizontalScrollView rulerScroll = root.findViewById(R.id.week_ruler_scroll);
+        rulerScroll = root.findViewById(R.id.week_ruler_scroll);
         if (!(weekRuler instanceof LinearLayout)) return;
         LinearLayout ruler = (LinearLayout) weekRuler;
         ruler.removeAllViews();
+        weekDayNumbers.clear();
+        weekDates.clear();
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         LocalDate today = LocalDate.now();
         LocalDate start = today.minusDays(WEEK_STRIP_LEAD_DAYS);
@@ -429,16 +467,18 @@ public class ListFragment extends Fragment implements AppController.Listener {
             column.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    openReviewFor(day);
+                    selectDate(day);
                 }
             });
             ruler.addView(column);
+            weekDayNumbers.add(dayNumber);
+            weekDates.add(day);
         }
+        updateWeekRulerSelection();
         // 首帧布局完成后把今天滚到中间（滚动条本身不常驻，靠手指拖动浏览）
         if (rulerScroll != null) {
             final int todayIndex = (int) ChronoUnit.DAYS.between(start, today);
             final int colWidth = dp(46);
-            final int colPad = dp(16);
             rulerScroll.getViewTreeObserver().addOnGlobalLayoutListener(
                     new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
                         @Override
@@ -448,7 +488,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
                             // 列还没排好时用固定列宽推算，滚到今天为止
                             int left = (column != null && column.getLeft() > 0)
                                     ? column.getLeft()
-                                    : colPad + todayIndex * colWidth;
+                                    : todayIndex * colWidth;
                             int target = left - (viewport - colWidth) / 2;
                             if (viewport > 0 && target > 0) {
                                 rulerScroll.scrollTo(target, 0);
@@ -459,12 +499,109 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
     }
 
-    /** 点日期条上的某一天：跳到回顾页并选中该日。 */
-    private void openReviewFor(LocalDate date) {
-        if (getActivity() instanceof MainActivity) {
-            MainActivity activity = (MainActivity) getActivity();
-            activity.setPendingReviewDate(date);
-            activity.selectTab(R.id.nav_review);
+    /** 日期条选中态：当前所看的日期用番茄色胶囊高亮，今天另外保留细针与加粗。 */
+    private void updateWeekRulerSelection() {
+        LocalDate selected = viewLocalDate();
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < weekDayNumbers.size(); i++) {
+            TextView number = weekDayNumbers.get(i);
+            LocalDate day = weekDates.get(i);
+            if (selected != null && selected.equals(day)) {
+                number.setBackgroundResource(R.drawable.bg_chip_capsule);
+                number.setBackgroundTintList(ColorStateList.valueOf(color(R.color.tomato)));
+                number.setTextColor(color(R.color.on_primary));
+                number.setPadding(dp(7), dp(2), dp(7), dp(2));
+            } else {
+                number.setBackgroundResource(0);
+                number.setBackgroundTintList(null);
+                number.setTextColor(color(day.equals(today) ? R.color.tomato_text : R.color.ink));
+                number.setPadding(0, 0, 0, 0);
+            }
+        }
+    }
+
+    /** 把日期条滚到指定日期（居中显示）。 */
+    private void scrollWeekRulerTo(final LocalDate date) {
+        if (rulerScroll == null || date == null) return;
+        final int index = weekDates.indexOf(date);
+        if (index < 0) return;
+        final int colWidth = dp(46);
+        rulerScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                int viewport = rulerScroll.getWidth();
+                View column = rulerScroll.getChildAt(index);
+                int left = (column != null && column.getLeft() > 0) ? column.getLeft() : index * colWidth;
+                int target = left - (viewport - colWidth) / 2;
+                if (viewport > 0 && target > 0) rulerScroll.scrollTo(target, 0);
+            }
+        });
+    }
+
+    /**
+     * 点日期条上的某一天：清单页就地切到那一天并展示那天的承诺（不再跳回顾页）。
+     * 历史与未来日期只读；切回今天恢复可编辑状态。
+     */
+    private void selectDate(LocalDate date) {
+        if (date == null || controller == null) return;
+        viewDate = date.equals(LocalDate.now()) ? null : date.toString();
+        dayRowsLoaded = false;
+        updateWeekRulerSelection();
+        scrollWeekRulerTo(date);
+        if (viewDate == null) {
+            render();
+            return;
+        }
+        // 历史 / 未来日期：向引擎取该日数据（顺带触发跨天归档），回来后刷新本页
+        controller.write("GET", "/api/today/day?date=" + viewDate, null, new AppController.WriteCallback() {
+            @Override
+            public void onSuccess(AppState state) {
+                loadDayRows();
+                render();
+            }
+        });
+    }
+
+    /** 「回到今天」：回到今天的可编辑视图。 */
+    private void backToToday() {
+        viewDate = null;
+        dayRowsLoaded = false;
+        updateWeekRulerSelection();
+        scrollWeekRulerTo(LocalDate.now());
+        render();
+    }
+
+    /** 当前所看的日期（null 表示跟随今天）。 */
+    private LocalDate viewLocalDate() {
+        if (viewDate == null) return LocalDate.now();
+        LocalDate d = parseDate(viewDate);
+        return (d == null) ? LocalDate.now() : d;
+    }
+
+    /** 当前是否在看今天（只有今天可编辑）。 */
+    private boolean viewingToday() {
+        return viewDate == null || viewDate.equals(LocalDate.now().toString());
+    }
+
+    /** 读出历史日期的承诺明细快照（状态里的 dayArchive 归档）。 */
+    private void loadDayRows() {
+        dayRows.clear();
+        dayRowsLoaded = true;
+        if (viewDate == null || controller == null) return;
+        Map<String, Object> raw = controller.localStore().loadState();
+        if (raw == null) return;
+        for (Object o : Rules.archivedCommitted(raw, viewDate)) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e == null) continue;
+            TaskRow row = new TaskRow();
+            row.activityId = Values.str(e, "activityId", "");
+            row.title = Values.str(e, "title", "");
+            row.completed = Values.truthy(e.get("completed"));
+            row.used = (int) Values.lng(e, "used", 0);
+            row.reserved = (int) Values.lng(e, "reserved", 0);
+            row.category = Values.str(e, "category", Rules.CAT_ANYTIME);
+            row.deadline = Values.strOrNull(e, "deadline");
+            dayRows.add(row);
         }
     }
 
@@ -473,6 +610,13 @@ public class ListFragment extends Fragment implements AppController.Listener {
      * 提交走既有 /api/today/commit；勾选集合与「全部任务」弹层共用同一个 selected。
      */
     private void renderCommitPanel(AppState s) {
+        if (commitPanel == null) return;
+        if (!viewingToday()) {
+            // 历史 / 未来日期只读：不提供提交入口
+            commitPanel.setVisibility(View.GONE);
+            return;
+        }
+        commitPanel.setVisibility(View.VISIBLE);
         if (commitPendingContainer == null) return;
         commitPendingContainer.removeAllViews();
         List<ActivityItem> pending = new ArrayList<ActivityItem>();
@@ -673,10 +817,19 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
         selected.retainAll(committable);
 
+        // 看历史 / 未来日期时，承诺明细来自状态里的归档快照
+        if (!viewingToday() && !dayRowsLoaded) {
+            loadDayRows();
+        }
+
         syncSelection(s);
         renderTodayCard(s);
         renderTaskList(s);
         renderCommitPanel(s);
+        if (btnAddTask != null) {
+            // 历史 / 未来日期只读：不提供新建入口（新建的是今天的任务）
+            btnAddTask.setVisibility(viewingToday() ? View.VISIBLE : View.GONE);
+        }
         renderEntryCards(s);
         renderUrgentCard(s);
         renderSummary(s);
@@ -746,21 +899,39 @@ public class ListFragment extends Fragment implements AppController.Listener {
     // ---------------- 今日活动总览 + 今日任务卡片舞台 ----------------
 
     /**
-     * 今日任务进度卡（本轮 §C）：左「N / M 已完成」+ 右番茄色圆角进度条 + 鼓励语 + 右上动态日期。
-     * 口径：N = 今日承诺任务数（today.committed 条数），M = 其中已完成数（completed 标记）。
+     * 「今日承诺」板块头：标题（今天 / 所看日期）+ 左「N / M 已完成」+ 右番茄色圆角进度条 + 鼓励语 + 所看日期。
+     * 口径：N = 所看日期的承诺任务数，M = 其中已完成数。
+     * 今天取 today.committed；历史日期取归档快照，没有归档就显示 0 / 0 与中性文案。
      */
     private void renderTodayCard(AppState s) {
-        if (tvActivityDate != null) {
-            LocalDate today = LocalDate.now();
-            String monthDay = String.format(Locale.CHINA, "%d月%d日",
-                    today.getMonthValue(), today.getDayOfMonth());
-            tvActivityDate.setText(getString(R.string.list_date_fmt,
-                    monthDay, WEEKDAYS[today.getDayOfWeek().getValue() - 1]));
+        boolean today = viewingToday();
+        LocalDate view = viewLocalDate();
+        String monthDay = String.format(Locale.CHINA, "%d月%d日",
+                view.getMonthValue(), view.getDayOfMonth());
+        if (tvTodayTitle != null) {
+            tvTodayTitle.setText(today
+                    ? getString(R.string.list_section_today_promise_title)
+                    : getString(R.string.list_promise_title_of_day, monthDay));
         }
-        int total = s.today.committed.size();
+        if (tvActivityDate != null) {
+            tvActivityDate.setText(getString(R.string.list_date_fmt,
+                    monthDay, WEEKDAYS[view.getDayOfWeek().getValue() - 1]));
+        }
+        if (btnBackToToday != null) {
+            btnBackToToday.setVisibility(today ? View.GONE : View.VISIBLE);
+        }
+        int total;
         int done = 0;
-        for (CommittedEntry e : s.today.committed) {
-            if (e.completed) done++;
+        if (today) {
+            total = s.today.committed.size();
+            for (CommittedEntry e : s.today.committed) {
+                if (e.completed) done++;
+            }
+        } else {
+            total = dayRows.size();
+            for (TaskRow r : dayRows) {
+                if (r.completed) done++;
+            }
         }
         if (tvTodayRatio != null) {
             tvTodayRatio.setText(numericText(done + " / " + total, R.font.nunito_bold));
@@ -769,54 +940,91 @@ public class ListFragment extends Fragment implements AppController.Listener {
             todayProgress.setProgress(done, total);
         }
         if (tvTodayEncourage != null) {
-            if (total <= 0) {
-                tvTodayEncourage.setText(R.string.list_encourage_empty);
-            } else if (done >= total) {
-                tvTodayEncourage.setText(R.string.list_encourage_done);
-            } else {
-                tvTodayEncourage.setText(R.string.list_encourage_progress);
-            }
+            tvTodayEncourage.setText(encourageText(today, view, done, total));
         }
     }
 
+    /** 鼓励语：今天与历史 / 未来日期用不同口径，避免把「那天」说成「今天」。 */
+    private String encourageText(boolean today, LocalDate view, int done, int total) {
+        if (today) {
+            if (total <= 0) return getString(R.string.list_encourage_empty);
+            if (done >= total) return getString(R.string.list_encourage_done);
+            return getString(R.string.list_encourage_progress);
+        }
+        if (view.isAfter(LocalDate.now())) return getString(R.string.list_encourage_day_future);
+        if (total <= 0) return getString(R.string.list_encourage_day_empty);
+        if (done >= total) return getString(R.string.list_encourage_day_done);
+        return getString(R.string.list_encourage_day_progress, done, total);
+    }
+
     /**
-     * 任务卡列表（本轮 §C）：today.committed 逐条渲染成纵向玻璃卡。
-     * 签名包含当前活动 id 与每条的完成态 / 番茄进度，只有数据变化才重建列表。
+     * 承诺任务列表：今天取 today.committed，历史日期取归档快照（只读）。
+     * 签名包含所看日期、当前活动 id 与每条的完成态 / 番茄进度，只有数据变化才重建列表。
      */
     private void renderTaskList(AppState s) {
         renderPickGuide(s);
         if (taskListContainer == null) return;
-        final List<CommittedEntry> committed = s.today.committed;
+        final boolean readOnly = !viewingToday();
+        final List<TaskRow> rows = readOnly ? dayRows : rowsFromToday(s);
         StringBuilder sig = new StringBuilder();
+        sig.append(viewDate == null ? "today" : viewDate).append(';');
         sig.append(s.today.currentActivityId).append(';');
-        for (CommittedEntry e : committed) {
-            sig.append(e.activityId).append('|').append(e.title)
-                    .append('|').append(e.completed ? 1 : 0)
-                    .append('|').append(e.usedSlots()).append('/').append(e.reservedBoxes())
+        for (TaskRow r : rows) {
+            sig.append(r.activityId).append('|').append(r.title)
+                    .append('|').append(r.completed ? 1 : 0)
+                    .append('|').append(r.used).append('/').append(r.reserved)
                     .append(';');
         }
         String nextSig = sig.toString();
         if (nextSig.equals(lastCardsSignature)) return;
         lastCardsSignature = nextSig;
         taskListContainer.removeAllViews();
-        if (committed.isEmpty()) {
-            addTaskListEmptyState();
+        if (rows.isEmpty()) {
+            addTaskListEmptyState(readOnly);
             return;
         }
         LayoutInflater inflater = LayoutInflater.from(requireContext());
-        for (CommittedEntry entry : committed) {
-            View row = inflater.inflate(R.layout.item_list_task_row, taskListContainer, false);
-            bindTaskRow(row, entry, s);
-            taskListContainer.addView(row);
+        for (TaskRow row : rows) {
+            View view = inflater.inflate(R.layout.item_list_task_row, taskListContainer, false);
+            bindTaskRow(view, row, s, readOnly);
+            taskListContainer.addView(view);
         }
         // 卡片位置变了，磨砂背板按节流重抓一次
         if (backdropProvider != null) backdropProvider.requestRefresh();
     }
 
+    /** 今天的承诺任务行（活数据）。 */
+    private List<TaskRow> rowsFromToday(AppState s) {
+        List<TaskRow> rows = new ArrayList<TaskRow>();
+        LocalDate today = LocalDate.now();
+        for (CommittedEntry e : s.today.committed) {
+            TaskRow row = new TaskRow();
+            row.activityId = e.activityId;
+            row.title = e.title;
+            row.completed = e.completed;
+            row.used = e.usedSlots();
+            row.reserved = e.reservedBoxes();
+            ActivityItem activity = findActivity(s, e.activityId);
+            row.deadline = (activity == null) ? null : activity.deadline;
+            row.category = Rules.categoryOf(activity != null && activity.unplanned, row.deadline, today.toString());
+            row.current = e.activityId.equals(s.today.currentActivityId);
+            rows.add(row);
+        }
+        return rows;
+    }
+
     /** 任务列表空态：自绘插画 + 引导文案（新建入口由页面下方「＋ 新建任务」按钮承担）。 */
-    private void addTaskListEmptyState() {
+    private void addTaskListEmptyState(boolean readOnly) {
         EmptyStateView empty = new EmptyStateView(requireContext());
-        empty.bind(R.drawable.empty_list, getString(R.string.list_today_empty_hint), "", null);
+        String hint;
+        if (!readOnly) {
+            hint = getString(R.string.list_today_empty_hint);
+        } else if (viewLocalDate().isAfter(LocalDate.now())) {
+            hint = getString(R.string.list_day_future_empty_hint);
+        } else {
+            hint = getString(R.string.list_day_empty_hint);
+        }
+        empty.bind(R.drawable.empty_list, hint, "", null);
         taskListContainer.addView(empty);
     }
 
@@ -828,7 +1036,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
      *  - 计划时间：活动期限（今天 / 明天 / M月d日），无期限显示「未排期」；
      *  - 右侧胶囊：已完成格数 / 预估格数 + 番茄图标（口径同今日总览的 slots 计数）。
      */
-    private void bindTaskRow(View row, final CommittedEntry entry, AppState s) {
+    private void bindTaskRow(View row, final TaskRow data, AppState s, final boolean readOnly) {
         View body = row.findViewById(R.id.task_row_body);
         TodoCheckView check = row.findViewById(R.id.task_check);
         TextView title = row.findViewById(R.id.task_title);
@@ -848,35 +1056,42 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
 
         // 勾选圈配色：已完成绿底白勾；未完成浅描边空心圈
-        if (entry.completed) {
+        if (data.completed) {
             check.setCheckedColors(color(R.color.ok), color(R.color.ok), color(R.color.on_primary));
         } else {
             check.setCheckedColors(color(R.color.tomato), color(R.color.line_strong), color(R.color.on_primary));
         }
         check.setOnCheckedChangeListener(null);
-        check.setChecked(entry.completed, false);
-        check.setContentDescription(getString(R.string.list_check_desc, entry.title));
-        check.setOnCheckedChangeListener(new TodoCheckView.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(TodoCheckView view, boolean isChecked) {
-                onTaskCompleteToggle(entry, isChecked);
-            }
-        });
+        check.setChecked(data.completed, false);
+        check.setContentDescription(getString(R.string.list_check_desc, data.title));
+        if (readOnly) {
+            // 历史 / 未来日期只读：勾选圈只展示状态，不可点击
+            check.setEnabled(false);
+            check.setAlpha(0.7f);
+        } else {
+            check.setEnabled(true);
+            check.setAlpha(1f);
+            check.setOnCheckedChangeListener(new TodoCheckView.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(TodoCheckView view, boolean isChecked) {
+                    onTaskCompleteToggle(data.activityId, isChecked);
+                }
+            });
+        }
 
-        title.setText(entry.title);
-        title.setPaintFlags(entry.completed
+        title.setText(data.title);
+        title.setPaintFlags(data.completed
                 ? (title.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
                 : (title.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
         // 已完成：降低对比度到 muted_ink 级；未完成：ink
-        title.setTextColor(color(entry.completed ? R.color.muted_ink : R.color.ink));
+        title.setTextColor(color(data.completed ? R.color.muted_ink : R.color.ink));
 
-        ActivityItem activity = findActivity(s, entry.activityId);
-        bindTaskChip(chip, activity);
-        bindPlanTime(planTime, clockIcon, activity);
-        bindPomodoroPill(pill, pillText, entry);
+        bindTaskChip(chip, data.category, readOnly);
+        bindPlanTime(planTime, clockIcon, data.deadline, readOnly);
+        bindPomodoroPill(pill, pillText, data.used, data.reserved, data.completed);
 
         if (chipCurrent != null) {
-            boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
+            boolean isCurrent = !readOnly && data.current;
             chipCurrent.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
             chipCurrent.setTextColor(color(R.color.tomato_text));
             chipCurrent.setBackgroundResource(R.drawable.bg_chip_capsule);
@@ -886,13 +1101,21 @@ public class ListFragment extends Fragment implements AppController.Listener {
         body.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                openTaskDetail(entry.activityId);
+                if (readOnly) {
+                    feedback(getString(R.string.list_readonly_hint));
+                    return;
+                }
+                openTaskDetail(data.activityId);
             }
         });
         body.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View view) {
-                onPickCurrent(entry);
+                if (readOnly) {
+                    feedback(getString(R.string.list_readonly_hint));
+                    return true;
+                }
+                onPickCurrent(data);
                 return true;
             }
         });
@@ -908,23 +1131,23 @@ public class ListFragment extends Fragment implements AppController.Listener {
     }
 
     /**
-     * 分类 chip：口径取活动自身字段推导，不另存一套分类数据。
-     * 计划外标记 → 计划外（琥珀）；期限为今天 → 今日（番茄）；期限在未来 → 计划（靛蓝）；无期限 → 随时（绿）。
+     * 分类 chip：口径取活动自身字段推导（计划外标记 / 期限日期），不另存一套分类数据。
+     * 计划外 → 计划外（琥珀）；期限是所看那天 → 今日 / 当日（番茄）；期限更晚 → 计划（靛蓝）；无期限 → 随时（绿）。
      */
-    private void bindTaskChip(TextView chip, ActivityItem activity) {
+    private void bindTaskChip(TextView chip, String category, boolean readOnly) {
         if (chip == null) return;
         String text;
         int bgRes;
         int fgRes;
-        if (activity != null && activity.unplanned) {
+        if (Rules.CAT_UNPLANNED.equals(category)) {
             text = getString(R.string.list_chip_unplanned);
             bgRes = R.color.tile_amber;
             fgRes = R.color.warn_text;
-        } else if (activity != null && isTodayDeadline(activity)) {
-            text = getString(R.string.list_chip_today);
+        } else if (Rules.CAT_TODAY.equals(category)) {
+            text = getString(readOnly ? R.string.list_chip_thatday : R.string.list_chip_today);
             bgRes = R.color.tile_tomato;
             fgRes = R.color.tomato_text;
-        } else if (activity != null && isFutureDeadline(activity)) {
+        } else if (Rules.CAT_PLANNED.equals(category)) {
             text = getString(R.string.list_chip_planned);
             bgRes = R.color.tile_indigo;
             fgRes = R.color.stat_text;
@@ -939,26 +1162,12 @@ public class ListFragment extends Fragment implements AppController.Listener {
         chip.setBackgroundTintList(ColorStateList.valueOf(color(bgRes)));
     }
 
-    /** 活动期限是否为今天（不看完成状态）。 */
-    private boolean isTodayDeadline(ActivityItem a) {
-        if (a == null) return false;
-        LocalDate d = parseDate(a.deadline);
-        return d != null && d.equals(LocalDate.now());
-    }
-
-    /** 活动期限是否在未来（不看完成状态）。 */
-    private boolean isFutureDeadline(ActivityItem a) {
-        if (a == null) return false;
-        LocalDate d = parseDate(a.deadline);
-        return d != null && d.isAfter(LocalDate.now());
-    }
-
-    /** 计划时间：取活动期限（今天 / 明天 / M月d日），无期限显示「未排期」。 */
-    private void bindPlanTime(TextView planTime, ImageView clockIcon, ActivityItem activity) {
+    /** 计划时间：今天取活动期限（今天 / 明天 / M月d日），历史日期只写具体日期；无期限显示「未排期」。 */
+    private void bindPlanTime(TextView planTime, ImageView clockIcon, String deadline, boolean readOnly) {
         if (planTime == null) return;
         String text;
-        if (activity != null && activity.deadline != null && !activity.deadline.trim().isEmpty()) {
-            text = friendlyDate(activity.deadline);
+        if (deadline != null && !deadline.trim().isEmpty()) {
+            text = readOnly ? planDateText(deadline) : friendlyDate(deadline);
         } else {
             text = getString(R.string.list_plan_anytime);
         }
@@ -969,15 +1178,23 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
     }
 
+    /** 历史日期里的期限文案：只写具体日期（「今天 / 明天」相对当下会误导）。 */
+    private String planDateText(String iso) {
+        LocalDate d = parseDate(iso);
+        if (d == null) return iso;
+        if (d.getYear() == LocalDate.now().getYear()) {
+            return String.format(Locale.CHINA, "%d月%d日", d.getMonthValue(), d.getDayOfMonth());
+        }
+        return d.toString();
+    }
+
     /** 右侧番茄胶囊：已完成格数 / 预估格数（口径同今日总览的 slots 计数）。 */
-    private void bindPomodoroPill(View pill, TextView pillText, CommittedEntry entry) {
-        int used = entry.usedSlots();
-        int reserved = entry.reservedBoxes();
+    private void bindPomodoroPill(View pill, TextView pillText, int used, int reserved, boolean completed) {
         if (pillText == null) return;
         pillText.setText(numericText(used + " / " + reserved, R.font.nunito_bold));
         int bgRes;
         int fgRes;
-        if (entry.completed) {
+        if (completed) {
             bgRes = R.color.tile_teal;
             fgRes = R.color.ok_text;
         } else if (used > 0) {
@@ -996,10 +1213,10 @@ public class ListFragment extends Fragment implements AppController.Listener {
     }
 
     /** 任务卡勾选：完成 / 撤销完成（沿用引擎 today/finish 与 today/undo-finish 语义）。 */
-    private void onTaskCompleteToggle(CommittedEntry entry, boolean completed) {
-        if (controller == null || entry == null) return;
+    private void onTaskCompleteToggle(String activityId, boolean completed) {
+        if (controller == null || activityId == null) return;
         Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("activityId", entry.activityId);
+        body.put("activityId", activityId);
         controller.write("POST", completed ? "/api/today/finish" : "/api/today/undo-finish", body);
     }
 
@@ -1035,10 +1252,10 @@ public class ListFragment extends Fragment implements AppController.Listener {
     /**
      * 长按任务卡：设为当前活动（沿用原 pick 语义：计时运行 / 暂停中给锁定提示，已完成的任务不再切换）。
      */
-    private void onPickCurrent(CommittedEntry entry) {
+    private void onPickCurrent(TaskRow data) {
         AppState s = controller == null ? null : controller.state();
-        if (s == null || entry == null) return;
-        if (entry.completed) {
+        if (s == null || data == null) return;
+        if (data.completed) {
             feedback(getString(R.string.list_pick_done_hint));
             return;
         }
@@ -1046,9 +1263,9 @@ public class ListFragment extends Fragment implements AppController.Listener {
             feedback(getString(R.string.today_pick_lock_reason));
             return;
         }
-        if (entry.activityId.equals(s.today.currentActivityId)) return;
+        if (data.current) return;
         Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("activityId", entry.activityId);
+        body.put("activityId", data.activityId);
         controller.write("POST", "/api/today/pick", body);
     }
 
@@ -1061,6 +1278,16 @@ public class ListFragment extends Fragment implements AppController.Listener {
      */
     private void renderPickGuide(AppState s) {
         if (tvPickGuide == null) return;
+        if (!viewingToday()) {
+            // 历史 / 未来日期：只读提示（替代选任务引导）
+            tvPickGuide.setVisibility(View.VISIBLE);
+            tvPickGuide.setBackgroundTintList(ColorStateList.valueOf(color(R.color.tile_indigo)));
+            tvPickGuide.setTextColor(color(R.color.stat_text));
+            tvPickGuide.setText(viewLocalDate().isAfter(LocalDate.now())
+                    ? getString(R.string.list_readonly_hint_future)
+                    : getString(R.string.list_readonly_hint));
+            return;
+        }
         if (s.today.currentActivityId != null) {
             tvPickGuide.setVisibility(View.GONE);
             return;
@@ -1097,7 +1324,8 @@ public class ListFragment extends Fragment implements AppController.Listener {
     }
 
     private void renderUrgentCard(AppState s) {
-        int total = s.today.unplannedUrgent.size();
+        // 紧急事项是当天的清单；看历史日期时没有对应数据，显示中性值
+        int total = viewingToday() ? s.today.unplannedUrgent.size() : 0;
         if (tvUrgentSummary != null) {
             tvUrgentSummary.setText(countText(total));
         }
@@ -1113,6 +1341,21 @@ public class ListFragment extends Fragment implements AppController.Listener {
      */
     private void renderSummary(AppState s) {
         if (tvSummary == null) return;
+        if (!viewingToday()) {
+            // 历史日期：番茄数取 records 里那天的聚合量，没有就显示 0
+            String date = viewDate == null ? LocalDate.now().toString() : viewDate;
+            int pomos = 0;
+            for (RecordRow row : s.records) {
+                if (row != null && date.equals(row.date)) {
+                    pomos = row.pomodoros;
+                    break;
+                }
+            }
+            int dayMinutes = pomos * Math.max(1, s.settings.pomodoroMinutes);
+            tvSummary.setText(numericText(
+                    getString(R.string.list_summary_day_fmt, pomos, dayMinutes), R.font.nunito_bold));
+            return;
+        }
         int pomos = s.today.pomodorosCompleted;
         int minutes = streakDays(s) * Math.max(1, s.settings.pomodoroMinutes);
         tvSummary.setText(numericText(
@@ -1683,6 +1926,11 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private void onStartFocusClick() {
         AppState s = controller == null ? null : controller.state();
         if (s == null) return;
+        if (!viewingToday()) {
+            // 历史 / 未来日期只读：开始专注要走今天
+            feedback(getString(R.string.list_readonly_hint));
+            return;
+        }
         MainActivity activity = (getActivity() instanceof MainActivity) ? (MainActivity) getActivity() : null;
         if (isTimerBusy(s)) {
             if (activity != null) activity.selectTab(R.id.nav_today);
@@ -1743,15 +1991,54 @@ public class ListFragment extends Fragment implements AppController.Listener {
     }
 
     private void commitSelection() {
+        if (!viewingToday()) {
+            // 历史 / 未来日期只读：不能提交承诺（承诺只对今天生效）
+            feedback(getString(R.string.list_readonly_hint));
+            return;
+        }
         if (selected.isEmpty()) {
             feedback(getString(R.string.list_commit_need_one));
             return;
         }
+        final List<String> ids = new ArrayList<String>(selected);
         Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("activityIds", new ArrayList<String>(selected));
-        controller.write("POST", "/api/today/commit", body);
+        body.put("activityIds", ids);
+        controller.write("POST", "/api/today/commit", body, new AppController.WriteCallback() {
+            @Override
+            public void onSuccess(AppState state) {
+                syncCurrentTaskAfterCommit(state, ids);
+            }
+        });
         selected.clear();
         updateCommitButton();
+    }
+
+    /**
+     * 提交今日承诺后自动关联计时器：把最后提交的那个任务设为计时页的当前任务。
+     * 只在「看的是今天」且「计时器没在跑」时生效；
+     * 计时进行中（running / paused）不抢当前任务，只提交承诺并给出提示。
+     */
+    private void syncCurrentTaskAfterCommit(AppState state, List<String> ids) {
+        if (state == null || ids == null || ids.isEmpty()) return;
+        if (!viewingToday()) return;
+        if (state.timer != null && (state.timer.isRunning() || state.timer.isPaused())) {
+            feedback(getString(R.string.list_commit_timer_busy));
+            return;
+        }
+        String last = ids.get(ids.size() - 1);
+        boolean committed = false;
+        for (CommittedEntry e : state.today.committed) {
+            if (last.equals(e.activityId)) {
+                committed = true;
+                if (e.completed) return;
+                break;
+            }
+        }
+        if (!committed) return;
+        if (last.equals(state.today.currentActivityId)) return;
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("activityId", last);
+        controller.write("POST", "/api/today/pick", body);
     }
 
     /** 行菜单（长按 / ⋮）：编辑或删除（删除带二次确认） */

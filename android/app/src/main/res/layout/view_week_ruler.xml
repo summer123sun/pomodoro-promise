@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 一周刻度尺（PLAN-11 §1 / §4.1 / E1）：周一~周日 7 个刻度列由 ListFragment.setupWeekRuler 动态填充（纯装饰无点击）。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/week_ruler"
+<!-- 日期条（本周改造）：可左右滑动浏览的一串日期（10 周），由 ListFragment.setupWeekRuler 动态填充。
+     横向滚动容器 + 内部等宽日期列；点某一天跳到回顾页并选中该日。 -->
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/week_ruler_scroll"
     android:layout_width="match_parent"
     android:layout_height="54dp"
-    android:gravity="bottom"
-    android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="4dp" />
+    android:clipToPadding="false"
+    android:overScrollMode="never"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/week_ruler"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:gravity="bottom"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="4dp" />
+</HorizontalScrollView>

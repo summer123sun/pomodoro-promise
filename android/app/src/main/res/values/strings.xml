@@ -48,8 +48,8 @@
     <string name="today_pick_desc">设为当前活动：%1$s</string>
     <string name="today_current_desc">当前活动：%1$s</string>
     <string name="today_need_current">还没有当前活动：点一张任务卡开始专注</string>
-    <string name="list_pick_guide_task">还没有当前活动：点下面任意一张任务卡 → 开始专注</string>
-    <string name="list_pick_guide_commit">还没有今日承诺：先在「未来任务」里勾选一个并提交，再到计时页开始专注</string>
+    <string name="list_pick_guide_task">还没有当前活动：到计时页点「开始任务」，在弹窗里挑一个</string>
+    <string name="list_pick_guide_commit">还没有今日承诺：在下面「今日承诺」卡里勾选并提交</string>
     <string name="today_need_reestimate_int">请输入大于 0 的整数</string>
     <string name="today_void_title">放弃当前番茄钟？</string>
     <string name="today_void_message">该钟将作废，不计入任何统计。</string>
@@ -390,7 +390,7 @@
     <string name="interrupt_external">外部打断（别人 / 突发事情）</string>
     <string name="interrupt_cancel">取消（继续专注）</string>
     <string name="sheet_today_title">今日番茄</string>
-    <string name="sheet_today_pick_title">设置当前任务</string>
+    <string name="sheet_today_pick_title">今日任务 · 设为当前 / 调顺序</string>
     <string name="sheet_today_no_committed">今日还没有承诺任务，先去清单设计任务或提交今日承诺。</string>
     <string name="sheet_today_go_list">去清单</string>
     <string name="sheet_today_close">关闭</string>
@@ -475,6 +475,7 @@
     <string name="timer_action_resume">继续</string>
     <string name="timer_action_complete">完成</string>
     <string name="timer_action_more">更多</string>
+    <string name="timer_actions_title">专注控制</string>
     <!-- 回顾页「每日记录」卡右侧入口（设计稿 §3.4） -->
     <string name="review_view_history">查看历史 ›</string>
 
@@ -557,4 +558,52 @@
     <string name="list_pick_done_hint">已完成的任务不能再设为当前活动</string>
     <string name="list_count_fmt">%1$d 项</string>
     <string name="list_count_empty">—</string>
+
+    <!-- 计时页：任务选择弹窗（弹窗内挑任务 + 调顺序） -->
+    <string name="timer_btn_pick_task">选择任务</string>
+    <string name="timer_pick_title">选择今日任务</string>
+    <string name="timer_pick_hint">点一行把它设为当前任务；用 ↑ ↓ 调整今日的顺序。已完成的任务不在列表里。</string>
+    <string name="timer_pick_empty">今天还没有承诺任务。先到清单页提交今日承诺，再回到这里开始专注。</string>
+    <string name="timer_pick_meta">已用 %1$d / 预估 %2$d 个番茄</string>
+    <string name="timer_pick_up_desc">上移</string>
+    <string name="timer_pick_down_desc">下移</string>
+    <string name="timer_pick_start">开始任务</string>
+    <string name="timer_pick_close">关闭</string>
+    <string name="timer_pick_need_select">先选一个任务再开始</string>
+    <string name="timer_pick_order_saved">顺序已保存</string>
+
+    <!-- 清单页：今日承诺入口上移到主界面 + 可滑动日期条 -->
+    <string name="list_commit_panel_title">今日承诺</string>
+    <string name="list_commit_panel_hint">勾选今天要投入的任务，再提交为今日承诺。</string>
+    <string name="list_commit_panel_empty">所有任务都已在今日承诺里。</string>
+    <string name="list_commit_panel_more">还有 %1$d 项，去「全部任务」里挑</string>
+    <string name="list_commit_panel_desc">待承诺任务</string>
+    <string name="list_week_ruler_desc">日期条，可左右滑动浏览</string>
+    <string name="list_week_ruler_day_desc">%1$s %2$d 日</string>
+    <string name="list_week_ruler_open_review">查看 %1$s 的回顾</string>
+
+    <!-- 回顾页：手动选日期 + 今日回顾扩展（跟踪/记录/处理/可视化 + 评估/应用） -->
+    <string name="review_pick_date">选择日期</string>
+    <string name="review_pick_date_title">选择回顾日期</string>
+    <string name="review_daily_card_title">今日回顾 · 五步与两问</string>
+    <string name="review_daily_card_hint">跟踪 → 记录 → 处理 → 可视化，再回到「计划」修正明天的预估。</string>
+    <string name="review_daily_stat_pomodoros">完成番茄</string>
+    <string name="review_daily_stat_interrupt">中断次数</string>
+    <string name="review_daily_stat_avg">每番茄中断</string>
+    <string name="review_daily_matrix_title">承诺 × 活动 进度矩阵</string>
+    <string name="review_daily_matrix_hint">○ 是还没消耗的预估格，★ 是已经完成的番茄。某条活动空圈偏多，说明这条预估偏乐观，该拆小一点。</string>
+    <string name="review_daily_matrix_empty">今天还没有承诺任务，矩阵为空。</string>
+    <string name="review_daily_check_title">评估 · 实际与预期差多少</string>
+    <string name="review_daily_check_fmt">承诺完成率 %1$d%% · 高估活动 %2$d 项 · 近 %3$d 天日均 %4$s 个番茄</string>
+    <string name="review_daily_check_empty">还没有可评估的数据。</string>
+    <string name="review_daily_check_other">这一天记录了 %1$d 个番茄 · 预估偏差 %2$d · 追加预估 %3$d 次</string>
+    <string name="review_daily_act_title">应用 · 写下收获与改进</string>
+    <string name="review_daily_gain_hint">今天得到的最有价值的知识是什么？</string>
+    <string name="review_daily_improve_hint">明天要改哪一件事？</string>
+    <string name="review_daily_save">保存笔记</string>
+    <string name="review_daily_saved">已保存今日笔记</string>
+    <string name="review_daily_star">★</string>
+    <string name="review_daily_circle">○</string>
+    <string name="review_daily_over">高估</string>
+    <string name="review_daily_not_today">承诺矩阵只记录当天的承诺。</string>
 </resources>

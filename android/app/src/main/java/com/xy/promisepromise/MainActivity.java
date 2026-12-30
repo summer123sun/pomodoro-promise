@@ -22,6 +22,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import java.time.LocalDate;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -70,6 +72,8 @@ public class MainActivity extends AppCompatActivity {
     /** PLAN-12 F1：任务详情页「开始专注 / 回到计时」返回主界面时切到计时 Tab */
     public static final String EXTRA_SELECT_TAB = "select_tab";
     public static final String TAB_TODAY = "nav_today";
+    /** 跨页传参：清单页点某一天 → 回顾页选中该日（回顾页 Fragment 每次切页都重建，靠这个持有者传过去）。 */
+    private LocalDate pendingReviewDate;
     /** 底栏 Tab 顺序（与 menu_bottom_nav 一致：清单第一 / 计时 / 回顾 / 设置；指示器按此计算位置） */
     private static final int[] TAB_IDS = {
             R.id.nav_list, R.id.nav_today, R.id.nav_review, R.id.nav_settings
@@ -435,6 +439,18 @@ public class MainActivity extends AppCompatActivity {
             tx.setCustomAnimations(R.anim.fade_in, R.anim.fade_out);
         }
         tx.replace(R.id.container, fragment).addToBackStack(tag).commit();
+    }
+
+    /** 清单页日期条点某一天：把该日传给回顾页（下次进入回顾页时生效）。 */
+    public void setPendingReviewDate(LocalDate date) {
+        pendingReviewDate = date;
+    }
+
+    /** 取走待显示的回顾日期（只生效一次）。 */
+    public LocalDate consumePendingReviewDate() {
+        LocalDate date = pendingReviewDate;
+        pendingReviewDate = null;
+        return date;
     }
 
     /** 供各 Fragment 取得全局控制器 */

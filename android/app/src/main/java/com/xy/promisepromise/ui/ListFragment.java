@@ -29,6 +29,7 @@ import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -87,6 +88,12 @@ import java.util.Set;
 public class ListFragment extends Fragment implements AppController.Listener {
 
     private static final String[] WEEKDAYS = { "周一", "周二", "周三", "周四", "周五", "周六", "周日" };
+    /** 日期条长度（天）：10 周，可左右滑动浏览。 */
+    private static final int WEEK_STRIP_DAYS = 70;
+    /** 日期条起点比今天早多少天（今天后面留更多，方便翻到将来）。 */
+    private static final int WEEK_STRIP_LEAD_DAYS = 21;
+    /** 今日承诺卡最多列出几条待承诺任务。 */
+    private static final int COMMIT_PANEL_MAX = 6;
     /** 悬浮底栏的下外边距（dp），与 MainActivity.NAV_BOTTOM_MARGIN_DP 一致。 */
     private static final int NAV_BOTTOM_MARGIN_DP = 14;
     /** 底部预留的额外余量（dp）：内容滚到底后与底栏之间留一点呼吸。 */
@@ -162,6 +169,12 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private TextView tvUrgentSummary;
     /** 选任务引导条：没有当前活动时指明下一步该做什么。 */
     private TextView tvPickGuide;
+    /** 今日承诺卡：提交入口上移到主界面（勾选待承诺任务 → 直接提交）。 */
+    private View commitPanel;
+    private LinearLayout commitPendingContainer;
+    private TextView tvCommitHint;
+    private TextView tvCommitMore;
+    private MaterialButton btnCommitMain;
     private View btnAddTask;
     private View btnViewAll;
     private View summaryCapsule;
@@ -279,6 +292,25 @@ public class ListFragment extends Fragment implements AppController.Listener {
         cardUrgent = v.findViewById(R.id.card_urgent);
         tvUrgentSummary = v.findViewById(R.id.tv_urgent_summary);
         tvPickGuide = v.findViewById(R.id.tv_pick_guide);
+        commitPanel = v.findViewById(R.id.commit_panel);
+        commitPendingContainer = v.findViewById(R.id.commit_pending_container);
+        tvCommitHint = v.findViewById(R.id.tv_commit_hint);
+        tvCommitMore = v.findViewById(R.id.tv_commit_more);
+        btnCommitMain = v.findViewById(R.id.btn_commit_main);
+        if (commitPanel instanceof GlassCardView) {
+            GlassCardView card = (GlassCardView) commitPanel;
+            card.setCornerRadiusDp(24f);
+            card.setBackdropProvider(backdropProvider);
+        }
+        if (btnCommitMain != null) {
+            btnCommitMain.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    commitSelection();
+                }
+            });
+            Motion.pressSquash(btnCommitMain);
+        }
 
         cardFuture.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -354,26 +386,34 @@ public class ListFragment extends Fragment implements AppController.Listener {
         }
     }
 
-    /** 一周刻度尺：周一到周日 7 列（周几 + 日号 Nunito + 圆点），今天上方番茄红细针 + tomato_text 加粗（纯装饰无点击）。 */
+    /**
+     * 日期条：可左右滑动浏览的一串日期（10 周 = 70 天，首屏把今天滚到中间）。
+     * 每列 = 周几 + 日号 + 圆点；今天上方番茄红细针 + tomato_text 加粗；
+     * 点某一天跳到回顾页并选中该日（不再只能一周一周翻）。
+     */
     private void setupWeekRuler(View root) {
         weekRuler = root.findViewById(R.id.week_ruler);
+        final HorizontalScrollView rulerScroll = root.findViewById(R.id.week_ruler_scroll);
         if (!(weekRuler instanceof LinearLayout)) return;
         LinearLayout ruler = (LinearLayout) weekRuler;
         ruler.removeAllViews();
         LayoutInflater inflater = LayoutInflater.from(requireContext());
         LocalDate today = LocalDate.now();
-        LocalDate monday = today.minusDays(today.getDayOfWeek().getValue() - 1);
+        LocalDate start = today.minusDays(WEEK_STRIP_LEAD_DAYS);
         Typeface todayFont = ResourcesCompat.getFont(requireContext(), R.font.nunito_black);
-        for (int i = 0; i < 7; i++) {
-            LocalDate day = monday.plusDays(i);
+        for (int i = 0; i < WEEK_STRIP_DAYS; i++) {
+            final LocalDate day = start.plusDays(i);
             View column = inflater.inflate(R.layout.item_week_ruler_day, ruler, false);
             View pin = column.findViewById(R.id.week_pin);
             TextView weekday = column.findViewById(R.id.week_weekday);
             TextView dayNumber = column.findViewById(R.id.week_day);
             View dot = column.findViewById(R.id.week_dot);
             boolean isToday = day.equals(today);
-            weekday.setText(WEEKDAYS[i]);
+            String weekdayName = WEEKDAYS[day.getDayOfWeek().getValue() - 1];
+            weekday.setText(weekdayName);
             dayNumber.setText(String.valueOf(day.getDayOfMonth()));
+            column.setContentDescription(getString(R.string.list_week_ruler_day_desc,
+                    weekdayName, day.getDayOfMonth()));
             if (isToday) {
                 pin.setVisibility(View.VISIBLE);
                 weekday.setTextColor(color(R.color.tomato_text));
@@ -386,7 +426,100 @@ public class ListFragment extends Fragment implements AppController.Listener {
                 dayNumber.setTextColor(color(R.color.ink));
                 dot.setBackgroundTintList(ColorStateList.valueOf(color(R.color.line_strong)));
             }
+            column.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    openReviewFor(day);
+                }
+            });
             ruler.addView(column);
+        }
+        // 首帧布局完成后把今天滚到中间（滚动条本身不常驻，靠手指拖动浏览）
+        if (rulerScroll != null) {
+            final int todayIndex = (int) ChronoUnit.DAYS.between(start, today);
+            final int colWidth = dp(46);
+            final int colPad = dp(16);
+            rulerScroll.getViewTreeObserver().addOnGlobalLayoutListener(
+                    new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                        @Override
+                        public void onGlobalLayout() {
+                            int viewport = rulerScroll.getWidth();
+                            View column = rulerScroll.getChildAt(todayIndex);
+                            // 列还没排好时用固定列宽推算，滚到今天为止
+                            int left = (column != null && column.getLeft() > 0)
+                                    ? column.getLeft()
+                                    : colPad + todayIndex * colWidth;
+                            int target = left - (viewport - colWidth) / 2;
+                            if (viewport > 0 && target > 0) {
+                                rulerScroll.scrollTo(target, 0);
+                                rulerScroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                            }
+                        }
+                    });
+        }
+    }
+
+    /** 点日期条上的某一天：跳到回顾页并选中该日。 */
+    private void openReviewFor(LocalDate date) {
+        if (getActivity() instanceof MainActivity) {
+            MainActivity activity = (MainActivity) getActivity();
+            activity.setPendingReviewDate(date);
+            activity.selectTab(R.id.nav_review);
+        }
+    }
+
+    /**
+     * 今日承诺卡（提交入口上移到主界面）：列出还没承诺的活动，勾选后直接提交。
+     * 提交走既有 /api/today/commit；勾选集合与「全部任务」弹层共用同一个 selected。
+     */
+    private void renderCommitPanel(AppState s) {
+        if (commitPendingContainer == null) return;
+        commitPendingContainer.removeAllViews();
+        List<ActivityItem> pending = new ArrayList<ActivityItem>();
+        for (ActivityItem a : s.activityList) {
+            if (a == null || a.done) continue;
+            if (containsCommitted(s, a.id)) continue;
+            pending.add(a);
+        }
+        if (tvCommitHint != null) {
+            tvCommitHint.setText(pending.isEmpty()
+                    ? getString(R.string.list_commit_panel_empty)
+                    : getString(R.string.list_commit_panel_hint));
+        }
+        int shown = Math.min(pending.size(), COMMIT_PANEL_MAX);
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < shown; i++) {
+            final ActivityItem activity = pending.get(i);
+            View row = inflater.inflate(R.layout.item_commit_pick, commitPendingContainer, false);
+            TodoCheckView check = row.findViewById(R.id.commit_check);
+            TextView title = row.findViewById(R.id.commit_title);
+            if (title != null) title.setText(activity.title);
+            if (check != null) {
+                check.setOnCheckedChangeListener(null);
+                check.setChecked(selected.contains(activity.id), false);
+                check.setContentDescription(getString(R.string.list_check_desc, activity.title));
+                check.setOnCheckedChangeListener(new TodoCheckView.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(TodoCheckView view, boolean isChecked) {
+                        if (isChecked) {
+                            selected.add(activity.id);
+                        } else {
+                            selected.remove(activity.id);
+                        }
+                        updateCommitButton();
+                    }
+                });
+            }
+            commitPendingContainer.addView(row);
+        }
+        if (tvCommitMore != null) {
+            int rest = pending.size() - shown;
+            if (rest > 0) {
+                tvCommitMore.setVisibility(View.VISIBLE);
+                tvCommitMore.setText(getString(R.string.list_commit_panel_more, rest));
+            } else {
+                tvCommitMore.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -543,6 +676,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
         syncSelection(s);
         renderTodayCard(s);
         renderTaskList(s);
+        renderCommitPanel(s);
         renderEntryCards(s);
         renderUrgentCard(s);
         renderSummary(s);
@@ -1597,6 +1731,10 @@ public class ListFragment extends Fragment implements AppController.Listener {
         if (btnCommit != null) {
             btnCommit.setText(text);
             Ui.setEnabledVisible(btnCommit, count > 0);
+        }
+        if (btnCommitMain != null) {
+            btnCommitMain.setText(text);
+            Ui.setEnabledVisible(btnCommitMain, count > 0);
         }
         if (btnFutureCommit != null) {
             btnFutureCommit.setText(text);

@@ -288,7 +288,7 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 
 | 目标 | 命令 | 现状 |
 |---|---|---|
-| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 19 个测试类（123 例）：golden 业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环、多档案隔离与迁移、清单筛选、AI 请求与错误映射、分步引导流程、导入/重置 |
+| Android JVM 单测 | `cd android && .\gradlew.bat --offline :app:testDebugUnitTest --rerun-tasks` | 22 个测试类（137 例）：golden 业务用例回放、25 条信封合并向量、4 条快照合并向量、账本与对等协议回环、多档案隔离与迁移、清单筛选、AI 请求与错误映射、分步引导流程、任务顺序与每日回顾笔记、导入/重置 |
 | Android debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | Android 签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
@@ -300,7 +300,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | job | 内容 |
 |---|---|
-| `android` | JDK 25 + Android SDK 组件 → JVM 单测（123 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
+| `android` | JDK 25 + Android SDK 组件 → JVM 单测（137 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
 | `windows` | .NET 10 → Release 构建 → xunit 单测（52 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 

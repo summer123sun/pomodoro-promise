@@ -99,6 +99,8 @@ public class TimerRingView extends View {
     private static final long SPROUT_STAGE_MS = 300L;
     private static final long TRAIL_FADE_MS = 400L;
     private static final long RATIO_MS = 400L;
+    /** 番茄苗摇曳一个来回的时长（ms）。 */
+    private static final long SWAY_MS = 3600L;
 
     /** 每秒轻脉冲幅度与最后 10s 心跳幅度。 */
     private static final float PULSE_SCALE = 0.018f;
@@ -251,6 +253,10 @@ public class TimerRingView extends View {
     private ValueAnimator ratioAnimator;
     private ValueAnimator clockPulseAnimator;
     private ValueAnimator sproutAnimator;
+    /** 番茄苗摇曳动画（运行中一直轻摇，随剩余时间长大）。 */
+    private ValueAnimator swayAnimator;
+    /** 摇曳相位（0~1，来回摆动）。 */
+    private float swayPhase;
     private ValueAnimator energyAnimator;
     private ValueAnimator shockAnimator;
     private ValueAnimator trailAnimator;
@@ -504,13 +510,44 @@ public class TimerRingView extends View {
     @Override
     protected void onVisibilityChanged(View changedView, int visibility) {
         super.onVisibilityChanged(changedView, visibility);
-        if (visibility != VISIBLE) cancelTransientAnimators();
+        if (visibility != VISIBLE) {
+            cancelTransientAnimators();
+        } else {
+            resumeSway();
+        }
     }
 
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        if (visibility != VISIBLE) cancelTransientAnimators();
+        if (visibility != VISIBLE) {
+            cancelTransientAnimators();
+        } else {
+            resumeSway();
+        }
+    }
+
+    /** 摇曳只在「运行中 + 动画开启 + 视图已挂载」时启动。 */
+    private void resumeSway() {
+        if (timerState != STATE_RUNNING || !animationsOn || !attached) return;
+        startSway();
+    }
+
+    /** 番茄苗摇曳：运行中一个来回轻摇 3.2°，让环里的苗一直有呼吸感。 */
+    private void startSway() {
+        cancelAnimator(swayAnimator);
+        swayAnimator = ValueAnimator.ofFloat(0f, 1f);
+        swayAnimator.setDuration(SWAY_MS);
+        swayAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        swayAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        swayAnimator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                swayPhase = (Float) animation.getAnimatedValue();
+                invalidate();
+            }
+        });
+        swayAnimator.start();
     }
 
     private void cancelAllAnimators() {
@@ -522,6 +559,8 @@ public class TimerRingView extends View {
     }
 
     private void cancelTransientAnimators() {
+        cancelAnimator(swayAnimator);
+        swayAnimator = null;
         cancelAnimator(clockPulseAnimator);
         clockPulseAnimator = null;
         cancelAnimator(sproutAnimator);
@@ -565,7 +604,10 @@ public class TimerRingView extends View {
         if (state == STATE_RUNNING) {
             if (animationsOn && attached) startShockwave();
             animateEnergy(1f);
+            resumeSway();
         } else {
+            cancelAnimator(swayAnimator);
+            swayAnimator = null;
             cancelAnimator(clockPulseAnimator);
             clockPulseAnimator = null;
             clockPulse = 0f;
@@ -1059,16 +1101,24 @@ public class TimerRingView extends View {
         if (bigSprout == null) return;
         float baseY = cy + BIG_SPROUT_Y_FRAC * arcR;
         float width = BIG_SPROUT_W_FRAC * arcR;
-        int w = Math.max(1, Math.round(width));
-        int h = Math.max(1, Math.round(width * (72f / 108f)));
         // 柔和的桃色土丘
         soilPaint.setColor(withAlpha(colorHillPeach, 210));
         auxRect.set(cx - width * 0.34f, baseY - width * 0.09f,
                 cx + width * 0.34f, baseY + width * 0.15f);
         canvas.drawOval(auxRect, soilPaint);
+        // 随专注进度长大：0.70（刚起步）→ 1.00（走完一个番茄）
+        float grow = 0.70f + 0.30f * clamp(elapsedFraction(), 0f, 1f);
+        // 运行中轻摇：绕土丘中心摆动 3.2°
+        float swayDeg = 0f;
+        if (animationsOn && timerState == STATE_RUNNING) {
+            swayDeg = (float) Math.sin(swayPhase * Math.PI * 2f) * 3.2f;
+        }
+        int w = Math.max(1, Math.round(width * grow));
+        int h = Math.max(1, Math.round(width * grow * (72f / 108f)));
         // 插画：矢量内容的中轴在 x=54、土丘线在 y=62，按此对齐
         bigSprout.setBounds(0, 0, w, h);
         canvas.save();
+        canvas.rotate(swayDeg, cx, baseY);
         canvas.translate(cx - 54f / 108f * w, baseY - 62f / 72f * h);
         bigSprout.draw(canvas);
         canvas.restore();
@@ -1082,7 +1132,9 @@ public class TimerRingView extends View {
     private void drawSprout(Canvas canvas, float t, boolean running, float elapsed) {
         final float d = density;
         final float stageV = clamp(sproutStageAnim, 0f, 1.15f);
-        final float scale = SPROUT_SCALE * (0.80f + 0.20f * stageV);
+        // 阶段弹簧负责「换阶段时的弹一下」，这里再叠一层随时间连续长大的系数
+        final float scale = SPROUT_SCALE * (0.80f + 0.20f * stageV)
+                * (0.88f + 0.12f * clamp(elapsedFraction(), 0f, 1f));
         final float alphaF = clamp(stageV, 0f, 1f);
         if (alphaF <= 0.01f) return;
         final float baseY = cy + SPROUT_Y_FRAC * arcR + 9f * d;

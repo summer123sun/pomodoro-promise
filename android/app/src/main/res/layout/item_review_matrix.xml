@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 回顾页「承诺 × 活动 进度矩阵」的一行：活动名 + 圈星标记 + 高估标记。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="32dp"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/matrix_title"
+        style="@style/PP.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/matrix_marks"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:fontFamily="@font/nunito_bold"
+        android:letterSpacing="0.08"
+        android:textColor="@color/tomato_text"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/matrix_flag"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/bg_chip_capsule"
+        android:fontFamily="@font/misans"
+        android:paddingStart="6dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="2dp"
+        android:text="@string/review_daily_over"
+        android:textColor="@color/warn_text"
+        android:textSize="10sp"
+        android:visibility="gone" />
+</LinearLayout>

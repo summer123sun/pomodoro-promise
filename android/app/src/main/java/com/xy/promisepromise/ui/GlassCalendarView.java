@@ -1540,6 +1540,22 @@ public class GlassCalendarView extends LinearLayout {
         if (listener != null) listener.onDaySelected(date);
     }
 
+    /**
+     * 手动选择某一天（回顾页的「选择日期」入口）：切到该月并选中该日。
+     * 晚于今天的日期按今天处理，与「不能翻到今天之后的月份」这条既有口径一致。
+     */
+    public void selectDate(LocalDate date) {
+        if (date == null) return;
+        LocalDate target = date.isAfter(today) ? today : date;
+        YearMonth prevMonth = YearMonth.from(viewMonth);
+        YearMonth nextMonth = YearMonth.from(target);
+        viewMonth = nextMonth.atDay(1);
+        if (!prevMonth.equals(nextMonth)) {
+            render(prevMonth.isBefore(nextMonth) ? 1 : -1);
+        }
+        pick(target);
+    }
+
     private void shiftMonth(int delta) {
         LocalDate target = viewMonth.plusMonths(delta);
         if (delta > 0 && YearMonth.from(target).isAfter(YearMonth.from(today))) return;

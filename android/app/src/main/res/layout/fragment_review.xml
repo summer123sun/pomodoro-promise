@@ -48,6 +48,24 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
 
+                <!-- 手动选日期入口：直接按年 / 月 / 日挑一天（不再只能一月一月翻） -->
+                <TextView
+                    android:id="@+id/btn_pick_date"
+                    style="@style/PP.Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_press_ripple_22"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="10dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="5dp"
+                    android:text="@string/review_pick_date"
+                    android:textSize="12sp" />
+
                 <!-- 选中日摘要票根行：左日期块（日号 Nunito + 星期）+ 中间竖虚线 + 右侧番茄/完成数；背景由 ReviewFragment 设 TicketDrawable -->
                 <FrameLayout
                     android:id="@+id/day_summary_ticket"
@@ -477,6 +495,261 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingTop="12dp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- 今日回顾扩展卡：跟踪 / 处理 / 可视化（承诺 × 活动 进度矩阵）+ 戴明循环的评估与应用
+                 （口径来自《番茄工作法图解》：早晨画圈＝承诺，晚上画星＝完成，空圈偏多＝预估过高） -->
+            <FrameLayout
+                android:id="@+id/card_daily_review"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_tile_tomato"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_focus"
+                            android:tint="@color/tomato_text" />
+
+                        <TextView
+                            style="@style/PP.CardTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/review_daily_card_title" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/review_daily_card_hint"
+                        android:textSize="12sp" />
+
+                    <!-- 跟踪 / 处理：完成番茄 · 中断次数 · 每番茄平均中断 -->
+                    <LinearLayout
+                        android:id="@+id/daily_stats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/daily_stat_pomodoros"
+                                style="@style/PP.Number"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/stat_text"
+                                android:textSize="22sp" />
+
+                            <TextView
+                                style="@style/PP.StatLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/review_daily_stat_pomodoros" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/daily_stat_interrupt"
+                                style="@style/PP.Number"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/warn_text"
+                                android:textSize="22sp" />
+
+                            <TextView
+                                style="@style/PP.StatLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/review_daily_stat_interrupt" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/daily_stat_avg"
+                                style="@style/PP.Number"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="@color/ok_text"
+                                android:textSize="22sp" />
+
+                            <TextView
+                                style="@style/PP.StatLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/review_daily_stat_avg" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 可视化：承诺 × 活动 进度矩阵 -->
+                    <TextView
+                        style="@style/PP.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="@string/review_daily_matrix_title"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/review_daily_matrix_hint"
+                        android:textSize="11sp" />
+
+                    <LinearLayout
+                        android:id="@+id/daily_matrix_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/tv_daily_matrix_empty"
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/review_daily_matrix_empty"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <!-- 评估：实际与预期差多少 -->
+                    <TextView
+                        style="@style/PP.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="@string/review_daily_check_title"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tv_daily_check"
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingExtra="2dp"
+                        android:textSize="12sp" />
+
+                    <!-- 应用：写下今日收获与明日改进 -->
+                    <TextView
+                        style="@style/PP.CardTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="@string/review_daily_act_title"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/review_daily_gain_hint"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/et_daily_gain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_ticket_input"
+                        android:fontFamily="@font/misans"
+                        android:gravity="top|start"
+                        android:hint="@string/review_daily_gain_hint"
+                        android:importantForAutofill="no"
+                        android:inputType="textMultiLine"
+                        android:minLines="2"
+                        android:paddingLeft="14dp"
+                        android:paddingTop="10dp"
+                        android:paddingRight="14dp"
+                        android:paddingBottom="10dp"
+                        android:textColor="@color/ink"
+                        android:textColorHint="@color/muted"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        style="@style/PP.Muted"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/review_daily_improve_hint"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/et_daily_improve"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_ticket_input"
+                        android:fontFamily="@font/misans"
+                        android:gravity="top|start"
+                        android:hint="@string/review_daily_improve_hint"
+                        android:importantForAutofill="no"
+                        android:inputType="textMultiLine"
+                        android:minLines="2"
+                        android:paddingLeft="14dp"
+                        android:paddingTop="10dp"
+                        android:paddingRight="14dp"
+                        android:paddingBottom="10dp"
+                        android:textColor="@color/ink"
+                        android:textColorHint="@color/muted"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_daily_note_save"
+                        style="@style/PP.Button.Pill"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/review_daily_save" />
                 </LinearLayout>
             </FrameLayout>
 

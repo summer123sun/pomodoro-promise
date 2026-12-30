@@ -115,6 +115,43 @@
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="8dp">
 
+                <!-- 动作卡抬头：番茄色圆点 + 「专注控制」 + 右侧当前状态（与清单页 / 回顾页同一套票根语言） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp">
+
+                    <View
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_dot"
+                        android:backgroundTint="@color/tomato" />
+
+                    <TextView
+                        android:id="@+id/tv_actions_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/timer_actions_title"
+                        android:textColor="@color/ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_actions_state"
+                        style="@style/PP.Muted"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -144,7 +181,7 @@
                             android:layout_height="22dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_action_pause"
-                            android:tint="@color/ink" />
+                            android:tint="@color/tomato_text" />
 
                         <TextView
                             android:id="@+id/tv_action_pause"
@@ -175,7 +212,7 @@
                             android:layout_height="22dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_clock"
-                            android:tint="@color/ink" />
+                            android:tint="@color/tomato_text" />
 
                         <TextView
                             android:id="@+id/tv_action_resume"
@@ -206,7 +243,7 @@
                             android:layout_height="22dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_action_check"
-                            android:tint="@color/ink" />
+                            android:tint="@color/tomato_text" />
 
                         <TextView
                             android:id="@+id/tv_action_complete"
@@ -237,7 +274,7 @@
                             android:layout_height="22dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_action_more"
-                            android:tint="@color/ink" />
+                            android:tint="@color/tomato_text" />
 
                         <TextView
                             android:id="@+id/tv_action_more"

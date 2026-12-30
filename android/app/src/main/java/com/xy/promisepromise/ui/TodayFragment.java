@@ -32,9 +32,13 @@ import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.CommittedEntry;
+import com.xy.promisepromise.local.TaskOrderStore;
 import com.xy.promisepromise.model.TimerState;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -75,10 +79,16 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private View actionResume;
     private View actionComplete;
     private View actionMore;
+    /** 动作卡抬头的状态小字（空闲 / 进行中 / 已暂停）。 */
+    private TextView tvActionsState;
     /** 动作行「更多」打开的今日番茄统计弹层（既有布局 sheet_today_stats）。 */
     private BottomSheetDialog statsSheet;
     /** 今日番茄统计弹层的内容视图：刷新统计数字与当前任务列表用。 */
     private View statsSheetContent;
+    /** 计时页「选择今日任务」弹层：计时页点「开始任务」就地弹出，不再把人弹回清单页。 */
+    private BottomSheetDialog pickSheet;
+    /** 任务选择弹层的内容视图：任务列表 + ↑ ↓ 顺序按钮。 */
+    private View pickSheetContent;
     /** 真实背板模糊：整页唯一一份磨砂背板，动作卡采样自己位置的那一块。 */
     private GlassBackdropProvider backdropProvider;
     private final int[] rootLoc = new int[2];
@@ -156,6 +166,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         actionResume = v.findViewById(R.id.action_resume);
         actionComplete = v.findViewById(R.id.action_complete);
         actionMore = v.findViewById(R.id.action_more);
+        tvActionsState = v.findViewById(R.id.tv_actions_state);
         if (actionPause != null) {
             actionPause.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -189,7 +200,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         View cardActions = v.findViewById(R.id.card_actions);
         if (cardActions instanceof GlassCardView) {
             GlassCardView card = (GlassCardView) cardActions;
-            card.setCornerRadiusDp(22f);
+            card.setCornerRadiusDp(24f);
             card.setBackdropProvider(backdropProvider);
         }
 
@@ -340,6 +351,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             statsSheet = null;
         }
         statsSheetContent = null;
+        if (pickSheet != null) {
+            pickSheet.dismiss();
+            pickSheet = null;
+        }
+        pickSheetContent = null;
         if (markDialog != null && markDialog.isShowing()) {
             markDialog.dismiss();
         }
@@ -440,8 +456,8 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             textRes = R.string.timer_btn_pause_focus;
         } else if (paused) {
             textRes = R.string.timer_btn_resume_focus;
-        } else if (s.today.currentActivityId == null) {
-            textRes = R.string.timer_btn_go_list;
+        } else if (currentEntry(s) == null) {
+            textRes = R.string.timer_btn_pick_task;
         } else {
             textRes = R.string.timer_btn_start_focus;
         }
@@ -456,9 +472,16 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         Ui.setEnabledVisible(actionResume, paused);
         Ui.setEnabledVisible(actionComplete, false);
         Ui.setEnabledVisible(actionMore, true);
+        if (tvActionsState != null) {
+            tvActionsState.setText(running ? R.string.today_status_running
+                    : paused ? R.string.today_status_paused : R.string.today_status_idle);
+        }
         // 弹层开着时同步刷新统计数字与当前任务列表
         if (statsSheet != null && statsSheet.isShowing()) {
             refreshStatsSheet();
+        }
+        if (pickSheet != null && pickSheet.isShowing()) {
+            refreshPickSheet();
         }
 
         // PLAN-16 J2：运行中 = 深蓝液态玻璃（与番茄环对比）；空闲 / 暂停中 / 去清单 = 番茄液态玻璃；
@@ -536,12 +559,9 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             showInterruptSheet();
         } else if (t.isPaused()) {
             controller.write("POST", "/api/timer/resume", null);
-        } else if (s.today.currentActivityId == null) {
-            // 无当前活动：跳清单 Tab 并提示（Toast 不随页面切换消失）
-            if (getContext() != null) {
-                Toast.makeText(requireContext(), R.string.today_need_current, Toast.LENGTH_LONG).show();
-            }
-            toListTab();
+        } else if (currentEntry(s) == null) {
+            // 无当前活动：就地弹出任务选择弹窗（可挑任务、可调顺序），不再把人弹回清单页
+            showTaskPickerSheet();
         } else {
             startFocus();
         }
@@ -633,30 +653,229 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         return Math.max(0, s.today.totalReserved() - used);
     }
 
-    /** 重建「设置当前任务」列表：点选一行 → POST /api/today/pick（计时中锁定并提示）。 */
+    /** 重建「设置当前任务」列表：点选一行 → POST /api/today/pick（计时中锁定并提示）；↑ ↓ 调整今日顺序。 */
     private void rebuildPickList(View content, AppState s, boolean locked) {
         ViewGroup container = (ViewGroup) content.findViewById(R.id.today_pick_container);
         if (container == null) return;
         container.removeAllViews();
+        List<CommittedEntry> list = orderedEntries(s);
+        if (list.isEmpty()) {
+            container.addView(buildEmptyLine(R.string.sheet_today_no_committed));
+            return;
+        }
         LayoutInflater inflater = LayoutInflater.from(requireContext());
-        for (final CommittedEntry entry : s.today.committed) {
-            View row = inflater.inflate(R.layout.item_today_pick, container, false);
-            TextView title = (TextView) row.findViewById(R.id.pick_title);
-            TextView check = (TextView) row.findViewById(R.id.pick_check);
-            if (title != null) title.setText(entry.title);
-            boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
-            if (check != null) check.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
-            if (locked) {
-                row.setEnabled(false);
-                row.setAlpha(0.45f);
-            } else {
-                row.setOnClickListener(new View.OnClickListener() {
+        for (int i = 0; i < list.size(); i++) {
+            View row = inflater.inflate(R.layout.item_today_pick_order, container, false);
+            bindPickRow(row, list.get(i), s, locked, i, list.size(), new Runnable() {
+                @Override
+                public void run() {
+                    refreshStatsSheet();
+                }
+            });
+            container.addView(row);
+        }
+    }
+
+    /**
+     * 任务行绑定（计时页两个弹层共用）：任务名 / 番茄进度 / 当前活动标记 / ↑ ↓ 顺序按钮。
+     * 已完成的任务不进列表；计时锁定时收起顺序按钮并置灰整行
+     * （不改变「计时中不能切换当前活动」这条既有口径）。
+     */
+    private void bindPickRow(View row, final CommittedEntry entry, AppState s, boolean locked,
+                             int index, int size, final Runnable afterOrder) {
+        TextView title = (TextView) row.findViewById(R.id.pick_title);
+        TextView meta = (TextView) row.findViewById(R.id.pick_meta);
+        TextView check = (TextView) row.findViewById(R.id.pick_check);
+        TextView up = (TextView) row.findViewById(R.id.pick_up);
+        TextView down = (TextView) row.findViewById(R.id.pick_down);
+        if (title != null) title.setText(entry.title);
+        if (meta != null) {
+            meta.setText(getString(R.string.timer_pick_meta, entry.usedSlots(), entry.reservedBoxes()));
+        }
+        boolean isCurrent = entry.activityId.equals(s.today.currentActivityId);
+        if (check != null) check.setVisibility(isCurrent ? View.VISIBLE : View.GONE);
+        if (up != null) {
+            boolean can = !locked && index > 0;
+            up.setVisibility(locked ? View.GONE : View.VISIBLE);
+            up.setEnabled(can);
+            up.setAlpha(can ? 1f : 0.3f);
+            up.setContentDescription(getString(R.string.timer_pick_up_desc));
+            up.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    moveInOrder(entry.activityId, -1);
+                    if (afterOrder != null) afterOrder.run();
+                }
+            });
+        }
+        if (down != null) {
+            boolean can = !locked && index < size - 1;
+            down.setVisibility(locked ? View.GONE : View.VISIBLE);
+            down.setEnabled(can);
+            down.setAlpha(can ? 1f : 0.3f);
+            down.setContentDescription(getString(R.string.timer_pick_down_desc));
+            down.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    moveInOrder(entry.activityId, 1);
+                    if (afterOrder != null) afterOrder.run();
+                }
+            });
+        }
+        if (locked) {
+            row.setEnabled(false);
+            row.setAlpha(0.45f);
+        } else {
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    pickCurrentActivity(entry.activityId);
+                }
+            });
+        }
+    }
+
+    /** 弹层里的空态提示行。 */
+    private View buildEmptyLine(int textRes) {
+        TextView empty = new TextView(requireContext());
+        empty.setText(textRes);
+        empty.setTextColor(ContextCompat.getColor(requireContext(), R.color.muted_ink));
+        empty.setTextSize(13f);
+        empty.setLineSpacing(dp(3), 1f);
+        empty.setPadding(dp(4), dp(6), dp(4), dp(6));
+        return empty;
+    }
+
+    /** 当前活动对应的那条承诺：已完成的任务不算（计时页不再显示已完成的任务）。 */
+    private CommittedEntry currentEntry(AppState s) {
+        if (s == null || s.today == null) return null;
+        String id = s.today.currentActivityId;
+        if (id == null || id.isEmpty()) return null;
+        for (CommittedEntry e : s.today.committed) {
+            if (e != null && id.equals(e.activityId) && !e.completed) return e;
+        }
+        return null;
+    }
+
+    /** 今日承诺里尚未完成的任务（计时页两个弹层只列这些）。 */
+    private List<CommittedEntry> pendingEntries(AppState s) {
+        List<CommittedEntry> out = new ArrayList<CommittedEntry>();
+        if (s == null || s.today == null) return out;
+        for (CommittedEntry e : s.today.committed) {
+            if (e != null && !e.completed) out.add(e);
+        }
+        return out;
+    }
+
+    /** 今日承诺的显示顺序：顺序存在本机扩展元数据里，不改引擎的提交顺序。 */
+    private List<CommittedEntry> orderedEntries(AppState s) {
+        return TaskOrderStore.apply(pendingEntries(s), loadOrder());
+    }
+
+    private List<String> loadOrder() {
+        if (controller == null) return new ArrayList<String>();
+        return new TaskOrderStore(controller.localStore()).load(todayIso());
+    }
+
+    private void saveOrder(List<String> ids) {
+        if (controller == null) return;
+        new TaskOrderStore(controller.localStore()).save(todayIso(), ids);
+    }
+
+    /** 今日日期（引擎给的今日账期日期，缺失时退回系统日期）。 */
+    private String todayIso() {
+        AppState s = controller == null ? null : controller.state();
+        if (s != null && s.today != null && !s.today.date.isEmpty()) return s.today.date;
+        return LocalDate.now().toString();
+    }
+
+    /** 上移 / 下移一行：改完立刻存到本机扩展元数据（只影响显示顺序，不动引擎状态）。 */
+    private void moveInOrder(String activityId, int delta) {
+        if (controller == null || activityId == null) return;
+        List<CommittedEntry> list = orderedEntries(controller.state());
+        int index = -1;
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).activityId.equals(activityId)) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) return;
+        int target = index + delta;
+        if (target < 0 || target >= list.size()) return;
+        CommittedEntry moved = list.remove(index);
+        list.add(target, moved);
+        List<String> ids = new ArrayList<String>();
+        for (CommittedEntry e : list) ids.add(e.activityId);
+        saveOrder(ids);
+    }
+
+    /**
+     * 计时页「选择今日任务」弹层：点「开始任务」就地弹出。
+     * 列表是今日承诺中尚未完成的任务；点一行把它设为当前任务（POST /api/today/pick）；
+     * ↑ ↓ 调整今日显示顺序；底部「开始任务」在已有当前任务时立刻起一个番茄钟。
+     */
+    private void showTaskPickerSheet() {
+        if (getContext() == null) return;
+        if (pickSheet != null && pickSheet.isShowing()) return;
+        pickSheet = GlassSheet.show(requireContext(), R.layout.sheet_today_pick_tasks,
+                new GlassSheet.Binder() {
                     @Override
-                    public void onClick(View view) {
-                        pickCurrentActivity(entry.activityId);
+                    public void bind(View content, final BottomSheetDialog dialog) {
+                        pickSheetContent = content;
+                        content.findViewById(R.id.btn_pick_close).setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                dialog.dismiss();
+                            }
+                        });
+                        content.findViewById(R.id.btn_pick_start).setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                AppState state = controller == null ? null : controller.state();
+                                if (currentEntry(state) == null) {
+                                    feedback(getString(R.string.timer_pick_need_select));
+                                    return;
+                                }
+                                dialog.dismiss();
+                                startFocus();
+                            }
+                        });
+                        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                            @Override
+                            public void onDismiss(DialogInterface d) {
+                                pickSheet = null;
+                                pickSheetContent = null;
+                            }
+                        });
+                        refreshPickSheet();
                     }
                 });
-            }
+    }
+
+    /** 刷新任务选择弹层：任务列表（未完成 + 今日顺序）+ 当前活动标记 + ↑ ↓ 顺序按钮。 */
+    private void refreshPickSheet() {
+        View content = pickSheetContent;
+        if (content == null || controller == null) return;
+        AppState s = controller.state();
+        if (s == null) return;
+        ViewGroup container = (ViewGroup) content.findViewById(R.id.pick_tasks_container);
+        if (container == null) return;
+        container.removeAllViews();
+        List<CommittedEntry> list = orderedEntries(s);
+        if (list.isEmpty()) {
+            container.addView(buildEmptyLine(R.string.timer_pick_empty));
+            return;
+        }
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (int i = 0; i < list.size(); i++) {
+            View row = inflater.inflate(R.layout.item_today_pick_order, container, false);
+            bindPickRow(row, list.get(i), s, false, i, list.size(), new Runnable() {
+                @Override
+                public void run() {
+                    refreshPickSheet();
+                }
+            });
             container.addView(row);
         }
     }
@@ -678,15 +897,17 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private void startFocus() {
         AppState s = controller == null ? null : controller.state();
         if (s == null) return;
-        if (s.today.currentActivityId == null) {
-            feedback(getString(R.string.today_need_current));
+        CommittedEntry current = currentEntry(s);
+        if (current == null) {
+            // 还没有当前活动：就地弹任务选择弹窗
+            showTaskPickerSheet();
             return;
         }
         requestNotificationPermission();
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("kind", "focus");
         body.put("minutes", s.settings.pomodoroMinutes);
-        body.put("activityId", s.today.currentActivityId);
+        body.put("activityId", current.activityId);
         controller.write("POST", "/api/timer/start", body);
     }
 

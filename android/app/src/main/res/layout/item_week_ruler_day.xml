@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 刻度尺单日列（PLAN-11 E1）：顶部番茄红细针（仅今天可见）+ 周几 + 日号（Nunito 12sp）+ 小圆点。 -->
+<!-- 日期条单日列：顶部番茄红细针（仅今天可见）+ 周几 + 日号（Nunito 12sp）+ 小圆点；整列可点（跳该日回顾）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="0dp"
+    android:layout_width="46dp"
     android:layout_height="wrap_content"
-    android:layout_weight="1"
+    android:background="@drawable/bg_press_ripple_12"
+    android:clickable="true"
+    android:focusable="true"
     android:gravity="center_horizontal"
     android:orientation="vertical">
 

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 清单页「今日承诺」卡里的一行待承诺任务：圆形勾选 + 任务名（勾选即进入待提交集合）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_press_ripple_12"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/touch_target"
+    android:orientation="horizontal"
+    android:paddingStart="2dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="2dp"
+    android:paddingBottom="4dp">
+
+    <com.xy.promisepromise.ui.TodoCheckView
+        android:id="@+id/commit_check"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:minWidth="40dp"
+        android:minHeight="40dp" />
+
+    <TextView
+        android:id="@+id/commit_title"
+        style="@style/PP.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textSize="14sp" />
+</LinearLayout>

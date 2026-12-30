@@ -1,6 +1,7 @@
 package com.xy.promisepromise.ui;
 
 import android.animation.ValueAnimator;
+import android.app.DatePickerDialog;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -14,6 +15,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.widget.DatePicker;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -25,7 +28,10 @@ import androidx.fragment.app.Fragment;
 
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.local.DailyNoteStore;
 import com.xy.promisepromise.model.AppState;
+import com.xy.promisepromise.model.CommittedEntry;
+import com.xy.promisepromise.model.DailyReview;
 import com.xy.promisepromise.model.DrumBufferRope;
 import com.xy.promisepromise.model.RecordRow;
 import com.xy.promisepromise.model.Stats;
@@ -61,6 +67,10 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private static final float[] CHIP_FLOAT_PERIOD_S = { 5.2f, 6.0f, 5.6f };
     private static final float[] CHIP_FLOAT_PHASE = { 0f, 2.1f, 4.2f };
     private static final float CHIP_FLOAT_DP = 1.35f;
+    /** 近 N 天日均番茄数的取样天数（评估口径）。 */
+    private static final int RECENT_DAYS = 7;
+    /** 进度矩阵里单个活动最多画多少个圈 / 星（超出折叠成 +N）。 */
+    private static final int MATRIX_MARK_MAX = 6;
     private static final float CARD_FLOAT_DP = 2.5f;
     private static final float CARD_FLOAT_PERIOD_S = 6f;
     private static final float MAX_TILT_DEG = 4f;
@@ -87,6 +97,24 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
     private View cardRecords;
     private View stagesCard;
     private View cardAi;
+    /** 今日回顾扩展卡：跟踪 / 处理 / 可视化（进度矩阵）+ 戴明循环的评估与应用。 */
+    private View cardDailyReview;
+    /** 手动选日期入口（年 / 月 / 日直接挑）。 */
+    private View btnPickDate;
+    private TextView dailyStatPomodoros;
+    private TextView dailyStatInterrupt;
+    private TextView dailyStatAvg;
+    private LinearLayout dailyMatrixContainer;
+    private TextView tvDailyMatrixEmpty;
+    private TextView tvDailyCheck;
+    private EditText etDailyGain;
+    private EditText etDailyImprove;
+    private View btnDailyNoteSave;
+    private GlassPanelDrawable dailyPanel;
+    /** 清单页点某一天传过来的待显示日期（回顾页 Fragment 每次切页都重建，用它接力）。 */
+    private LocalDate pendingDate;
+    /** 笔记输入框当前对应的日期（换日期才重新载入，避免覆盖正在输入的内容）。 */
+    private String lastNoteDate;
     /** AI 复盘卡（统计摘要 → 模型四段复盘） */
     private AiReviewCard aiCard;
     private GlassCalendarView calendar;
@@ -192,6 +220,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         daySummaryTicket = v.findViewById(R.id.day_summary_ticket);
         summaryDay = v.findViewById(R.id.tv_summary_day);
         summaryWeekday = v.findViewById(R.id.tv_summary_weekday);
+        cardDailyReview = v.findViewById(R.id.card_daily_review);
+        btnPickDate = v.findViewById(R.id.btn_pick_date);
+        dailyStatPomodoros = v.findViewById(R.id.daily_stat_pomodoros);
+        dailyStatInterrupt = v.findViewById(R.id.daily_stat_interrupt);
+        dailyStatAvg = v.findViewById(R.id.daily_stat_avg);
+        dailyMatrixContainer = v.findViewById(R.id.daily_matrix_container);
+        tvDailyMatrixEmpty = v.findViewById(R.id.tv_daily_matrix_empty);
+        tvDailyCheck = v.findViewById(R.id.tv_daily_check);
+        etDailyGain = v.findViewById(R.id.et_daily_gain);
+        etDailyImprove = v.findViewById(R.id.et_daily_improve);
+        btnDailyNoteSave = v.findViewById(R.id.btn_daily_note_save);
 
         // 页面水光冷调背景 + 滚动视差 / 按压反馈监听
         backdrop = new ReviewBackdropDrawable(requireContext());
@@ -264,6 +303,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 @Override
                 public void onDaySelected(LocalDate date) {
                     renderDaySummary(date);
+                    renderDailyReview();
                 }
             });
             calendar.setOnTiltListener(new GlassCalendarView.OnTiltListener() {
@@ -272,6 +312,30 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                     applyCardTilt(xNorm, yNorm, dragging);
                 }
             });
+        }
+
+        // 手动选日期：年 / 月 / 日直接挑，不再只能一月一月翻
+        if (btnPickDate != null) {
+            btnPickDate.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showDatePicker();
+                }
+            });
+        }
+        // 今日收获 / 明日改进：写进本机扩展元数据（按档案分区、按日期分键）
+        if (btnDailyNoteSave != null) {
+            btnDailyNoteSave.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    saveDailyNote(reviewDate().toString());
+                }
+            });
+        }
+
+        // 清单页点某一天 → 回顾页选中该日（Fragment 每次切页都重建，靠 MainActivity 的持有者接力）
+        if (getActivity() instanceof MainActivity) {
+            pendingDate = ((MainActivity) getActivity()).consumePendingReviewDate();
         }
 
         // 「查看历史」入口（设计稿 §3.4）：滚动到本卡的每日记录数据表，不引入新页面
@@ -378,6 +442,19 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                     .setPressable(false);
             stagesCard.setBackground(stagesPanel);
             stagesCard.setElevation(0f);
+        }
+        if (cardDailyReview != null) {
+            // 今日回顾扩展卡：与其它回顾卡同一套浅色毛玻璃语言
+            dailyPanel = GlassPanelDrawable.warmWhite(ctx)
+                    .setCornerRadiusDp(26f)
+                    .setAccentColor(blueSoft)
+                    .setRimWidthDp(1f)
+                    .setShadowStrength(0.8f)
+                    .setRimStrength(0.88f)
+                    .setSheenEnabled(false)
+                    .setPressable(false);
+            cardDailyReview.setBackground(dailyPanel);
+            cardDailyReview.setElevation(0f);
         }
         if (cardAi != null) {
             // AI 复盘卡沿用回顾页玻璃面板语言：accent 用淡蓝（与其它回顾卡一致，星芒图标用 stat_text 区分）
@@ -764,6 +841,13 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
         renderStats();
         renderStages();
         renderCalendar(rows);
+        // 清单页点某一天传过来的日期：日历就位后选中该日
+        if (pendingDate != null && calendar != null) {
+            LocalDate target = pendingDate;
+            pendingDate = null;
+            calendar.selectDate(target);
+        }
+        renderDailyReview();
         // AI 复盘结果按档案存放：切换档案后这里读到的是本档案自己的分析
         if (aiCard != null) aiCard.refresh();
     }
@@ -1025,6 +1109,180 @@ public class ReviewFragment extends Fragment implements AppController.Listener, 
                 daySummaryTicket.setAlpha(1f);
             }
         }
+    }
+
+    /** 回顾页当前选中的日期（没有则今天）。 */
+    private LocalDate reviewDate() {
+        if (calendar != null) {
+            LocalDate date = calendar.getSelectedDate();
+            if (date != null) return date;
+        }
+        return LocalDate.now();
+    }
+
+    /** 手动选日期：年 / 月 / 日直接挑，不再只能一月一月翻。 */
+    private void showDatePicker() {
+        if (getContext() == null || calendar == null) return;
+        final LocalDate base = reviewDate();
+        new DatePickerDialog(requireContext(), new DatePickerDialog.OnDateSetListener() {
+            @Override
+            public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
+                if (calendar == null) return;
+                calendar.selectDate(LocalDate.of(year, month + 1, dayOfMonth));
+            }
+        }, base.getYear(), base.getMonthValue() - 1, base.getDayOfMonth()).show();
+    }
+
+    /**
+     * 今日回顾扩展（口径来自《番茄工作法图解》）：
+     *  跟踪 = 完成番茄数与中断次数；处理 = 每番茄平均中断次数；
+     *  可视化 = 承诺 × 活动 进度矩阵（早晨画圈＝承诺，晚上画星＝完成，空圈偏多＝预估过高）；
+     *  戴明循环的评估 = 承诺完成率与高估活动数；应用 = 今日收获与明日改进。
+     */
+    private void renderDailyReview() {
+        if (cardDailyReview == null || controller == null) return;
+        AppState state = controller.state();
+        if (state == null) return;
+        LocalDate date = reviewDate();
+        boolean isToday = date.equals(LocalDate.now());
+        String dateIso = date.toString();
+
+        List<CommittedEntry> committed = (state.today == null) ? null : state.today.committed;
+        RecordRow row = findRecord(dateIso);
+        int pomodoros = isToday
+                ? (state.today == null ? 0 : state.today.pomodorosCompleted)
+                : (row == null ? 0 : row.pomodoros);
+        int interrupts = 0;
+        if (isToday) {
+            if (committed != null) {
+                for (CommittedEntry e : committed) {
+                    if (e == null) continue;
+                    interrupts += e.internalMarks.size() + e.externalMarks.size();
+                }
+            }
+            if (state.timer != null) interrupts += state.timer.voidedCount;
+        }
+        if (dailyStatPomodoros != null) dailyStatPomodoros.setText(String.valueOf(pomodoros));
+        if (dailyStatInterrupt != null) {
+            dailyStatInterrupt.setText(isToday ? String.valueOf(interrupts) : "—");
+        }
+        if (dailyStatAvg != null) {
+            dailyStatAvg.setText(isToday && pomodoros > 0
+                    ? String.format(java.util.Locale.US, "%.1f", (double) interrupts / pomodoros)
+                    : "—");
+        }
+
+        renderDailyMatrix(committed, isToday);
+
+        if (tvDailyCheck != null) {
+            if (isToday) {
+                List<DailyReview.Row> rows = DailyReview.rows(committed);
+                tvDailyCheck.setText(getString(R.string.review_daily_check_fmt,
+                        DailyReview.completionRatePercent(committed),
+                        DailyReview.overestimatedCount(rows),
+                        RECENT_DAYS, trim(recentDailyAverage())));
+            } else if (row != null) {
+                tvDailyCheck.setText(getString(R.string.review_daily_check_other,
+                        row.pomodoros, row.estimateError, row.reestimates));
+            } else {
+                tvDailyCheck.setText(R.string.review_daily_check_empty);
+            }
+        }
+        loadNoteFields(dateIso);
+    }
+
+    /** 进度矩阵：每条承诺一行（★ 已完成的番茄 / ○ 还没消耗的预估格；空圈偏多标「高估」）。 */
+    private void renderDailyMatrix(List<CommittedEntry> committed, boolean isToday) {
+        if (dailyMatrixContainer == null) return;
+        dailyMatrixContainer.removeAllViews();
+        if (tvDailyMatrixEmpty != null) tvDailyMatrixEmpty.setVisibility(View.GONE);
+        if (!isToday) {
+            if (tvDailyMatrixEmpty != null) {
+                tvDailyMatrixEmpty.setVisibility(View.VISIBLE);
+                tvDailyMatrixEmpty.setText(R.string.review_daily_not_today);
+            }
+            return;
+        }
+        List<DailyReview.Row> rows = DailyReview.rows(committed);
+        if (rows.isEmpty()) {
+            if (tvDailyMatrixEmpty != null) {
+                tvDailyMatrixEmpty.setVisibility(View.VISIBLE);
+                tvDailyMatrixEmpty.setText(R.string.review_daily_matrix_empty);
+            }
+            return;
+        }
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        for (DailyReview.Row row : rows) {
+            View item = inflater.inflate(R.layout.item_review_matrix, dailyMatrixContainer, false);
+            TextView title = (TextView) item.findViewById(R.id.matrix_title);
+            TextView marks = (TextView) item.findViewById(R.id.matrix_marks);
+            TextView flag = (TextView) item.findViewById(R.id.matrix_flag);
+            if (title != null) title.setText(row.title);
+            if (marks != null) marks.setText(marksOf(row));
+            if (flag != null) flag.setVisibility(row.overestimated() ? View.VISIBLE : View.GONE);
+            dailyMatrixContainer.addView(item);
+        }
+    }
+
+    /** 矩阵标记：★ 已完成的番茄 + ○ 还没消耗的预估格（超过上限折叠成 +N）。 */
+    private String marksOf(DailyReview.Row row) {
+        StringBuilder sb = new StringBuilder();
+        int stars = Math.min(row.stars, MATRIX_MARK_MAX);
+        for (int i = 0; i < stars; i++) sb.append(getString(R.string.review_daily_star));
+        if (row.stars > MATRIX_MARK_MAX) sb.append('+').append(row.stars - MATRIX_MARK_MAX);
+        int circles = Math.min(row.circles, MATRIX_MARK_MAX);
+        for (int i = 0; i < circles; i++) sb.append(getString(R.string.review_daily_circle));
+        if (row.circles > MATRIX_MARK_MAX) sb.append('+').append(row.circles - MATRIX_MARK_MAX);
+        return sb.toString();
+    }
+
+    /** 某一天的记录行。 */
+    private RecordRow findRecord(String iso) {
+        List<RecordRow> rows = controller.records();
+        if (rows == null) return null;
+        for (RecordRow row : rows) {
+            if (row != null && iso.equals(row.date)) return row;
+        }
+        return null;
+    }
+
+    /** 近 N 天日均番茄数（含今天）。 */
+    private double recentDailyAverage() {
+        List<RecordRow> rows = controller.records();
+        if (rows == null || rows.isEmpty()) return 0d;
+        int sum = 0;
+        int count = 0;
+        for (int i = 0; i < rows.size() && count < RECENT_DAYS; i++) {
+            RecordRow row = rows.get(i);
+            if (row == null) continue;
+            sum += row.pomodoros;
+            count++;
+        }
+        if (count == 0) return 0d;
+        return (double) sum / count;
+    }
+
+    /** 载入某一天的「今日收获 / 明日改进」（换日期才重载，不覆盖正在输入的内容）。 */
+    private void loadNoteFields(String dateIso) {
+        if (etDailyGain == null || etDailyImprove == null || controller == null) return;
+        if (dateIso.equals(lastNoteDate)) return;
+        lastNoteDate = dateIso;
+        Map<String, Object> note = noteStore().load(dateIso);
+        etDailyGain.setText(String.valueOf(note.get("gain")));
+        etDailyImprove.setText(String.valueOf(note.get("improve")));
+    }
+
+    /** 保存「今日收获 / 明日改进」。 */
+    private void saveDailyNote(String dateIso) {
+        if (controller == null) return;
+        String gain = etDailyGain == null ? "" : etDailyGain.getText().toString().trim();
+        String improve = etDailyImprove == null ? "" : etDailyImprove.getText().toString().trim();
+        noteStore().save(dateIso, gain, improve);
+        feedback(getString(R.string.review_daily_saved));
+    }
+
+    private DailyNoteStore noteStore() {
+        return new DailyNoteStore(controller.localStore());
     }
 
     /** 选中日摘要左侧的星期标签（沿用 calendar_weekdays 顺序，周日=0）。 */

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 今日任务行（计时页两个弹层共用）：任务名 + 番茄进度 + 当前活动标记 + ↑ ↓ 顺序按钮。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="6dp"
+    android:background="@drawable/bg_ticket_input"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/bg_press_ripple_12"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/touch_target"
+    android:orientation="horizontal"
+    android:paddingLeft="12dp"
+    android:paddingTop="8dp"
+    android:paddingRight="6dp"
+    android:paddingBottom="8dp">
+
+    <TextView
+        android:id="@+id/pick_title"
+        style="@style/PP.Body"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/pick_meta"
+        style="@style/PP.Muted"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:maxLines="1"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/pick_check"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:fontFamily="@font/misans"
+        android:text="✓"
+        android:textColor="@color/tomato_text"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/pick_up"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@drawable/bg_press_ripple_12"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="↑"
+        android:textColor="@color/muted_ink"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/pick_down"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="@drawable/bg_press_ripple_12"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="↓"
+        android:textColor="@color/muted_ink"
+        android:textSize="15sp" />
+</LinearLayout>

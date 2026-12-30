@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 清单页（「今日承诺」板块 + 日期切换）：参考图版式，严格走正常文档流。
+<!-- 清单页（「一块版面 + 系统自动安排」）：严格走正常文档流。
      自上而下 —— 顶部插画带（ListHeroView：暖粉奶油半透明天幕 + 柔光太阳 + 幼苗 + 飘叶）
-     → 「今日承诺」板块头（today_panel：玻璃卡，标题 + 所看日期 + N / M 已完成 + 番茄色圆角进度条 + 鼓励语 + 日期条）
+     → 「今天」板块头（today_panel：玻璃卡，标题 + 所看日期 + N / M 已完成 + 番茄色圆角进度条 + 鼓励语 + 日期条）
      → 选任务引导条（没有当前活动时指明下一步）
-     → 承诺任务列表（task_list_container，每条一张半透明玻璃卡：圆形勾选 / 任务名 / 分类 chip / 期限 / 番茄胶囊）
-     → 挑选今日任务卡（commit_panel：勾选待承诺任务 + 提交今日承诺）
+     → 今天要做的事（task_list_container：引擎按期限与计划外自动排好序，每条一张半透明玻璃卡）
+     → 「以后」板块（later_panel：玻璃卡，标题 + 说明 + later_list_container）
      → 「＋ 新建任务」描边胶囊按钮（btn_add_task）
      → 底部汇总胶囊（summary_capsule：今日专注番茄数 · 连续专注分钟数 + 柱状图图标）
-     → 紧凑入口行（未来任务 / 全部任务 / 紧急事项；参考图没有但必须可达）。
+     → 紧凑入口行（全部任务 / 紧急事项；参考图没有但必须可达）。
 
      日期切换：日期条并入「今日承诺」板块头，点某一天就地切到那一天并展示那天的承诺；
      历史日期只读（不显示挑选任务卡与新建任务入口）。
@@ -119,6 +119,17 @@
                             android:visibility="gone" />
                     </LinearLayout>
 
+                    <!-- 说明行：今天要做的事由系统按期限与计划自动排好 -->
+                    <TextView
+                        android:id="@+id/tv_auto_today_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/list_auto_today_hint"
+                        android:textColor="@color/muted_ink"
+                        android:textSize="12sp" />
+
                     <!-- 数字 + 进度条行：左「N / M 已完成」，右番茄色圆角进度条 + 鼓励语 + 幼苗 -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -202,6 +213,14 @@
 
                     <!-- 日期条（并入「今日承诺」板块：所看日期在板块头里一眼可见，点某天就地切到那一天） -->
                     <include layout="@layout/view_week_ruler" />
+
+                    <!-- 今天要做的事：引擎按期限与计划外自动排好序，清单页只读呈现 -->
+                    <LinearLayout
+                        android:id="@+id/task_list_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="vertical" />
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
 
@@ -224,23 +243,13 @@
                 android:textSize="13sp"
                 android:visibility="gone" />
 
-            <!-- 5) 承诺任务列表（每条一张半透明玻璃卡，由 ListFragment.bindTaskRow 绑定） -->
-            <LinearLayout
-                android:id="@+id/task_list_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="16dp"
-                android:orientation="vertical" />
-
-            <!-- 5.5) 挑选今日任务卡：待承诺任务勾选 + 直接提交（提交入口不再只藏在「查看全部」弹层里） -->
+            <!-- 5) 「以后」板块：还没到期、没进今天的活动（玻璃卡：标题 + 说明 + 列表） -->
             <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/commit_panel"
+                android:id="@+id/later_panel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:layout_marginEnd="16dp">
 
                 <LinearLayout
@@ -248,73 +257,39 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingStart="16dp"
-                    android:paddingTop="14dp"
+                    android:paddingTop="16dp"
                     android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tv_commit_title"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/misans"
-                            android:text="@string/list_commit_panel_title"
-                            android:textColor="@color/ink"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tv_commit_count"
-                            style="@style/PP.Muted"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="end"
-                            android:text="@string/list_commit_panel_desc"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                    android:paddingBottom="16dp">
 
                     <TextView
-                        android:id="@+id/tv_commit_hint"
-                        style="@style/PP.Muted"
+                        android:id="@+id/tv_auto_later_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/list_auto_later_title"
+                        android:textColor="@color/ink"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_auto_later_hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/list_commit_panel_hint"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/list_auto_later_hint"
+                        android:textColor="@color/muted_ink"
                         android:textSize="12sp" />
 
                     <LinearLayout
-                        android:id="@+id/commit_pending_container"
+                        android:id="@+id/later_list_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:orientation="vertical" />
-
-                    <TextView
-                        android:id="@+id/tv_commit_more"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/list_commit_panel_desc"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_commit_main"
-                        style="@style/PP.Button.PillPrimary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/list_btn_commit"
-                        android:textSize="16sp" />
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
+
 
             <!-- 6) 「＋ 新建任务」描边胶囊按钮（复用既有新建任务入口：进入今日任务清单页并展开新建表单） -->
             <TextView
@@ -391,50 +366,6 @@
                 android:layout_marginEnd="16dp"
                 android:baselineAligned="false"
                 android:orientation="horizontal">
-
-                <LinearLayout
-                    android:id="@+id/card_future"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_press_ripple_22"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp">
-
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_focus"
-                        android:tint="@color/ok_text" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
-                        android:fontFamily="@font/misans"
-                        android:text="@string/list_future_title"
-                        android:textColor="@color/ink"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tv_future_summary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:fontFamily="@font/misans"
-                        android:maxLines="1"
-                        android:textColor="@color/muted_ink"
-                        android:textSize="11sp" />
-                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/card_activities"

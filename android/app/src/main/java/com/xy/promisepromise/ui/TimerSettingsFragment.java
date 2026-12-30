@@ -1,11 +1,22 @@
 package com.xy.promisepromise.ui;
 
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.TextView;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
@@ -14,6 +25,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.button.MaterialButton;
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.local.RingtoneStore;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.Settings;
 
@@ -34,6 +46,17 @@ public class TimerSettingsFragment extends Fragment implements AppController.Lis
     private EditText etBufferDays;
     private SwitchCompat swSound;
     private MaterialButton btnSaveSettings;
+    private TextView tvRingtoneValue;
+
+    /** 系统铃声选择器：挑中的 Uri 存本机扩展元数据（不进引擎状态与同步账本）。 */
+    private final ActivityResultLauncher<Intent> ringtonePicker =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    new ActivityResultCallback<ActivityResult>() {
+                        @Override
+                        public void onActivityResult(ActivityResult result) {
+                            onRingtonePicked(result);
+                        }
+                    });
 
     /** 只在首次进入时用本机数据填充，避免刷新时覆盖用户正在输入的内容 */
     private boolean initialized;
@@ -62,6 +85,16 @@ public class TimerSettingsFragment extends Fragment implements AppController.Lis
         etLongBreakEvery = v.findViewById(R.id.et_long_break_every);
         etBufferDays = v.findViewById(R.id.et_buffer_days);
         swSound = v.findViewById(R.id.sw_sound);
+        tvRingtoneValue = v.findViewById(R.id.tv_ringtone_value);
+        View rowRingtone = v.findViewById(R.id.row_ringtone);
+        if (rowRingtone != null) {
+            rowRingtone.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    openRingtonePicker();
+                }
+            });
+        }
         btnSaveSettings = v.findViewById(R.id.btn_save_settings);
         btnSaveSettings.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -146,6 +179,68 @@ public class TimerSettingsFragment extends Fragment implements AppController.Lis
         etLongBreakEvery.setText(String.valueOf(settings.longBreakEvery));
         etBufferDays.setText(String.valueOf(settings.bufferDays));
         swSound.setChecked(settings.soundEnabled);
+        renderRingtone();
+    }
+
+    /** 铃声行右侧显示当前选择：系统默认或铃声名。 */
+    private void renderRingtone() {
+        if (tvRingtoneValue == null) return;
+        RingtoneStore store = controller == null ? null : new RingtoneStore(controller.localStore());
+        String uri = store == null ? "" : store.load();
+        if (uri == null || uri.isEmpty()) {
+            tvRingtoneValue.setText(R.string.settings_ringtone_default);
+            return;
+        }
+        String title = RingtoneStore.displayTitle(requireContext(), uri,
+                store == null ? "" : store.loadTitle());
+        tvRingtoneValue.setText((title == null || title.isEmpty()) ? uri : title);
+    }
+
+    /** 打开系统铃声选择器（可回到「系统默认」）。 */
+    private void openRingtonePicker() {
+        if (getContext() == null) return;
+        try {
+            Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.settings_ringtone_title));
+            ringtonePicker.launch(intent);
+        } catch (ActivityNotFoundException e) {
+            Ui.show(getView(), getString(R.string.settings_ringtone_default));
+        }
+    }
+
+    /** 选择结果：系统默认记为空串（用系统通知音），其余记 Uri 字符串。 */
+    private void onRingtonePicked(ActivityResult result) {
+        if (controller == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK) return;
+        Intent data = result.getData();
+        if (data == null) return;
+        Uri uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        Uri systemDefault = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        // 选「系统默认」时 picker 可能不返回 Uri，也可能返回 settings 授权的默认通知音
+        boolean isDefault = (uri == null)
+                || (systemDefault != null && systemDefault.equals(uri))
+                || (uri != null && "settings".equals(uri.getAuthority())
+                        && uri.getPath() != null && uri.getPath().contains("notification_sound"));
+        RingtoneStore store = new RingtoneStore(controller.localStore());
+        if (isDefault) {
+            store.clear();
+        } else {
+            // 复制到本机私有目录：媒体库 Uri 的授权过期后就读不出声音
+            String title = RingtoneStore.displayTitle(requireContext(), uri.toString(), "");
+            String local = RingtoneStore.importToLocal(requireContext(), uri);
+            store.save(local == null ? uri.toString() : local);
+            store.saveTitle(title);
+            try {
+                requireContext().getContentResolver().takePersistableUriPermission(uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {
+                // 拿不到长期授权时仍可用本次会话内的 Uri
+            }
+        }
+        renderRingtone();
+        Ui.show(getView(), getString(R.string.settings_ringtone_saved));
     }
 
     private void saveTimerSettings() {

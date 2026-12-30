@@ -644,4 +644,58 @@
     <string name="review_daily_check_hint_exact">预估和实际正好对上。</string>
     <string name="review_daily_check_hint_reestimate">当天追加预估 %1$d 次，说明活动拆得偏粗，明天先拆小再估。</string>
     <string name="review_daily_matrix_no_archive">这一天没有留下承诺明细的归档。</string>
+
+    <!-- 本轮（PLAN-24）新增：清单页自动安排今日任务 / 计时页放弃本次番茄 / 设置页自定义铃声 -->
+    <string name="list_auto_today_title">今天</string>
+    <string name="list_auto_today_hint">系统按期限和计划自动排的今天要做的事</string>
+    <string name="list_auto_later_title">以后</string>
+    <string name="list_auto_later_hint">还没到期，先放在这里</string>
+    <string name="list_auto_empty_today">今天没有到期的事，先挑一件开始吧</string>
+    <string name="list_auto_done_title">已完成</string>
+    <string name="timer_action_abandon">放弃本次番茄</string>
+    <string name="settings_ringtone_title">铃声</string>
+    <string name="settings_ringtone_hint">到点响铃用哪段声音</string>
+    <string name="settings_ringtone_default">系统默认</string>
+    <string name="settings_ringtone_saved">铃声已保存</string>
+
+    <!-- 回顾页重做：按「一天」重排为三段（今天的承诺 / 今天的实况 / 明天的改进） -->
+    <string name="review_day_label">回顾日</string>
+    <string name="review_section_commit_title">今天的承诺</string>
+    <string name="review_section_commit_hint">早上从活动清单里挑出来的那几件，就是当天的自我承诺。</string>
+    <string name="review_section_commit_source_fmt">来源：%1$s</string>
+    <string name="review_section_commit_source_today">今天的承诺表</string>
+    <string name="review_section_commit_source_history">当天归档的承诺快照</string>
+    <string name="review_section_commit_empty_today">今天还没有承诺任何事。</string>
+    <string name="review_section_commit_empty_history">这一天没有留下承诺明细的归档。</string>
+    <string name="review_promise_reserved_fmt">预估 %1$d 格</string>
+    <string name="review_promise_remaining_fmt">剩 %1$d 格</string>
+    <string name="review_promise_state_done">已完成</string>
+    <string name="review_promise_state_doing">进行中</string>
+    <string name="review_section_reality_title">今天的实况</string>
+    <string name="review_section_reality_hint">跟踪、记录、处理、可视化：一天下来实际发生了什么。</string>
+    <string name="review_section_reality_stages_title">回顾四步</string>
+    <string name="review_section_reality_stages_hint">按顺序点下去：跟踪 → 记录 → 处理 → 可视化。</string>
+    <string name="review_section_reality_stages_hint_history">这四步记的是今天；你正在看的是 %1$s。</string>
+    <string name="review_actual_estimate_title">预估 vs 实际</string>
+    <string name="review_actual_estimate_fmt">消耗 %1$d 格 · 预估 %2$d 格</string>
+    <string name="review_actual_estimate_over">实际比预估少用了 %1$d 格，明天的预估可以压低一点。</string>
+    <string name="review_actual_estimate_under">实际比预估多用了 %1$d 格，明天要多留几个格。</string>
+    <string name="review_actual_estimate_equal">预估和实际刚好对上。</string>
+    <string name="review_section_improve_title">明天的改进</string>
+    <string name="review_section_improve_hint">先评估今天的差距，再定下明天要改的一件事。</string>
+    <string name="review_section_baseline_title">长期基线</string>
+    <string name="review_section_history_title">往期记录</string>
+    <string name="review_section_history_hint">点日历里有记录的日期，就能回到那一天。</string>
+    <string name="list_auto_done_hint">做完的事自动收到这里</string>
+    <string name="list_page_title">清单</string>
+    <string name="review_promise_meta_fmt">预估 %1$d 格 · 已消耗 %2$d 格</string>
+    <string name="review_assess_fmt">承诺完成率 %1$d%% · 高估 %2$d 条 · 近 7 日日均 %3$s 个番茄</string>
+    <string name="review_assess_history_fmt">承诺完成率 %1$d%% · 当天 %2$d 个番茄 · 预估偏差 %3$s 格</string>
+    <string name="review_assess_empty">这一天没有留下承诺记录。</string>
+    <string name="review_record_row_fmt">%1$s · %2$d 个番茄 · 偏差 %3$s 格</string>
+    <string name="review_section_calendar_title">翻到别的日子</string>
+    <string name="review_section_calendar_hint">点有记录的日期，就能回到那一天。</string>
+    <string name="review_stat_daily_label">日均番茄数</string>
+    <string name="review_stat_per_activity_label">平均每活动番茄数</string>
+    <string name="review_stat_lead_label">平均滞留天数</string>
 </resources>

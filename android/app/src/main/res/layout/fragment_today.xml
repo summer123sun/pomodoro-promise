@@ -105,7 +105,20 @@
                             android:textStyle="bold" />
 
                         <ImageView
+                            android:id="@+id/iv_task_abandon"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/bg_press_ripple_12"
+                            android:clickable="true"
+                            android:contentDescription="@string/timer_action_abandon"
+                            android:focusable="true"
+                            android:src="@drawable/ic_action_stop"
+                            android:tint="@color/tomato_text" />
+
+                        <ImageView
                             android:id="@+id/iv_task_complete"
+                            android:layout_marginStart="4dp"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:background="@drawable/bg_press_ripple_12"

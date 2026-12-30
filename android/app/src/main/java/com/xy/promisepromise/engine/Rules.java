@@ -1,14 +1,21 @@
 package com.xy.promisepromise.engine;
 
+import com.xy.promisepromise.model.ActivityItem;
+import com.xy.promisepromise.model.CommittedEntry;
+
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TimeZone;
 
 /** 领域规则层（SPEC §7 R1~R15，双端共享 fixtures/golden 契约）。 */
@@ -682,6 +689,280 @@ public final class Rules {
         }
         return true;
     }
+
+
+    /* ---------------- 自动安排今天 ---------------- */
+
+    /**
+     * 自动安排今天要做的事（清单页「今天」板块的数据来源）。
+     *
+     * 口径：
+     *   - 候选（今天要做）= 未完成 且（计划外 或 期限已到；期限早于今天的算逾期，仍归今天）；
+     *   - 候选自动进入 today.committed：已有条目原样保留（slots / used / marks / completed 都不动），
+     *     新条目的字段结构与 commitActivities 一致，活动的 committedOn 记为今天；
+     *   - 不再属于今天的条目在「未完成 + 没有消耗过 + 不是当前活动」时移出承诺表；
+     *     已完成与已消耗格一律保留（回顾要用），随时（无期限）的既有承诺也算今天的事；
+     *   - 承诺表排序：未完成在前（期限升序 → 无期限排在有期限之后 → 预估番茄数升序 → 标题升序），
+     *     已完成排最后并保持相对顺序；
+     *   - 没有当前活动且计时空闲时，当前活动自动设为排序后的第一条未完成条目；
+     *     计时进行中（running / paused）绝不改当前活动。
+     *
+     * 只在本地引擎的分发入口调用：共享 golden 夹具直接调用端点方法，
+     * 自动安排写进状态会让夹具的 state 逐字节比对失真。
+     */
+    public void autoArrangeToday(Map<String, Object> state) {
+        if (state == null) return;
+        Map<String, Object> todayMap = Values.asMap(state.get("today"));
+        if (todayMap == null) return;
+        String today = Values.str(todayMap, "date", "");
+        today = (today == null) ? "" : today.trim();
+        if (today.isEmpty()) today = localDate();
+
+        Map<String, Map<String, Object>> activities = activitiesById(state);
+        List<Object> committed = Values.asList(todayMap.get("committed"));
+        if (committed == null) committed = new ArrayList<Object>();
+        String currentId = Values.str(todayMap, "currentActivityId", "");
+        currentId = (currentId == null) ? "" : currentId.trim();
+
+        // 候选自动进入承诺表：只补新条目，已有条目的进度一律不动
+        Set<String> ids = new LinkedHashSet<String>();
+        for (Object o : committed) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e == null) continue;
+            String id = Values.str(e, "activityId", "");
+            if (!id.isEmpty()) ids.add(id);
+        }
+        List<Object> list = Values.asList(state.get("activityList"));
+        if (list != null) {
+            for (Object o : list) {
+                Map<String, Object> a = Values.asMap(o);
+                if (a == null) continue;
+                String id = Values.str(a, "id", "");
+                if (id.isEmpty() || ids.contains(id)) continue;
+                if (!belongsToToday(a, today)) continue;
+                committed.add(newCommittedEntry(a));
+                ids.add(id);
+                a.put("committedOn", today);
+            }
+        }
+
+        // 不再属于今天的条目移出承诺表（已完成 / 已消耗 / 计时中的当前活动保留）
+        boolean timerBusy = !timerIdle(state);
+        List<Object> kept = new ArrayList<Object>();
+        for (Object o : committed) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e == null) continue;
+            String id = Values.str(e, "activityId", "");
+            boolean keep = Values.truthy(e.get("completed"))
+                    || consumedSlots(e) > 0
+                    || (timerBusy && id.equals(currentId))
+                    || stillToday(activities.get(id), today);
+            if (keep) kept.add(e);
+        }
+
+        // 承诺表保持既有顺序：引擎只回答「谁属于今天」，展示顺序由清单页按期限与预估排
+        todayMap.put("committed", kept);
+
+        // 当前活动已经不在承诺表里（期限改了 / 活动删了）：先置空，再按下面的规则重选
+        if (!currentId.isEmpty() && !containsActivity(kept, currentId)) {
+            currentId = "";
+            todayMap.put("currentActivityId", "");
+        }
+
+        // 没有当前活动且计时空闲时，自动选按期限与预估排在最前的未完成条目
+        if (currentId.isEmpty() && timerIdle(state)) {
+            List<Object> byPriority = new ArrayList<Object>(kept);
+            sortCommitted(byPriority, activities);
+            for (Object o : byPriority) {
+                Map<String, Object> e = Values.asMap(o);
+                if (e == null || Values.truthy(e.get("completed"))) continue;
+                currentId = Values.str(e, "activityId", "");
+                break;
+            }
+            if (!currentId.isEmpty()) todayMap.put("currentActivityId", currentId);
+        }
+    }
+
+    /** 承诺表里是否还有这个活动的条目。 */
+    private static boolean containsActivity(List<Object> committed, String activityId) {
+        if (committed == null || activityId == null || activityId.isEmpty()) return false;
+        for (Object o : committed) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e != null && activityId.equals(Values.str(e, "activityId", ""))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 清单页「今天」板块的展示顺序（纯函数，不改状态）。
+     * 未完成在前：期限先后 → 预估由小到大 → 标题；已完成排最后并保持相对顺序。
+     */
+    public static List<CommittedEntry> sortedCommitted(List<CommittedEntry> entries,
+                                                       List<ActivityItem> activities) {
+        List<CommittedEntry> out = new ArrayList<CommittedEntry>();
+        if (entries == null) return out;
+        final Map<String, ActivityItem> byId = new LinkedHashMap<String, ActivityItem>();
+        if (activities != null) {
+            for (ActivityItem a : activities) {
+                if (a != null) byId.put(a.id, a);
+            }
+        }
+        List<CommittedEntry> open = new ArrayList<CommittedEntry>();
+        List<CommittedEntry> done = new ArrayList<CommittedEntry>();
+        for (CommittedEntry e : entries) {
+            if (e == null) continue;
+            if (e.completed) done.add(e); else open.add(e);
+        }
+        Collections.sort(open, new Comparator<CommittedEntry>() {
+            @Override
+            public int compare(CommittedEntry x, CommittedEntry y) {
+                ActivityItem ax = byId.get(x.activityId);
+                ActivityItem ay = byId.get(y.activityId);
+                int byDeadline = compareDeadlineText(deadlineOf(ax), deadlineOf(ay));
+                if (byDeadline != 0) return byDeadline;
+                int byEstimate = estimateOf(ax, x) - estimateOf(ay, y);
+                if (byEstimate != 0) return (byEstimate < 0) ? -1 : 1;
+                return x.title.compareTo(y.title);
+            }
+        });
+        out.addAll(open);
+        out.addAll(done);
+        return out;
+    }
+
+    /** 活动的期限文本（活动不存在时没有期限）。 */
+    private static String deadlineOf(ActivityItem a) {
+        if (a == null || a.deadline == null) return null;
+        String d = a.deadline.trim();
+        return d.isEmpty() ? null : d;
+    }
+
+    /** 预估番茄数：优先取活动自身预估，活动不在了退回条目预留格数。 */
+    private static int estimateOf(ActivityItem a, CommittedEntry entry) {
+        if (a != null) return a.estimate;
+        return (entry == null) ? 0 : entry.reservedBoxes();
+    }
+
+    /** 期限先后：有期限的在前按日期升序，无期限排最后。 */
+    private static int compareDeadlineText(String da, String db) {
+        boolean ha = da != null && !da.isEmpty();
+        boolean hb = db != null && !db.isEmpty();
+        if (ha && hb) return da.compareTo(db);
+        if (ha) return -1;
+        if (hb) return 1;
+        return 0;
+    }
+
+    /** 候选（今天要做）：未完成 且（计划外 或 期限已到，含逾期）。 */
+    private static boolean belongsToToday(Map<String, Object> activity, String today) {
+        if (activity == null) return false;
+        if (Values.truthy(activity.get("done"))) return false;
+        if (Values.truthy(activity.get("unplanned"))) return true;
+        String deadline = Values.strOrNull(activity, "deadline");
+        if (deadline == null || deadline.trim().isEmpty()) return false;
+        return deadline.trim().compareTo(today) <= 0;
+    }
+
+    /** 条目是否仍算今天的事：活动已删除 → 不算；期限排在今天之后 → 不算；今天到期 / 逾期 / 随时 → 算。 */
+    private static boolean stillToday(Map<String, Object> activity, String today) {
+        if (activity == null) return false;
+        String deadline = Values.strOrNull(activity, "deadline");
+        if (deadline == null || deadline.trim().isEmpty()) return true;
+        return deadline.trim().compareTo(today) <= 0;
+    }
+
+    /** 新承诺条目：字段结构与 commitActivities 的新条目保持一致。 */
+    private Map<String, Object> newCommittedEntry(Map<String, Object> activity) {
+        long estimate = Values.lng(activity, "estimate", 0);
+        Map<String, Object> entry = new LinkedHashMap<String, Object>();
+        entry.put("activityId", activity.get("id"));
+        entry.put("title", activity.get("title"));
+        entry.put("slots", buildSlots(estimate));
+        entry.put("completed", Boolean.FALSE);
+        entry.put("used", Values.L(0));
+        entry.put("internalMarks", new ArrayList<Object>());
+        entry.put("externalMarks", new ArrayList<Object>());
+        entry.put("reestimateLevel", Values.L(0));
+        entry.put("pendingReestimate", null);
+        entry.put("needsSplit", Boolean.FALSE);
+        return entry;
+    }
+
+    /** 活动按 id 建索引（自动安排要拿活动自身的期限与预估）。 */
+    private static Map<String, Map<String, Object>> activitiesById(Map<String, Object> state) {
+        Map<String, Map<String, Object>> index = new LinkedHashMap<String, Map<String, Object>>();
+        List<Object> list = Values.asList(state.get("activityList"));
+        if (list == null) return index;
+        for (Object o : list) {
+            Map<String, Object> a = Values.asMap(o);
+            if (a == null) continue;
+            String id = Values.str(a, "id", "");
+            if (!id.isEmpty()) index.put(id, a);
+        }
+        return index;
+    }
+
+    /** 承诺表排序：未完成在前（期限 → 预估 → 标题），已完成排最后并保持相对顺序。 */
+    private static void sortCommitted(List<Object> committed, Map<String, Map<String, Object>> activities) {
+        List<Object> open = new ArrayList<Object>();
+        List<Object> done = new ArrayList<Object>();
+        for (Object o : committed) {
+            Map<String, Object> e = Values.asMap(o);
+            if (e == null) continue;
+            if (Values.truthy(e.get("completed"))) done.add(e);
+            else open.add(e);
+        }
+        Collections.sort(open, new Comparator<Object>() {
+            @Override
+            public int compare(Object o1, Object o2) {
+                Map<String, Object> a = Values.asMap(o1);
+                Map<String, Object> b = Values.asMap(o2);
+                if (a == null || b == null) return 0;
+                String idA = Values.str(a, "activityId", "");
+                String idB = Values.str(b, "activityId", "");
+                Map<String, Object> actA = activities.get(idA);
+                Map<String, Object> actB = activities.get(idB);
+                int byDeadline = compareDeadline(actA, actB);
+                if (byDeadline != 0) return byDeadline;
+                int byEstimate = compareEstimate(actA, actB, a, b);
+                if (byEstimate != 0) return byEstimate;
+                return Values.str(a, "title", "").compareTo(Values.str(b, "title", ""));
+            }
+        });
+        committed.clear();
+        committed.addAll(open);
+        committed.addAll(done);
+    }
+
+    /** 期限先后：有期限的在前按日期升序，无期限排最后。 */
+    private static int compareDeadline(Map<String, Object> a, Map<String, Object> b) {
+        String da = Values.strOrNull(a, "deadline");
+        String db = Values.strOrNull(b, "deadline");
+        boolean ha = da != null && !da.trim().isEmpty();
+        boolean hb = db != null && !db.trim().isEmpty();
+        if (ha && hb) return da.trim().compareTo(db.trim());
+        if (ha) return -1;
+        if (hb) return 1;
+        return 0;
+    }
+
+    /** 预估由小到大（活动自身的预估番茄数；活动已删除时退回条目预留格数）。 */
+    private static int compareEstimate(Map<String, Object> a, Map<String, Object> b,
+            Map<String, Object> entryA, Map<String, Object> entryB) {
+        long ea = (a == null) ? reservedSlots(entryA) : Values.lng(a, "estimate", 0);
+        long eb = (b == null) ? reservedSlots(entryB) : Values.lng(b, "estimate", 0);
+        if (ea == eb) return 0;
+        return (ea < eb) ? -1 : 1;
+    }
+
+    /** 计时空闲（没有 running / paused 的番茄钟）。 */
+    private static boolean timerIdle(Map<String, Object> state) {
+        Map<String, Object> t = Values.asMap(state.get("timer"));
+        if (t == null) return true;
+        String status = Values.str(t, "status", "idle");
+        return !("running".equals(status) || "paused".equals(status));
+    }
+
 
     public Map<String, Object> refreshTodayRecord(Map<String, Object> state) {
         Map<String, Object> today = Values.asMap(state.get("today"));

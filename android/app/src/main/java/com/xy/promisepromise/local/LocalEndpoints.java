@@ -51,7 +51,20 @@ public final class LocalEndpoints {
         return timer;
     }
 
+    /**
+     * 统一分发入口：路由处理完再排今天的自动安排，
+     * 这样新建 / 改期限的活动当次请求就归位，返回给客户端的状态已经是排好的。
+     *
+     * 自动安排只在这里调用：共享 golden 夹具直接调用端点方法，
+     * 走分发入口会把自动安排写进状态，夹具的 state 逐字节比对会失真。
+     */
     public Map<String, Object> handle(String method, String path, Object rawBody, Map<String, Object> state) {
+        Map<String, Object> res = dispatch(method, path, rawBody, state);
+        rules.autoArrangeToday(state);
+        return res;
+    }
+
+    private Map<String, Object> dispatch(String method, String path, Object rawBody, Map<String, Object> state) {
         Map<String, Object> body = Values.asMap(rawBody);
         if (body == null) body = new LinkedHashMap<String, Object>();
         ensureDayArchive(state);

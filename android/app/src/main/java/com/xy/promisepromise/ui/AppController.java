@@ -18,6 +18,7 @@ import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.json.JsonWriter;
 import com.xy.promisepromise.local.LocalEngine;
 import com.xy.promisepromise.local.LocalStore;
+import com.xy.promisepromise.local.RingtoneStore;
 import com.xy.promisepromise.local.ProfileMigration;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.J;
@@ -639,8 +640,7 @@ public class AppController {
     private void playBell() {
         if (state == null || state.settings == null || !state.settings.soundEnabled) return;
         try {
-            Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            Uri uri = RingtoneStore.resolve(appContext);
             if (uri == null) return;
             final MediaPlayer mp = MediaPlayer.create(appContext, uri);
             if (mp == null) return;

@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.util.Log;
 
 import com.xy.promisepromise.MainActivity;
+import com.xy.promisepromise.local.RingtoneStore;
 import com.xy.promisepromise.R;
 
 /**
@@ -95,8 +96,7 @@ public final class Notifications {
     public static void playBell(Context context, boolean soundEnabled) {
         if (!soundEnabled) return;
         try {
-            Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            Uri uri = RingtoneStore.resolve(context);
             if (uri == null) return;
             final MediaPlayer mp = MediaPlayer.create(context, uri);
             if (mp == null) return;

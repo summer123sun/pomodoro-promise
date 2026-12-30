@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 清单页任务卡（清单页视觉还原 §2）：参考图版式的紧凑横向任务卡。
-     左：圆形勾选 28dp（已完成绿底白勾 / 未完成白底浅描边空心圈）
-     中：上排任务名（16sp bold，单行优先，超长省略；已完成加删除线并弱化）
+<!-- 清单页任务卡：紧凑横向任务卡。
+     左：不再有人工勾选圈（完成由计时页驱动，清单页只读展示）
+     中：上排任务名（16sp bold，单行优先，超长省略；已完成加删除线并弱化，并在行首显示绿色对勾）
         下排 分类 chip（12sp 胶囊）+ 分隔点 + 时钟图标 + 期限文字（12sp muted）
      右：独立番茄胶囊（高 ≤ 28dp，圆角胶囊，浅色底 + 番茄图标 + 「n / m」）
      卡面本身走 GlassCardView：半透明玻璃 + 真实背板模糊 + 顶部白色高光 + 细亮边 + 轻柔阴影。
@@ -29,30 +29,42 @@
             android:paddingEnd="13dp"
             android:paddingBottom="12dp">
 
-            <com.xy.promisepromise.ui.TodoCheckView
-                android:id="@+id/task_check"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:contentDescription="@null"
-                android:importantForAccessibility="no" />
-
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="11dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/task_title"
+                <!-- 标题行：行首绿色对勾只给已完成条目用（清单页只读，不可点） -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="@font/misans"
-                    android:maxLines="1"
-                    android:textColor="@color/ink"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/task_done_check"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:layout_marginEnd="5dp"
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_action_check"
+                        android:tint="@color/ok_text"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/task_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/misans"
+                        android:maxLines="1"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"

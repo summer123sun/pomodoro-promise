@@ -4,10 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import com.xy.promisepromise.model.CommittedEntry;
+import com.xy.promisepromise.engine.Rules;
 import com.xy.promisepromise.model.RecordRow;
-import com.xy.promisepromise.model.Slot;
-import com.xy.promisepromise.model.SlotKind;
 
 import org.junit.Test;
 
@@ -18,20 +16,34 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 一天的循环进度判定（计划 → 跟踪 → 记录 → 处理 → 可视化）。
+ * 回顾页「一天」的回顾口径：预估偏差、归档快照与回顾四阶段的判定。
  *
- * 口径：计划 = 那天有承诺；跟踪 = 那天跑过番茄；记录 / 处理 / 可视化 = 记录行里既有的三个阶段。
- * 只读展示，不落库，也不新增任何持久化阶段。
+ * 注意：本文件原名沿用历史（ReviewDayLoopTest）。回顾页重做后页面上不再展示
+ * 「一天的五步」进度条，ReviewFragment 里的 DayLoop 也随之移除，
+ * 因此这里改为固定住仍在生效的三个口径：预估偏差怎么算、往期日的承诺从哪来、
+ * 回顾四步（跟踪 / 记录 / 处理 / 可视化）怎么判定。
  */
 public class ReviewDayLoopTest {
 
-    /** 造一条承诺（reserved 个预估格，used 个已消耗）。 */
-    private static CommittedEntry entry(String title, boolean completed, int reserved, int used) {
-        List<Slot> slots = new ArrayList<Slot>();
-        for (int i = 0; i < used; i++) slots.add(new Slot(SlotKind.BOX, true));
-        for (int i = used; i < reserved; i++) slots.add(new Slot(SlotKind.BOX, false));
-        return new CommittedEntry("a_" + title, title, slots, completed,
-                null, null, 0, false, false, null, 0);
+    /** 造一条引擎口径的承诺条目（slots + completed）。 */
+    private static Map<String, Object> rawEntry(boolean completed, int boxes, int usedBoxes,
+                                                int circles, int triangles) {
+        List<Object> slots = new ArrayList<Object>();
+        for (int i = 0; i < usedBoxes; i++) slots.add(slot("box", true));
+        for (int i = usedBoxes; i < boxes; i++) slots.add(slot("box", false));
+        for (int i = 0; i < circles; i++) slots.add(slot("circle", true));
+        for (int i = 0; i < triangles; i++) slots.add(slot("triangle", true));
+        Map<String, Object> entry = new LinkedHashMap<String, Object>();
+        entry.put("slots", slots);
+        entry.put("completed", Boolean.valueOf(completed));
+        return entry;
+    }
+
+    private static Map<String, Object> slot(String kind, boolean filled) {
+        Map<String, Object> s = new LinkedHashMap<String, Object>();
+        s.put("kind", kind);
+        s.put("filled", Boolean.valueOf(filled));
+        return s;
     }
 
     /** 造一条记录行（stages 里点亮的阶段）。 */
@@ -42,85 +54,64 @@ public class ReviewDayLoopTest {
     }
 
     @Test
-    public void 有承诺即算已计划() {
-        List<CommittedEntry> committed = Arrays.asList(entry("写周报", false, 2, 1));
-        ReviewFragment.DayLoop.State state =
-                ReviewFragment.DayLoop.compute(committed, 3, row(3, 0, 0));
-        assertTrue("当天有承诺 → 已计划", state.done(ReviewFragment.DayLoop.STEP_PLAN));
-        assertEquals("承诺条数", 1, state.committedCount);
-        assertEquals("承诺完成条数", 0, state.completedCount);
-        assertEquals("五步里走完几步", 2, state.doneCount);
+    public void 预估偏差只统计已完成的承诺() {
+        List<Object> committed = Arrays.asList(
+                rawEntry(true, 3, 2, 0, 0),
+                rawEntry(false, 3, 0, 0, 0));
+        assertEquals("已完成条目：预估 3 - 消耗 2 = 1；未完成条目不计",
+                1L, Rules.computeEstimateError(committed));
     }
 
     @Test
-    public void 没有承诺即未计划() {
-        ReviewFragment.DayLoop.State state =
-                ReviewFragment.DayLoop.compute(new ArrayList<CommittedEntry>(), 0, null);
-        assertFalse("当天没有承诺 → 未计划", state.done(ReviewFragment.DayLoop.STEP_PLAN));
-        assertEquals("承诺条数", 0, state.committedCount);
-        assertEquals("什么都没做 → 五步都没走", 0, state.doneCount);
+    public void 预估偏差按预估格减消耗格() {
+        // 2 个预估方格全部划掉，再补 1 个追加预估的圆：消耗 3 格 > 预估 2 格
+        List<Object> committed = Arrays.asList(rawEntry(true, 2, 2, 1, 0));
+        assertEquals("消耗 3 > 预估 2 → 偏差为负", -1L, Rules.computeEstimateError(committed));
     }
 
     @Test
-    public void 承诺列表为null时也按未计划处理() {
-        ReviewFragment.DayLoop.State state = ReviewFragment.DayLoop.compute(null, 0, null);
-        assertFalse(state.done(ReviewFragment.DayLoop.STEP_PLAN));
-        assertEquals(0, state.committedCount);
+    public void 没有承诺时预估偏差为零() {
+        assertEquals(0L, Rules.computeEstimateError(new ArrayList<Object>()));
+        assertEquals(0L, Rules.computeEstimateError(null));
     }
 
     @Test
-    public void 跑过番茄即算已跟踪() {
-        ReviewFragment.DayLoop.State state =
-                ReviewFragment.DayLoop.compute(null, 4, row(4, 0, 0));
-        assertTrue("跑过番茄 → 已跟踪", state.done(ReviewFragment.DayLoop.STEP_TRACKED));
-        assertEquals("番茄数", 4, state.pomodoros);
-        assertFalse("没点亮阶段 → 未记录", state.done(ReviewFragment.DayLoop.STEP_RECORDED));
+    public void 往期日的承诺来自当天的归档快照() {
+        Map<String, Object> snap = new LinkedHashMap<String, Object>();
+        snap.put("activityId", "a_1");
+        snap.put("title", "写周报");
+        snap.put("completed", Boolean.TRUE);
+        snap.put("used", 2L);
+        snap.put("reserved", 3L);
+
+        Map<String, Object> archive = new LinkedHashMap<String, Object>();
+        archive.put("2026-12-29", Arrays.asList(snap));
+        Map<String, Object> state = new LinkedHashMap<String, Object>();
+        state.put("dayArchive", archive);
+
+        List<Object> got = Rules.archivedCommitted(state, "2026-12-29");
+        assertEquals("归档里有 1 条", 1, got.size());
+        Map<String, Object> entry = (Map<String, Object>) got.get(0);
+        assertEquals("写周报", entry.get("title"));
+        assertEquals("预估格", 3L, ((Number) entry.get("reserved")).longValue());
+        assertEquals("消耗格", 2L, ((Number) entry.get("used")).longValue());
+        assertTrue("完成标记", Boolean.TRUE.equals(entry.get("completed")));
     }
 
     @Test
-    public void 没跑过番茄即未跟踪() {
-        ReviewFragment.DayLoop.State state =
-                ReviewFragment.DayLoop.compute(null, 0, row(0, 0, 0));
-        assertFalse(state.done(ReviewFragment.DayLoop.STEP_TRACKED));
+    public void 没有归档的日期取到空列表() {
+        Map<String, Object> state = new LinkedHashMap<String, Object>();
+        state.put("dayArchive", new LinkedHashMap<String, Object>());
+        assertTrue(Rules.archivedCommitted(state, "2026-12-29").isEmpty());
+        assertTrue(Rules.archivedCommitted(null, "2026-12-29").isEmpty());
     }
 
     @Test
-    public void 三个既有阶段各自映射到对应步骤() {
-        ReviewFragment.DayLoop.State state = ReviewFragment.DayLoop.compute(null, 1,
-                row(1, 0, 0, "recorded", "processed"));
-        assertTrue(state.done(ReviewFragment.DayLoop.STEP_RECORDED));
-        assertTrue(state.done(ReviewFragment.DayLoop.STEP_PROCESSED));
-        assertFalse(state.done(ReviewFragment.DayLoop.STEP_VISUALIZED));
-        assertEquals("没有承诺时走了跟踪 / 记录 / 处理 三步", 3, state.doneCount);
-    }
-
-    @Test
-    public void 五步全走完时计数为五() {
-        List<CommittedEntry> committed = Arrays.asList(entry("写周报", true, 2, 2));
-        ReviewFragment.DayLoop.State state = ReviewFragment.DayLoop.compute(committed, 2,
-                row(2, 0, 0, "recorded", "processed", "visualized"));
-        for (int step = 0; step < ReviewFragment.DayLoop.STEP_COUNT; step++) {
-            assertTrue("第 " + step + " 步应完成", state.done(step));
-        }
-        assertEquals(5, state.doneCount);
-        assertEquals("已完成承诺条数", 1, state.completedCount);
-    }
-
-    @Test
-    public void 空记录日五步全未完成() {
-        ReviewFragment.DayLoop.State state =
-                ReviewFragment.DayLoop.compute(null, 0, row(0, 0, 0));
-        for (int step = 0; step < ReviewFragment.DayLoop.STEP_COUNT; step++) {
-            assertFalse("第 " + step + " 步不应完成", state.done(step));
-        }
-        assertEquals(0, state.doneCount);
-    }
-
-    @Test
-    public void 越界步骤索引不抛异常() {
-        ReviewFragment.DayLoop.State state =
-                ReviewFragment.DayLoop.compute(null, 0, null);
-        assertFalse(state.done(-1));
-        assertFalse(state.done(ReviewFragment.DayLoop.STEP_COUNT));
+    public void 回顾四步各自映射到记录行里点亮的阶段() {
+        RecordRow row = row(3, 0, 0, "tracked", "recorded");
+        assertTrue("跟踪", row.stageDone("tracked"));
+        assertTrue("记录", row.stageDone("recorded"));
+        assertFalse("处理未点亮", row.stageDone("processed"));
+        assertFalse("可视化未点亮", row.stageDone("visualized"));
     }
 }

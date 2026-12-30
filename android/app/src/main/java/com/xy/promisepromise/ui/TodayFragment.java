@@ -79,6 +79,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
     private TextView tvTaskMeta;
     private View ivTaskComplete;
     private View ivTaskMore;
+    private View ivTaskAbandon;
     /** 动作行「更多」打开的今日番茄统计弹层（既有布局 sheet_today_stats）。 */
     private BottomSheetDialog statsSheet;
     /** 今日番茄统计弹层的内容视图：刷新统计数字与当前任务列表用。 */
@@ -145,6 +146,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         tvTaskMeta = v.findViewById(R.id.tv_task_meta);
         ivTaskComplete = v.findViewById(R.id.iv_task_complete);
         ivTaskMore = v.findViewById(R.id.iv_task_more);
+        ivTaskAbandon = v.findViewById(R.id.iv_task_abandon);
 
         // 当前任务卡：完成当前任务（引擎 today/finish，清单页随状态刷新自动更新）
         // 与今日番茄统计弹层（既有 sheet_today_stats）。
@@ -161,6 +163,14 @@ public class TodayFragment extends Fragment implements AppController.Listener {
                 @Override
                 public void onClick(View view) {
                     onActionMore();
+                }
+            });
+        }
+        if (ivTaskAbandon != null) {
+            ivTaskAbandon.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onAbandonTimer();
                 }
             });
         }
@@ -232,11 +242,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             Motion.pressSquash(btnPrimary);
         }
 
-        // 点击圆环本体 = 打开「选择今日任务」弹层（选任务 + ↑↓ 调今日顺序）
+        // 点击圆环本体 = 与主按钮相同（开始 / 暂停 / 继续）；选任务与调今日顺序走当前任务卡
         ring.setOnRingClickListener(new TimerRingView.OnRingClickListener() {
             @Override
             public void onRingClick() {
-                showTaskPickerSheet();
+                onPrimaryClick();
             }
         });
 
@@ -344,6 +354,7 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         tvTaskMeta = null;
         ivTaskComplete = null;
         ivTaskMore = null;
+        ivTaskAbandon = null;
         statsSheet = null;
         statsSheetContent = null;
         ambientBack = null;
@@ -439,6 +450,11 @@ public class TodayFragment extends Fragment implements AppController.Listener {
         }
         Ui.setEnabledVisible(ivTaskComplete, current != null);
         Ui.setEnabledVisible(ivTaskMore, true);
+        // 放弃本次番茄只在计时进行中可用：空闲时整枚收起，避免误触
+        if (ivTaskAbandon != null) {
+            ivTaskAbandon.setVisibility(timerBusy ? View.VISIBLE : View.GONE);
+            ivTaskAbandon.setEnabled(timerBusy);
+        }
         // 弹层开着时同步刷新统计数字与当前任务列表
         if (statsSheet != null && statsSheet.isShowing()) {
             refreshStatsSheet();
@@ -761,6 +777,42 @@ public class TodayFragment extends Fragment implements AppController.Listener {
             controller.write("POST", "/api/today/finish", body);
         }
         feedback(getString(R.string.today_btn_finish) + "「" + title + "」");
+    }
+
+    /**
+     * 放弃本次番茄：确认后 POST /api/timer/stop（该端点语义就是作废这一次，并计入作废数）。
+     */
+    private void onAbandonTimer() {
+        if (controller == null) return;
+        AppState s = controller.state();
+        if (s == null || (!s.timer.isRunning() && !s.timer.isPaused())) return;
+        final AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.today_void_title)
+                .setMessage(R.string.today_void_message)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.today_void_confirm, null)
+                .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                Window window = dialog.getWindow();
+                if (window != null) {
+                    window.setBackgroundDrawable(createSheetTicket(0.20f));
+                    window.setDimAmount(0.4f);
+                }
+                styleMarkDialogButton(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+                styleMarkDialogButton(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        controller.write("POST", "/api/timer/stop", null);
+                        feedback(getString(R.string.today_void_done));
+                        dialog.dismiss();
+                    }
+                });
+            }
+        });
+        dialog.show();
     }
 
     /**

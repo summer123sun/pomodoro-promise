@@ -62,9 +62,9 @@ import java.util.Set;
  * {@link #EXTRA_OPEN_NEW} = true 时进入后自动展开新建任务表单。
  * 数据 = AppState.today.committed（今日承诺任务），行只显示任务名称 + 小号「预估 n 个番茄」，无进度 / 打断 / 操作按钮。
  *  - 单击行仅按压反馈（前景 ripple）；双击（GestureDetector onDoubleTap）原地切换为编辑卡片：
- *    PATCH /api/activities/{id}（保持原 deadline 不变）→ commitTodayIfNeeded；删除走确认弹窗 + DELETE /api/activities/{id}。
- *  - 列表末尾 btn_add「＋ 新建任务」在按钮下方展开新建票根表单：POST /api/activities；日期 = 今天时成功后链式
- *    POST /api/today/commit（已承诺 id + 新 id 去重），未来不提交且不出现在今日清单。
+ *    PATCH /api/activities/{id}（保持原 deadline 不变）；删除走确认弹窗 + DELETE /api/activities/{id}。
+ *  - 列表末尾 btn_add「＋ 新建任务」在按钮下方展开新建票根表单：POST /api/activities；
+ *    保存后不再手工提交承诺——今天要不要做由引擎按期限与计划外自动安排。
  *  - 同一时间只允许一行处于编辑态；打开新建表单时关闭行编辑，打开行编辑时关闭新建表单。
  */
 public class TaskDetailActivity extends AppCompatActivity implements AppController.Listener {
@@ -761,7 +761,6 @@ public class TaskDetailActivity extends AppCompatActivity implements AppControll
         controller.write("PATCH", "/api/activities/" + id, body, new AppController.WriteCallback() {
             @Override
             public void onSuccess(AppState state) {
-                commitTodayIfNeeded(id, state);
                 editingRowId = null;
                 editingForm = null;
                 pendingRebuild = false;
@@ -961,13 +960,6 @@ public class TaskDetailActivity extends AppCompatActivity implements AppControll
         controller.write("POST", "/api/activities", body, new AppController.WriteCallback() {
             @Override
             public void onSuccess(AppState state) {
-                if (commitToday && state != null) {
-                    String newId = null;
-                    for (ActivityItem a : state.activityList) {
-                        if (!beforeIds.contains(a.id)) newId = a.id;
-                    }
-                    if (newId != null) commitTodayIfNeeded(newId, state);
-                }
                 newFormOpen = false;
                 hideNewFormCardImmediately();
                 resetNewForm();
@@ -979,21 +971,6 @@ public class TaskDetailActivity extends AppCompatActivity implements AppControll
     }
 
     /** 今日承诺：当前已承诺 id 列表 + 该活动 id 合并去重后 POST /api/today/commit（已在其中则不重复提交）。 */
-    private void commitTodayIfNeeded(String id, AppState state) {
-        if (controller == null || id == null || state == null) return;
-        List<String> ids = new ArrayList<String>();
-        boolean already = false;
-        for (CommittedEntry e : state.today.committed) {
-            if (!ids.contains(e.activityId)) ids.add(e.activityId);
-            if (id.equals(e.activityId)) already = true;
-        }
-        if (already) return;
-        ids.add(id);
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("activityIds", ids);
-        controller.write("POST", "/api/today/commit", body);
-    }
-
     // ---------------- 背景 / 页尾 / 行与表单动效（PLAN-14 H2） ----------------
 
     /** 页尾信息签：今日共 n 个任务 · 预计 m 个番茄（MiSans + Nunito 数字）；数值变化轻弹跳，空清单显示温和文案。 */

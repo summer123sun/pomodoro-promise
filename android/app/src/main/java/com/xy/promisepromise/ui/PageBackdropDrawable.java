@@ -61,6 +61,10 @@ public class PageBackdropDrawable extends Drawable {
     private static final float GRAIN_PARALLAX = 0.18f;
     private static final float MOTE_PARALLAX = 0.10f;
     private static final long TICKER_FRAME_MS = 16000L;
+    /** 整屏背景动画的刷新步长（ms）：色斑漂移极慢，30fps 足够；
+     *  按屏幕刷新率逐帧重绘整页渐变是真机掉帧的主要来源之一。 */
+    private static final long TICK_STEP_MS = 33L;
+
 
     // 环境光色斑（本轮视觉还原 §4）：上半淡珊瑚粉、下半柔和鼠尾草绿；去掉原先的冷调靛蓝色斑，
     // 那是「像白色塑料而不是玻璃、背景太灰太平」的主要来源。
@@ -127,6 +131,8 @@ public class PageBackdropDrawable extends Drawable {
     private int alpha = 255;
     private ValueAnimator ticker;
     private long startMs;
+    /** 上次整屏重绘的时刻（ms），用于把背景动画限到约 30fps。 */
+    private long lastTickMs;
 
     /** 层次坡地（设计稿 §2.1）：上层奶油坡地 + 下层鼠尾草绿坡地，只作背景层。 */
     private boolean hillsEnabled;
@@ -338,6 +344,9 @@ public class PageBackdropDrawable extends Drawable {
         ticker.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastTickMs < TICK_STEP_MS) return;
+                lastTickMs = now;
                 invalidateSelf();
             }
         });

@@ -160,6 +160,8 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private TextView tvActivityCount;
     private View cardUrgent;
     private TextView tvUrgentSummary;
+    /** 选任务引导条：没有当前活动时指明下一步该做什么。 */
+    private TextView tvPickGuide;
     private View btnAddTask;
     private View btnViewAll;
     private View summaryCapsule;
@@ -276,6 +278,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
         tvActivityCount = v.findViewById(R.id.tv_activity_count);
         cardUrgent = v.findViewById(R.id.card_urgent);
         tvUrgentSummary = v.findViewById(R.id.tv_urgent_summary);
+        tvPickGuide = v.findViewById(R.id.tv_pick_guide);
 
         cardFuture.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -647,6 +650,7 @@ public class ListFragment extends Fragment implements AppController.Listener {
      * 签名包含当前活动 id 与每条的完成态 / 番茄进度，只有数据变化才重建列表。
      */
     private void renderTaskList(AppState s) {
+        renderPickGuide(s);
         if (taskListContainer == null) return;
         final List<CommittedEntry> committed = s.today.committed;
         StringBuilder sig = new StringBuilder();
@@ -915,6 +919,25 @@ public class ListFragment extends Fragment implements AppController.Listener {
     }
 
     // ---------------- 紧凑入口卡（摘要） ----------------
+
+    /**
+     * 选任务引导：没有当前活动时写清下一步。
+     * 计时页的「去清单选任务」只是把人带回清单页，没有指引就只会反复弹回；
+     * 这里按「已有今日承诺 / 尚无今日承诺」给出两种下一步。
+     */
+    private void renderPickGuide(AppState s) {
+        if (tvPickGuide == null) return;
+        if (s.today.currentActivityId != null) {
+            tvPickGuide.setVisibility(View.GONE);
+            return;
+        }
+        tvPickGuide.setVisibility(View.VISIBLE);
+        tvPickGuide.setBackgroundTintList(ColorStateList.valueOf(color(R.color.tile_tomato)));
+        boolean hasCommitted = !s.today.committed.isEmpty();
+        tvPickGuide.setText(hasCommitted
+                ? getString(R.string.list_pick_guide_task)
+                : getString(R.string.list_pick_guide_commit));
+    }
 
     /**
      * 紧凑入口行摘要：未来任务 / 全部任务 / 紧急事项的条数（一行内显示，故只给条数）。

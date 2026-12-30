@@ -270,7 +270,7 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 | indigo / stat-text | `#7887C8` / `#5E5A8F` | 统计数字与冷调强调 |
 
 - **当前为单色板**：安卓 `values/colors.xml` 与 `values-night/colors.xml` 逐项同值、Windows `Theme/Colors.xaml` 与 `Colors.Dark.xaml` 同值，深浅切换留作后续；
-- 玻璃材质（2026-12-30 起）：卡片为**半透明暖白玻璃**（填充白 α 92~80、顶部白色高光、1px 半透明白亮边、多层低 α 柔影），底层做**真背板模糊**（整页一次渲染背景后模糊，卡片按圆角裁切采样），背景色与植物装饰可透过玻璃显形；导航栏为**真模糊白玻璃**（模糊半径 56px、顶缘 alpha 渐隐，底栏后方的页面内容被虚化而不是被灰板盖住），**图标与文字紧凑成一个整体**，选中项为珊瑚色图标 + 文字 + 一枚同时包住二者的珊瑚色圆角方块。
+- 玻璃材质（2026-12-30 起）：卡片为**半透明暖白玻璃**（填充白 α 92~80、顶部白色高光、1px 半透明白亮边、多层低 α 柔影），底层做**真背板模糊**（整页一次渲染背景后模糊，卡片按圆角裁切采样），背景色与植物装饰可透过玻璃显形；导航栏为**真模糊白玻璃**（半分辨率抓取底栏正后方的一条内容 + GPU 模糊半径 56px + 顶缘 alpha 渐隐，底栏后方的页面内容被**真正虚化**而不是被灰板盖住），**图标与文字紧凑成一个整体**，选中项为珊瑚色图标 + 文字 + 一枚同时包住二者的珊瑚色圆角方块。
 - 深色主题预留：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
   Windows 浅 / 深两套 ResourceDictionary + 设置页三选一（浅色 / 深色 / 跟随系统，默认跟随系统，
   **运行时用 `DynamicResource` 切换，StaticResource 会切不动**）。
@@ -312,13 +312,13 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | Android 计时 | Android 清单 | Android 回顾 | Android 设置 |
 |---|---|---|---|
-| ![](docs/images/android-timer-v4.png) | ![](docs/images/android-list-v4-glass.png) | ![](docs/images/android-review-v4-warm.png) | ![](docs/images/android-settings-v4-warm.png) |
+| ![](docs/images/android-timer-v4.jpg) | ![](docs/images/android-list-v4-glass.jpg) | ![](docs/images/android-review-v4-warm.jpg) | ![](docs/images/android-settings-v4-warm.jpg) |
 
-> 说明：上述安卓截图为 2026-12-29 视觉还原后的实拍（Pixel_6 模拟器，1080×2400，浅色模式）；历史版本截图见 `docs/images/android-*-light.png`，引导页与设置子页可用 `node android/tools/verify/theme-shots.js` 复拍。
+> 说明：上述安卓截图为 2026-12-29 视觉还原后的实拍（Pixel_6 模拟器，1080×2400，浅色模式）；历史版本截图见 `docs/images/android-*-light.jpg`，引导页与设置子页可用 `node android/tools/verify/theme-shots.js` 复拍。
 
 | Windows 主界面 | Windows 深色 | 贴边药丸胶囊 | 悬停预览卡 |
 |---|---|---|---|
-| ![](docs/images/windows-light.png) | ![](docs/images/windows-dark.png) | ![](docs/images/windows-capsule.png) | ![](docs/images/windows-preview-card.png) |
+| ![](docs/images/windows-light.jpg) | ![](docs/images/windows-dark.jpg) | ![](docs/images/windows-capsule.jpg) | ![](docs/images/windows-preview-card.jpg) |
 
 ---
 

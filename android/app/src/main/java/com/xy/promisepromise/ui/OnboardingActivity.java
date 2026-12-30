@@ -429,17 +429,16 @@ public class OnboardingActivity extends AppCompatActivity {
         applyAvatarOption(optInk, Profile.AVATAR_INK.equals(avatarKey));
     }
 
-    /** 头像色选项：选中 = tomato_soft 底 + tomato 描边 + ink 字 + 弹簧放大 1.04；尊重系统动画开关。 */
+    /**
+     * 头像色选项：选中 = tomato_soft 底 + tomato 描边 + ink 字。
+     * 选中态只做描边加粗，不再做几何放大：放大 1.04 倍后按钮会溢出所在行的左边界，
+     * 被上层裁掉一角（真机实拍里「番茄红」色块缺左沿就是这个原因）。
+     */
     private void applyAvatarOption(MaterialButton button, boolean selected) {
         Ui.styleAvatarOption(button, selected);
-        float target = selected ? 1.04f : 1f;
-        if (Motion.animationsEnabled(this)) {
-            button.animate().scaleX(target).scaleY(target)
-                    .setDuration(260L).setInterpolator(Motion.springInterpolator()).start();
-        } else {
-            button.setScaleX(target);
-            button.setScaleY(target);
-        }
+        button.setStrokeWidth(selected ? 2 : 1);
+        button.setScaleX(1f);
+        button.setScaleY(1f);
     }
 
     /**

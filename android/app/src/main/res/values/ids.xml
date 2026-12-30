@@ -5,4 +5,6 @@
     <item name="tag_press_squash" type="id" />
     <!-- Motion.sheenLoop：标记视图上正在循环的扫光任务，切屏时用它停掉旧屏的呼吸高光 -->
     <item name="tag_sheen_loop" type="id" />
+    <!-- TaskDetailActivity：装饰动画 Animator 的挂载键（旧版任务卡布局下线后迁到此处） -->
+    <item name="task_deco" type="id" />
 </resources>

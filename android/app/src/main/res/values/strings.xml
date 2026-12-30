@@ -47,7 +47,9 @@
     <string name="today_pick_lock_reason">番茄钟进行中，不能切换当前活动（等响铃后再切换）</string>
     <string name="today_pick_desc">设为当前活动：%1$s</string>
     <string name="today_current_desc">当前活动：%1$s</string>
-    <string name="today_need_current">请先选一个当前活动</string>
+    <string name="today_need_current">还没有当前活动：点一张任务卡开始专注</string>
+    <string name="list_pick_guide_task">还没有当前活动：点下面任意一张任务卡 → 开始专注</string>
+    <string name="list_pick_guide_commit">还没有今日承诺：先在「未来任务」里勾选一个并提交，再到计时页开始专注</string>
     <string name="today_need_reestimate_int">请输入大于 0 的整数</string>
     <string name="today_void_title">放弃当前番茄钟？</string>
     <string name="today_void_message">该钟将作废，不计入任何统计。</string>

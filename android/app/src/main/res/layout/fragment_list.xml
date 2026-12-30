@@ -230,6 +230,25 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <!-- 4.5) 选任务引导条：没有当前活动时指明下一步（没有当前活动时计时页会把人弹回本页） -->
+            <TextView
+                android:id="@+id/tv_pick_guide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_chip_capsule"
+                android:fontFamily="@font/misans"
+                android:lineSpacingExtra="3dp"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="10dp"
+                android:textColor="@color/tomato_text"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- 5) 任务卡列表（每条一张半透明玻璃卡，由 ListFragment.bindTaskRow 绑定） -->
             <LinearLayout
                 android:id="@+id/task_list_container"

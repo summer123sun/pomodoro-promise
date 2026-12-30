@@ -35,6 +35,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:baselineAligned="false"
+        android:clipChildren="false"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton

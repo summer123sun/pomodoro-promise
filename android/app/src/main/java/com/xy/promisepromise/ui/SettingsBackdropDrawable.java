@@ -120,7 +120,12 @@ public class SettingsBackdropDrawable extends Drawable {
 
     private boolean animationsOn;
     private ValueAnimator ticker;
+    /** 整屏背景动画的刷新步长（ms）：色斑漂移极慢，30fps 足够；
+     *  按屏幕刷新率逐帧重绘整页渐变是真机掉帧的主要来源之一。 */
+    private static final long TICK_STEP_MS = 33L;
     private long tickBaseMs;
+    /** 上次整屏重绘的时刻（ms），用于把背景动画限到约 30fps。 */
+    private long lastTickMs;
     private float seconds;
     private float secBase;
 
@@ -286,7 +291,10 @@ public class SettingsBackdropDrawable extends Drawable {
         ticker.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override
             public void onAnimationUpdate(ValueAnimator animation) {
-                seconds = secBase + (SystemClock.uptimeMillis() - tickBaseMs) / 1000f;
+                long now = SystemClock.uptimeMillis();
+                if (now - lastTickMs < TICK_STEP_MS) return;
+                lastTickMs = now;
+                seconds = secBase + (now - tickBaseMs) / 1000f;
                 invalidateSelf();
             }
         });

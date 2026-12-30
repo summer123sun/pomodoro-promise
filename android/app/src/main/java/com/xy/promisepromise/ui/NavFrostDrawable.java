@@ -136,8 +136,8 @@ public class NavFrostDrawable extends Drawable {
         // 毛玻璃 tint：暖白半透明，底部按暖调略压深，不掺冷调色；
         // α 取得比纯色玻璃更低，好让下方的真实模糊底图透出来
         fillShader = new LinearGradient(0f, panelRect.top, 0f, panelRect.bottom,
-                new int[]{ withAlpha(colorGlassWarm, 120), withAlpha(colorGlassWarm, 108),
-                        withAlpha(blend(colorGlassWarm, colorShadowWarm, 0.07f), 96) },
+                new int[]{ withAlpha(colorGlassWarm, 84), withAlpha(colorGlassWarm, 74),
+                        withAlpha(blend(colorGlassWarm, colorShadowWarm, 0.07f), 64) },
                 new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
         // 顶部内高光：上沿一条柔光带
         highlightShader = new LinearGradient(0f, panelRect.top, 0f, panelRect.top + h * 0.46f,

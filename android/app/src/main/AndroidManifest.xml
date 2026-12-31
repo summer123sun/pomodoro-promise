@@ -35,6 +35,13 @@
             android:theme="@style/Theme.PomodoroPromise"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 每日反思（回顾页里的独立入口页：今日发现 / 问题 / 改进 / 明日计划 / AI 分析） -->
+        <activity
+            android:name=".ui.DailyReflectionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PomodoroPromise"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 首次启动引导（完成或跳过后进入主界面；重看引导也复用此页面） -->
         <activity
             android:name=".ui.OnboardingActivity"

@@ -136,6 +136,7 @@ public class MainActivity extends AppCompatActivity {
         }
         setContentView(R.layout.activity_main);
         controller = new AppController(this);
+        maybeOpenAiSettingsFromIntent();
         applySystemBarAppearance();
 
         final View root = findViewById(R.id.root);
@@ -385,6 +386,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** 打开「AI 分析设置」子页（模型接口地址 / 模型名 / API Key 等设备级配置） */
+    /** 从每日反思页跳来时，直接落到设置页的 AI 分析设置。 */
+    public static final String EXTRA_OPEN_AI_SETTINGS = "open_ai_settings";
+
+    private void maybeOpenAiSettingsFromIntent() {
+        if (getIntent() == null) return;
+        if (!getIntent().getBooleanExtra(EXTRA_OPEN_AI_SETTINGS, false)) return;
+        getIntent().removeExtra(EXTRA_OPEN_AI_SETTINGS);
+        View root = findViewById(R.id.root);
+        if (root == null) return;
+        root.post(new Runnable() {
+            @Override
+            public void run() {
+                selectTab(R.id.nav_settings);
+                showAiSettings();
+            }
+        });
+    }
+
     public void showAiSettings() {
         openSubPage(new AiSettingsFragment(), "ai");
     }

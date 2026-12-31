@@ -501,4 +501,19 @@
         <item name="android:outlineAmbientShadowColor">@color/line_strong</item>
         <item name="android:outlineSpotShadowColor">@color/line_strong</item>
     </style>
+
+    <!-- 每日反思页的问题原因胶囊：多选态由代码切换背景与文字色。 -->
+    <style name="ReflectionChip">
+        <item name="android:fontFamily">@font/misans</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_reflect_chip_off</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingBottom">9dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
 </resources>

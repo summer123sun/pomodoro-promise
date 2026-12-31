@@ -1,0 +1,402 @@
+package com.xy.promisepromise.ui;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.res.ResourcesCompat;
+
+import com.xy.promisepromise.MainActivity;
+import com.xy.promisepromise.R;
+import com.xy.promisepromise.local.DailyReflectionStore;
+import com.xy.promisepromise.model.AppState;
+import com.xy.promisepromise.model.CommittedEntry;
+import com.xy.promisepromise.model.RecordRow;
+
+import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 每日反思页：回顾页里的独立入口页。
+ *
+ * 五段：今日发现（系统按当天真实数据生成）→ 今天遇到了什么问题（多选 + 补充说明）
+ * → 明天可以怎样改进（单选改进措施 + 自定义）→ 明日计划（番茄数与重要任务）
+ * → AI 分析（从回顾页搬过来，读当天的真实数据）。
+ *
+ * 反思内容存本机扩展元数据，不进引擎状态、不进对等同步账本；保存时不动任何任务。
+ */
+public class DailyReflectionActivity extends AppCompatActivity implements AiReviewCard.Host {
+
+    public static final String EXTRA_DATE = "date";
+
+    private static final int MIN_POMODOROS = 0;
+    private static final int MAX_POMODOROS = 30;
+
+    private AppController controller;
+    private DailyReflectionStore store;
+    private LocalDate date;
+
+    private TextView tvDate;
+    private TextView tvFindings;
+    private TextView tvTomorrowPomodoros;
+    private EditText etProblemNote;
+    private EditText etCustomPlan;
+    private EditText etTomorrowFocus;
+    private LinearLayout containerImprovements;
+    private TextView btnCustomPlan;
+
+    private final Map<String, TextView> problemChips = new LinkedHashMap<String, TextView>();
+    private final List<String> selectedProblemTypes = new ArrayList<String>();
+    private final Map<String, TextView> improvementRows = new LinkedHashMap<String, TextView>();
+    private final List<String> selectedImprovements = new ArrayList<String>();
+    private String customPlan = "";
+    private int tomorrowPomodoros = 6;
+
+    private AiReviewCard aiCard;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_daily_reflection);
+        date = resolveDate(getIntent());
+        controller = AppController.shared();
+        store = new DailyReflectionStore(controller.localStore());
+
+        View root = findViewById(R.id.reflection_scroll);
+        root.setBackground(new ReviewBackdropDrawable(this));
+
+        tvDate = findViewById(R.id.tv_reflection_date);
+        tvFindings = findViewById(R.id.tv_findings);
+        tvTomorrowPomodoros = findViewById(R.id.tv_tomorrow_pomodoros);
+        etProblemNote = findViewById(R.id.et_problem_note);
+        etCustomPlan = findViewById(R.id.et_custom_plan);
+        etTomorrowFocus = findViewById(R.id.et_tomorrow_focus);
+        containerImprovements = findViewById(R.id.container_improvements);
+        btnCustomPlan = findViewById(R.id.btn_custom_plan);
+
+        bindGlassCards();
+        bindBack();
+        bindProblemChips();
+        buildImprovementRows();
+        bindTomorrowPlan();
+        bindSave();
+
+        aiCard = new AiReviewCard(findViewById(R.id.card_ai), this);
+        aiCard.attach(controller);
+
+        loadSaved();
+        renderDate();
+        renderFindings();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (aiCard != null) {
+            aiCard.release();
+            aiCard = null;
+        }
+        super.onDestroy();
+    }
+
+    // ---------------- 绑定 ----------------
+
+    private void bindGlassCards() {
+        int[] cards = { R.id.card_findings, R.id.card_problems, R.id.card_improve,
+                R.id.card_tomorrow, R.id.card_ai };
+        for (int id : cards) {
+            View view = findViewById(id);
+            if (!(view instanceof GlassCardView)) continue;
+            GlassCardView card = (GlassCardView) view;
+            card.setCornerRadiusDp(24f);
+            card.setElevation(0f);
+        }
+    }
+
+    private void bindBack() {
+        findViewById(R.id.btn_reflection_back).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                finish();
+            }
+        });
+    }
+
+    /** 问题原因胶囊（可多选）。 */
+    private void bindProblemChips() {
+        problemChips.put(getString(R.string.reflection_problem_complex),
+                findViewById(R.id.chip_problem_complex));
+        problemChips.put(getString(R.string.reflection_problem_estimate),
+                findViewById(R.id.chip_problem_estimate));
+        problemChips.put(getString(R.string.reflection_problem_disturb),
+                findViewById(R.id.chip_problem_disturb));
+        problemChips.put(getString(R.string.reflection_problem_urgent),
+                findViewById(R.id.chip_problem_urgent));
+        problemChips.put(getString(R.string.reflection_problem_energy),
+                findViewById(R.id.chip_problem_energy));
+        problemChips.put(getString(R.string.reflection_problem_other),
+                findViewById(R.id.chip_problem_other));
+        for (final Map.Entry<String, TextView> entry : problemChips.entrySet()) {
+            entry.getValue().setText(entry.getKey());
+            entry.getValue().setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    toggleProblem(entry.getKey(), entry.getValue());
+                }
+            });
+        }
+    }
+
+    /** 改进措施选项（单选）+ 自定义输入。 */
+    private void buildImprovementRows() {
+        String[] labels = {
+                getString(R.string.reflection_improve_split),
+                getString(R.string.reflection_improve_buffer),
+                getString(R.string.reflection_improve_notify),
+                getString(R.string.reflection_improve_focus) };
+        for (final String label : labels) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setClickable(true);
+            row.setFocusable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(10);
+            row.setLayoutParams(lp);
+
+            TextView radio = new TextView(this);
+            radio.setBackgroundResource(R.drawable.bg_reflect_radio_off);
+            radio.setContentDescription(label);
+            LinearLayout.LayoutParams radioLp = new LinearLayout.LayoutParams(dp(20), dp(20));
+            radio.setLayoutParams(radioLp);
+            row.addView(radio);
+
+            TextView text = new TextView(this);
+            text.setText(label);
+            text.setTextSize(14f);
+            text.setTextColor(getResources().getColor(R.color.ink));
+            text.setTypeface(ResourcesCompat.getFont(this, R.font.misans));
+            LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            textLp.leftMargin = dp(10);
+            text.setLayoutParams(textLp);
+            row.addView(text);
+
+            final TextView radioView = radio;
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    toggleImprovement(label, radioView);
+                }
+            });
+            containerImprovements.addView(row);
+            improvementRows.put(label, radio);
+        }
+
+        btnCustomPlan.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                boolean visible = etCustomPlan.getVisibility() == View.VISIBLE;
+                etCustomPlan.setVisibility(visible ? View.GONE : View.VISIBLE);
+                if (!visible) etCustomPlan.requestFocus();
+            }
+        });
+    }
+
+    /** 明日计划的番茄数加减与重要任务输入。 */
+    private void bindTomorrowPlan() {
+        findViewById(R.id.btn_pomodoros_minus).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                tomorrowPomodoros = Math.max(MIN_POMODOROS, tomorrowPomodoros - 1);
+                renderTomorrowPomodoros();
+            }
+        });
+        findViewById(R.id.btn_pomodoros_plus).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                tomorrowPomodoros = Math.min(MAX_POMODOROS, tomorrowPomodoros + 1);
+                renderTomorrowPomodoros();
+            }
+        });
+    }
+
+    private void bindSave() {
+        findViewById(R.id.btn_reflection_save).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                save();
+            }
+        });
+    }
+
+    // ---------------- 状态 ----------------
+
+    private void toggleProblem(String label, TextView chip) {
+        if (selectedProblemTypes.contains(label)) {
+            selectedProblemTypes.remove(label);
+        } else {
+            selectedProblemTypes.add(label);
+        }
+        boolean on = selectedProblemTypes.contains(label);
+        chip.setBackgroundResource(on ? R.drawable.bg_reflect_chip_on : R.drawable.bg_reflect_chip_off);
+        chip.setTextColor(getResources().getColor(on ? R.color.tomato_text : R.color.ink));
+        chip.setText(on ? "✓ " + label : label);
+    }
+
+    private void toggleImprovement(String label, TextView radio) {
+        boolean on = selectedImprovements.contains(label);
+        if (on) {
+            selectedImprovements.remove(label);
+            radio.setBackgroundResource(R.drawable.bg_reflect_radio_off);
+        } else {
+            selectedImprovements.clear();
+            selectedImprovements.add(label);
+            for (Map.Entry<String, TextView> entry : improvementRows.entrySet()) {
+                entry.getValue().setBackgroundResource(
+                        entry.getKey().equals(label) ? R.drawable.bg_reflect_radio_on : R.drawable.bg_reflect_radio_off);
+            }
+        }
+    }
+
+    private void renderTomorrowPomodoros() {
+        tvTomorrowPomodoros.setText(String.valueOf(tomorrowPomodoros));
+    }
+
+    private void renderDate() {
+        String weekday = date.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.CHINA);
+        tvDate.setText(date.getYear() + " 年 " + date.getMonthValue() + " 月 " + date.getDayOfMonth()
+                + " 日 · " + weekday);
+    }
+
+    /** 今日发现：按当天真实数据生成，不让用户重复填已记录的东西。 */
+    private void renderFindings() {
+        StringBuilder sb = new StringBuilder();
+        AppState s = controller.state();
+        int undone = 0;
+        if (s != null && s.today != null) {
+            for (CommittedEntry entry : s.today.committed) {
+                if (entry != null && !entry.completed) undone++;
+            }
+        }
+        RecordRow row = recordOf(date.toString());
+        int estimateError = (row == null) ? 0 : row.estimateError;
+        int reestimates = (row == null) ? 0 : row.reestimates;
+
+        if (undone > 0) {
+            sb.append("今天有 ").append(undone).append(" 项任务没有完成，")
+                    .append("可能是任务预估不够准，下次记得预留更多时间。");
+        }
+        if (estimateError > 0) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append("今天的预估整体偏松，实际用得比计划少，")
+                    .append("明天可以把预估压低一点。");
+        } else if (estimateError < 0) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append("今天实际用得比预估多，任务比预期复杂，")
+                    .append("可以先拆成更小的块再开始。");
+        }
+        if (reestimates > 0) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append("有 ").append(reestimates).append(" 条活动发生过重估，")
+                    .append("说明低估了它们的复杂度。");
+        }
+        if (sb.length() == 0) {
+            sb.append("今天没有明显的问题，节奏保持得不错，继续保持。");
+        }
+        tvFindings.setText(sb.toString());
+    }
+
+    /** 回填已存的反思。 */
+    private void loadSaved() {
+        DailyReflectionStore.Reflection saved = store.load(date.toString());
+        if (saved == null) return;
+        for (String type : saved.problemTypes) {
+            TextView chip = problemChips.get(type);
+            if (chip == null) continue;
+            if (!selectedProblemTypes.contains(type)) {
+                selectedProblemTypes.add(type);
+            }
+            chip.setBackgroundResource(R.drawable.bg_reflect_chip_on);
+            chip.setTextColor(getResources().getColor(R.color.tomato_text));
+            chip.setText("✓ " + type);
+        }
+        if (!saved.improvements.isEmpty()) {
+            String label = saved.improvements.get(0);
+            selectedImprovements.add(label);
+            for (Map.Entry<String, TextView> entry : improvementRows.entrySet()) {
+                entry.getValue().setBackgroundResource(
+                        entry.getKey().equals(label) ? R.drawable.bg_reflect_radio_on : R.drawable.bg_reflect_radio_off);
+            }
+        }
+        if (!saved.customPlan.isEmpty()) {
+            customPlan = saved.customPlan;
+            etCustomPlan.setText(saved.customPlan);
+            etCustomPlan.setVisibility(View.VISIBLE);
+        }
+        tomorrowPomodoros = saved.tomorrowPomodoros;
+        etTomorrowFocus.setText(saved.tomorrowFocus);
+        renderTomorrowPomodoros();
+    }
+
+    private void save() {
+        DailyReflectionStore.Reflection reflection = new DailyReflectionStore.Reflection();
+        reflection.findings = tvFindings.getText().toString();
+        reflection.problemTypes.addAll(selectedProblemTypes);
+        reflection.problemNote = etProblemNote.getText().toString().trim();
+        reflection.improvements.addAll(selectedImprovements);
+        reflection.customPlan = etCustomPlan.getText().toString().trim();
+        reflection.tomorrowPomodoros = tomorrowPomodoros;
+        reflection.tomorrowFocus = etTomorrowFocus.getText().toString().trim();
+        store.save(date.toString(), reflection);
+        Ui.show(findViewById(R.id.reflection_scroll), getString(R.string.reflection_saved));
+        finish();
+    }
+
+    private RecordRow recordOf(String iso) {
+        if (controller == null) return null;
+        RecordRow today = controller.todayRecord();
+        if (today != null && iso.equals(today.date)) return today;
+        List<RecordRow> rows = controller.records();
+        if (rows == null) return null;
+        for (RecordRow row : rows) {
+            if (row != null && iso.equals(row.date)) return row;
+        }
+        return null;
+    }
+
+    private LocalDate resolveDate(Intent intent) {
+        if (intent != null) {
+            String raw = intent.getStringExtra(EXTRA_DATE);
+            if (raw != null && !raw.isEmpty()) {
+                try {
+                    return LocalDate.parse(raw);
+                } catch (RuntimeException e) {
+                    return LocalDate.now();
+                }
+            }
+        }
+        return LocalDate.now();
+    }
+
+    @Override
+    public void openAiSettings() {
+        Intent intent = new Intent(this, MainActivity.class);
+        intent.putExtra(MainActivity.EXTRA_OPEN_AI_SETTINGS, true);
+        startActivity(intent);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

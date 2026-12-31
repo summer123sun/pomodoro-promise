@@ -71,7 +71,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 清单页（「一块版面 + 系统自动安排」）：顶部插画带 → 今天 → 以后 → ＋新建任务 → 底部汇总胶囊 + 入口行。
+ * 清单页（「一块版面 + 系统自动安排」）：顶部插画带 → 今天 → ＋新建任务 → 底部汇总胶囊 + 入口行。
  *
  * 结构：
  *   1) 顶部插画带 list_hero（ListHeroView 自绘：暖粉奶油渐变 + 柔光太阳 + 幼苗 + 飘叶，向页面底端淡出）；
@@ -79,12 +79,12 @@ import java.util.Set;
  *      + 「回到今天」入口 + 一周刻度尺 view_week_ruler + 左「N / M 已完成」+ TodayProgressView 番茄色圆角进度条 + 鼓励语；
  *      下面接今天要做的事 task_list_container（每条一张暖白玻璃卡：任务名 / 分类 chip / 计划时间 / 番茄胶囊）。
  *      今天要做的事由引擎按「未完成 且（计划外 或 期限已到）」自动排好，不再由人勾选提交；
- *   3) 「以后」板块 later_panel（暖白玻璃 GlassCardView）：标题 + 说明 + later_list_container，
- *      列所有未进入今天且未完成的活动，番茄胶囊按活动自身预估显示；
- *   4) 选任务引导条 tv_pick_guide（没有当前活动时指明下一步；看历史日期时改为只读提示）；
- *   5) 「＋ 新建任务」描边按钮 btn_add_task（进入今日任务清单页并展开新建表单，复用既有新建入口）；
- *   6) 底部汇总胶囊 summary_capsule：专注番茄数 + 连续专注分钟数 + 柱状图图标；
- *   7) 紧凑入口行 entry_pills_row：全部任务 / 紧急事项两个入口（未来任务入口已下线）。
+ *   3) 选任务引导条 tv_pick_guide（没有当前活动时指明下一步；看历史日期时改为只读提示）；
+ *   4) 「＋ 新建任务」描边按钮 btn_add_task（进入今日任务清单页并展开新建表单，复用既有新建入口）；
+ *   5) 底部汇总胶囊 summary_capsule：专注番茄数 + 连续专注分钟数 + 柱状图图标；
+ *   6) 紧凑入口行 entry_pills_row：全部任务 / 紧急事项两个入口（未来任务入口已下线）。
+ *
+ * 未到期的活动不再在清单页另立板块：它们留在「全部任务」里管理，计时页与回顾页按需引用。
  *
  * 任务卡只读：完成由计时页驱动，清单页只呈现完成态（删除线 + 弱化 + 行内绿色对勾）。
  * 点卡片进任务详情，长按卡片设为当前活动（POST /api/today/pick，计时中锁定提示）。
@@ -211,9 +211,6 @@ public class ListFragment extends Fragment implements AppController.Listener {
     private TextView tvUrgentSummary;
     /** 选任务引导条：没有当前活动时指明下一步该做什么。 */
     private TextView tvPickGuide;
-    /** 「以后」板块：还没到期、没进今天的活动。 */
-    private View laterPanel;
-    private LinearLayout laterListContainer;
     private View btnAddTask;
     private View summaryCapsule;
     private TextView tvSummary;
@@ -313,11 +310,6 @@ public class ListFragment extends Fragment implements AppController.Listener {
             card.setCornerRadiusDp(22f);
             card.setBackdropProvider(backdropProvider);
         }
-        if (laterPanel instanceof GlassCardView) {
-            GlassCardView card = (GlassCardView) laterPanel;
-            card.setCornerRadiusDp(24f);
-            card.setBackdropProvider(backdropProvider);
-        }
 
         setupWeekRuler(v);
 
@@ -326,8 +318,6 @@ public class ListFragment extends Fragment implements AppController.Listener {
         cardUrgent = v.findViewById(R.id.card_urgent);
         tvUrgentSummary = v.findViewById(R.id.tv_urgent_summary);
         tvPickGuide = v.findViewById(R.id.tv_pick_guide);
-        laterPanel = v.findViewById(R.id.later_panel);
-        laterListContainer = v.findViewById(R.id.later_list_container);
 
         cardActivities.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -859,32 +849,23 @@ public class ListFragment extends Fragment implements AppController.Listener {
     }
 
     /**
-     * 两块版面：今天 / 以后。
-     *
-     * 「今天」列 today.committed：引擎已按「期限 → 预估 → 标题」排好序，
+     * 「今天」板块：today.committed（引擎已按「期限 → 预估 → 标题」排好序），
      * 已完成的条目也列出来并弱化；看历史 / 未来日期时改用当天的归档快照（只读）。
-     * 「以后」列所有未进入今天且未完成的活动，番茄胶囊按活动自身预估显示。
      */
     private void renderBoards(AppState s) {
         if (taskListContainer == null) return;
         final boolean readOnly = !viewingToday();
         final List<TaskRow> todayRows = readOnly ? dayRows : rowsFromCommitted(s);
-        final List<TaskRow> laterRows = readOnly ? new ArrayList<TaskRow>() : rowsFromLater(s);
 
         StringBuilder sig = new StringBuilder();
         sig.append(viewDate == null ? "today" : viewDate).append(';');
         sig.append(s.today.currentActivityId).append(';');
         appendRowsSignature(sig, todayRows);
-        appendRowsSignature(sig, laterRows);
         String nextSig = sig.toString();
         if (nextSig.equals(lastCardsSignature)) return;
         lastCardsSignature = nextSig;
 
         fillSection(taskListContainer, todayRows, s, readOnly);
-        fillSection(laterListContainer, laterRows, s, readOnly);
-        if (laterPanel != null) {
-            laterPanel.setVisibility(readOnly ? View.GONE : View.VISIBLE);
-        }
         // 卡片位置变了，磨砂背板按节流重抓一次
         if (backdropProvider != null) backdropProvider.requestRefresh();
     }
@@ -911,52 +892,6 @@ public class ListFragment extends Fragment implements AppController.Listener {
             rows.add(row);
         }
         return rows;
-    }
-
-    /** 以后板块：所有未进入今天且未完成的活动（番茄胶囊按活动自身预估显示）。 */
-    private List<TaskRow> rowsFromLater(AppState s) {
-        List<TaskRow> rows = new ArrayList<TaskRow>();
-        if (s == null) return rows;
-        Set<String> committed = new LinkedHashSet<String>();
-        for (CommittedEntry e : s.today.committed) committed.add(e.activityId);
-        List<ActivityItem> open = new ArrayList<ActivityItem>();
-        for (ActivityItem a : s.activityList) {
-            if (a == null || a.done) continue;
-            if (committed.contains(a.id)) continue;
-            open.add(a);
-        }
-        Collections.sort(open, new Comparator<ActivityItem>() {
-            @Override
-            public int compare(ActivityItem a, ActivityItem b) {
-                int byDeadline = compareActivityDeadline(a, b);
-                if (byDeadline != 0) return byDeadline;
-                if (a.estimate != b.estimate) return (a.estimate < b.estimate) ? -1 : 1;
-                return a.title.compareTo(b.title);
-            }
-        });
-        String refDate = viewLocalDate().toString();
-        for (ActivityItem a : open) {
-            TaskRow row = new TaskRow();
-            row.activityId = a.id;
-            row.title = a.title;
-            row.completed = false;
-            row.used = 0;
-            row.reserved = a.estimate;
-            row.deadline = a.deadline;
-            row.category = Rules.categoryOf(a.unplanned, a.deadline, refDate);
-            rows.add(row);
-        }
-        return rows;
-    }
-
-    /** 期限先后：有期限的在前按日期升序，无期限排最后。 */
-    private static int compareActivityDeadline(ActivityItem a, ActivityItem b) {
-        boolean ha = a.deadline != null && !a.deadline.trim().isEmpty();
-        boolean hb = b.deadline != null && !b.deadline.trim().isEmpty();
-        if (ha && hb) return a.deadline.trim().compareTo(b.deadline.trim());
-        if (ha) return -1;
-        if (hb) return 1;
-        return 0;
     }
 
     /** 把任务行写进签名（用于判断是否需要重建列表）。 */

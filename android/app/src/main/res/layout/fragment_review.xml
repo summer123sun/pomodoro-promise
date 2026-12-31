@@ -1,512 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 回顾页（依《番茄工作法图解》重排版面，不再在旧版上打补丁）：
-     1) 回顾日：这次回顾看的是哪一天（自建日期选择器 / 回到今天）；
-     2) 今天的承诺：书里的「计划」——只读推导（今天看承诺表，历史看当天归档快照），不新增持久化阶段；
-     3) 今天的实况：跟踪 → 记录 → 处理 → 可视化四步，以及「预估 vs 实际」的对照；
-     4) 明天的改进：评估（对照原计划差在哪）→ 应用（今日收获 / 明日改进两段笔记）；
-     5) 长期基线：近 7 日日均、每活动番茄数、提前天数、缓冲区状态，以及 AI 复盘；
-     6) 翻到别的日子：月历 + 每日记录表。
-     卡片统一走 GlassCardView（真实背板模糊 + 半透明玻璃 + 顶部高光 + 细亮边 + 轻柔阴影）。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 回顾页（参考设计稿重构）：页头 → 月历卡 → 今日专注卡 → 任务表现分析卡 → 专注趋势卡 → 每日反思入口。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
     <ScrollView
         android:id="@+id/review_scroll"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:overScrollMode="never">
+        android:overScrollMode="never"
+        android:paddingBottom="@dimen/nav_content_bottom"
+        android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/review_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="12dp"
-            android:paddingBottom="@dimen/nav_content_bottom">
+            android:paddingStart="16dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="16dp">
 
-            <!-- 1) 回顾日 -->
-            <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_day"
+            <!-- 页头 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/misans"
+                android:text="@string/review2_page_title"
+                android:textColor="@color/ink"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp">
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/misans"
+                android:text="@string/review2_page_subtitle"
+                android:textColor="@color/muted_ink"
+                android:textSize="13sp" />
+
+            <!-- 月历卡 -->
+            <com.xy.promisepromise.ui.GlassCardView
+                android:id="@+id/card_calendar_top"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
+                    android:orientation="vertical"
+                    android:padding="16dp">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
-                            style="@style/PP.Overline"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tv_month_title"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:text="@string/review_day_label"
-                            android:textSize="11sp" />
+                            android:layout_weight="1"
+                            android:fontFamily="@font/misans"
+                            android:textColor="@color/ink"
+                            android:textSize="19sp"
+                            android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tv_review_date"
-                            style="@style/PP.CardTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:id="@+id/btn_month_prev"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_glass_circle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:text="‹"
+                            android:textColor="@color/ink"
+                            android:textSize="20sp" />
+
+                        <TextView
+                            android:id="@+id/btn_month_next"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_glass_circle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:gravity="center"
+                            android:text="›"
+                            android:textColor="@color/ink"
                             android:textSize="20sp" />
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/btn_back_to_today"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_press_ripple_22"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="@font/misans"
-                        android:paddingStart="10dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="6dp"
-                        android:text="@string/list_back_to_today"
-                        android:textColor="@color/tomato_text"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/btn_pick_date"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/bg_chip_capsule"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:fontFamily="@font/misans"
-                        android:paddingStart="12dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="6dp"
-                        android:text="@string/review_pick_date"
-                        android:textColor="@color/tomato_text"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </com.xy.promisepromise.ui.GlassCardView>
-
-            <!-- 2) 今天的承诺（计划的只读推导） -->
-            <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_commit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <TextView
-                        style="@style/PP.CardTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/review_section_commit_title"
-                        android:textSize="17sp" />
-
-                    <TextView
-                        style="@style/PP.Muted"
+                    <LinearLayout
+                        android:id="@+id/calendar_header"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/review_section_commit_hint"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tv_commit_source"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textSize="11sp" />
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal" />
 
                     <LinearLayout
-                        android:id="@+id/container_commit"
+                        android:id="@+id/calendar_grid"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="4dp"
                         android:orientation="vertical" />
-
-                    <TextView
-                        android:id="@+id/tv_commit_empty"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="@string/review_section_commit_empty_today"
-                        android:textSize="12sp"
-                        android:visibility="gone" />
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
 
-            <!-- 3) 今天的实况（跟踪 / 记录 / 处理 / 可视化 + 预估 vs 实际） -->
+            <!-- 今日专注卡 -->
             <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_reality"
+                android:id="@+id/card_focus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <TextView
-                        style="@style/PP.CardTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/review_section_reality_title"
-                        android:textSize="17sp" />
-
-                    <TextView
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/review_section_reality_hint"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_tracked"
-                            style="@style/PP.Button.Compact"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/review_stage_tracked"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_recorded"
-                            style="@style/PP.Button.Compact"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:text="@string/review_stage_recorded"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_processed"
-                            style="@style/PP.Button.Compact"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:text="@string/review_stage_processed"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_visualized"
-                            style="@style/PP.Button.Compact"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:text="@string/review_stage_visualized"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tv_stages_hint"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/review_section_reality_stages_hint"
-                        android:textSize="11sp" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@color/line" />
-
-                    <TextView
-                        style="@style/PP.StatLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/review_actual_estimate_title"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tv_estimate_value"
-                        style="@style/PP.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textColor="@color/ink"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:id="@+id/tv_estimate_note"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </com.xy.promisepromise.ui.GlassCardView>
-
-            <!-- 4) 明天的改进（评估 → 应用） -->
-            <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_improve"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <TextView
-                        style="@style/PP.CardTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/review_section_improve_title"
-                        android:textSize="17sp" />
-
-                    <TextView
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/review_section_improve_hint"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/tv_assess"
-                        style="@style/PP.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:textColor="@color/ink"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        style="@style/PP.StatLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/review_daily_gain_hint"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/et_daily_gain"
-                        style="@style/PP.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_glass_input"
-                        android:gravity="top"
-                        android:hint="@string/review_daily_gain_hint"
-                        android:inputType="textMultiLine"
-                        android:minLines="2"
-                        android:padding="10dp"
-                        android:textColor="@color/ink"
-                        android:textColorHint="@color/muted_ink"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        style="@style/PP.StatLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/review_daily_improve_hint"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/et_daily_improve"
-                        style="@style/PP.Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_glass_input"
-                        android:gravity="top"
-                        android:hint="@string/review_daily_improve_hint"
-                        android:inputType="textMultiLine"
-                        android:minLines="2"
-                        android:padding="10dp"
-                        android:textColor="@color/ink"
-                        android:textColorHint="@color/muted_ink"
-                        android:textSize="13sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_daily_note_save"
-                        style="@style/PP.Button.PillPrimary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="@string/review_daily_save"
-                        android:textSize="14sp" />
-                </LinearLayout>
-            </com.xy.promisepromise.ui.GlassCardView>
-
-            <!-- 5) 长期基线（统计 + AI 复盘） -->
-            <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_baseline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <TextView
-                        style="@style/PP.CardTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/review_section_baseline_title"
-                        android:textSize="17sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/stat_avg_daily"
-                                style="@style/PP.Number"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="26sp" />
-
-                            <TextView
-                                android:id="@+id/stat_avg_daily_label"
-                                style="@style/PP.StatLabel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/review_stat_daily_label"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/stat_avg_per_activity"
-                                style="@style/PP.Number"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="26sp" />
-
-                            <TextView
-                                android:id="@+id/stat_avg_per_activity_label"
-                                style="@style/PP.StatLabel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/review_stat_per_activity_label"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/stat_avg_lead"
-                                style="@style/PP.Number"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:textSize="26sp" />
-
-                            <TextView
-                                android:id="@+id/stat_avg_lead_label"
-                                style="@style/PP.StatLabel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/review_stat_lead_label"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/rope"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:lineSpacingExtra="3dp"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </com.xy.promisepromise.ui.GlassCardView>
-
-            <!-- AI 复盘（沿用既有卡片，协议与口径不变） -->
-            <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_ai"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp">
+                android:layout_marginTop="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -521,132 +135,445 @@
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            android:background="@drawable/bg_tile_indigo"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_tile_tomato"
                             android:contentDescription="@null"
                             android:importantForAccessibility="no"
-                            android:padding="7dp"
+                            android:padding="6dp"
                             android:src="@drawable/ic_sparkle"
-                            android:tint="@color/stat_text" />
+                            android:tint="@color/tomato_text" />
 
                         <TextView
-                            style="@style/PP.CardTitle"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:text="@string/ai_review_section"
-                            android:textSize="15sp" />
+                            android:fontFamily="@font/misans"
+                            android:text="@string/review2_focus_title"
+                            android:textColor="@color/ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_focus_detail"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_press_ripple_12"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:paddingStart="8dp"
+                            android:paddingTop="4dp"
+                            android:paddingEnd="8dp"
+                            android:paddingBottom="4dp"
+                            android:text="@string/review2_focus_detail"
+                            android:textColor="@color/muted_ink"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
-                    <TextView
-                        android:id="@+id/tv_ai_status"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textSize="13sp" />
-
-                    <LinearLayout
-                        android:id="@+id/ai_content_container"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="vertical" />
-
-                    <TextView
-                        android:id="@+id/tv_ai_generated_at"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_ai_generate"
-                            style="@style/PP.Button.Pill"
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/ai_review_generate" />
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_ai_open_settings"
-                            style="@style/PP.Button.Text"
+                            <TextView
+                                android:id="@+id/tv_focus_pomodoros"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="0"
+                                android:textColor="@color/tomato"
+                                android:textSize="26sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/review2_focus_pomodoros"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="12sp" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginTop="2dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_tomato"
+                                android:tint="@color/tomato" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="42dp"
+                            android:background="@color/line" />
+
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="@string/ai_review_open_settings"
-                            android:visibility="gone" />
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_focus_minutes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="0"
+                                android:textColor="@color/stat_green"
+                                android:textSize="26sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/review2_focus_minutes"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="12sp" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginTop="2dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_clock"
+                                android:tint="@color/stat_green" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="42dp"
+                            android:background="@color/line" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_focus_tasks"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="0"
+                                android:textColor="@color/stat_blue"
+                                android:textSize="26sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/review2_focus_tasks"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="12sp" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_marginTop="2dp"
+                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_action_check"
+                                android:tint="@color/stat_blue" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
 
-            <!-- 6) 翻到别的日子（月历 + 每日记录） -->
+            <!-- 任务表现分析卡 -->
             <com.xy.promisepromise.ui.GlassCardView
-                android:id="@+id/card_calendar"
+                android:id="@+id/card_performance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="16dp">
+                android:layout_marginTop="12dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingStart="16dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="14dp">
-
-                    <TextView
-                        style="@style/PP.CardTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/review_section_calendar_title"
-                        android:textSize="17sp" />
-
-                    <TextView
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="@string/review_section_calendar_hint"
-                        android:textSize="12sp" />
-
-                    <com.xy.promisepromise.ui.GlassCalendarView
-                        android:id="@+id/glass_calendar"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp" />
+                    android:padding="16dp">
 
                     <LinearLayout
-                        android:id="@+id/container_records"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_tile_indigo"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_mini_bars"
+                            android:tint="@color/stat_text" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/misans"
+                            android:text="@string/review2_performance_title"
+                            android:textColor="@color/ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            android:tint="@color/muted_ink" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:orientation="vertical" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/tv_records_empty"
-                        style="@style/PP.Muted"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/review_empty"
-                        android:textSize="12sp" />
+                        <com.xy.promisepromise.ui.ReviewRingView
+                            android:id="@+id/ring_rate"
+                            android:layout_width="120dp"
+                            android:layout_height="124dp" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:layout_width="8dp"
+                                    android:layout_height="8dp"
+                                    android:background="@drawable/bg_dot_coral" />
+
+                                <TextView
+                                    android:id="@+id/tv_plan_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/review2_plan_prefix"
+                                    android:textColor="@color/ink"
+                                    android:textSize="13sp" />
+
+                                <View
+                                    android:layout_width="8dp"
+                                    android:layout_height="8dp"
+                                    android:layout_marginStart="12dp"
+                                    android:background="@drawable/bg_dot_green" />
+
+                                <TextView
+                                    android:id="@+id/tv_actual_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:fontFamily="@font/misans"
+                                    android:text="@string/review2_actual_prefix"
+                                    android:textColor="@color/ink"
+                                    android:textSize="13sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_performance_tip"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_perf_tip"
+                                android:fontFamily="@font/misans"
+                                android:lineSpacingExtra="3dp"
+                                android:padding="12dp"
+                                android:textColor="@color/tomato_text"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </com.xy.promisepromise.ui.GlassCardView>
+
+            <!-- 专注趋势卡 -->
+            <com.xy.promisepromise.ui.GlassCardView
+                android:id="@+id/card_trend"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_tile_teal"
+                            android:contentDescription="@null"
+                            android:importantForAccessibility="no"
+                            android:padding="6dp"
+                            android:src="@drawable/deco_sprout"
+                            android:tint="@color/ok_text" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/misans"
+                            android:text="@string/review2_trend_title"
+                            android:textColor="@color/ink"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btn_trend_week"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_reflect_chip_on"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="5dp"
+                            android:text="@string/review2_trend_week"
+                            android:textColor="@color/tomato_text"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btn_trend_month"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_reflect_chip_off"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/misans"
+                            android:paddingStart="12dp"
+                            android:paddingTop="5dp"
+                            android:paddingEnd="12dp"
+                            android:paddingBottom="5dp"
+                            android:text="@string/review2_trend_month"
+                            android:textColor="@color/muted_ink"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.xy.promisepromise.ui.TrendChartView
+                        android:id="@+id/trend_chart"
+                        android:layout_width="match_parent"
+                        android:layout_height="148dp"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
+            </com.xy.promisepromise.ui.GlassCardView>
+
+            <!-- 每日反思入口 -->
+            <LinearLayout
+                android:id="@+id/row_reflection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_glass_capsule"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_tile_tomato"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_note"
+                    android:tint="@color/tomato_text" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/review2_reflection_title"
+                        android:textColor="@color/ink"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/review2_reflection_subtitle"
+                        android:textColor="@color/muted_ink"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_reflection_state"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_reflect_chip_on"
+                    android:fontFamily="@font/misans"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
+                    android:text="@string/review2_reflection_saved"
+                    android:textColor="@color/tomato_text"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="@color/muted_ink" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+</FrameLayout>

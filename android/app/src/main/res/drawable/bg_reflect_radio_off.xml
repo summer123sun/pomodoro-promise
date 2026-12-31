@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 未选中单选圆点：半透明白底 + 暖灰描边（line_strong），在玻璃卡上不发灰。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="#14FFFFFF" />
-    <stroke android:width="1.5dp" android:color="#CDBCAF" />
+    <solid android:color="@color/glass_g2" />
+    <stroke android:width="1.5dp" android:color="@color/line_strong" />
 </shape>

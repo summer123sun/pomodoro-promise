@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 每日反思页：今日发现 → 问题多选 → 改进措施 → 明日计划 → AI 分析 → 保存。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/reflection_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -249,7 +250,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_glass_input"
+                        android:background="@drawable/bg_reflect_input"
                         android:fontFamily="@font/misans"
                         android:gravity="top"
                         android:hint="@string/reflection_problem_hint"
@@ -341,7 +342,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_glass_input"
+                        android:background="@drawable/bg_reflect_input"
                         android:fontFamily="@font/misans"
                         android:hint="@string/reflection_custom_plan_hint"
                         android:inputType="text"
@@ -488,7 +489,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_glass_input"
+                        android:background="@drawable/bg_reflect_input"
                         android:fontFamily="@font/misans"
                         android:hint="@string/reflection_tomorrow_focus_hint"
                         android:inputType="text"

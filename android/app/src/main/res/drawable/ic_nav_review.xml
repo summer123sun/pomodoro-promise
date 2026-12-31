@@ -1,16 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 底栏「回顾」图标：番茄苗（参考图观感：顶部一枚小圆芽 + 左右两片饱满大叶 + 一根居中下垂的茎 + 左下一枚细长小叶）。
+     实心造型（fillColor），选中时由 app:itemIconTint 统一染成珊瑚色，与参考图一致。
+     叶片用二次贝塞尔：控制点偏移取半宽的两倍，二次曲线实际隆起才等于设定半宽。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- 左大叶：向左上张开的饱满叶片 -->
     <path
         android:fillColor="@color/ink"
-        android:pathData="M11.79,5.33 C8.45,4.26 4.73,3.57 3.16,4.65 C2.57,6.9 3.55,10.24 6.3,11.8 C7.87,12.88 9.24,13.18 10.41,12.78 L10.51,14.16 C8.26,13.76 5.9,14.55 4.43,16.12 C3.85,18.18 5.51,20.33 7.96,20.72 C10.22,20.23 10.9,18.76 11.2,17.1 C11.49,17.59 11.69,17.88 11.79,18.08 C11.79,18.08 11.88,17.88 12.08,17.59 C12.37,17.1 12.67,18.76 13.35,20.23 C15.61,20.72 18.06,20.33 19.73,18.18 C19.14,16.12 17.67,14.55 15.31,13.76 L13.06,14.16 C13.16,12.78 14.33,13.18 15.71,12.88 C17.28,11.8 20.02,10.24 21,6.9 C20.41,4.65 18.84,3.57 15.12,4.26 Z" />
+        android:pathData="M3.4,6.4 Q3.24,13.33 11.5,12.6 Q10.04,4.43 3.4,6.4 Z" />
+    <!-- 右大叶：向右上张开的饱满叶片 -->
     <path
-        android:strokeColor="@color/ink"
-        android:strokeWidth="1.25"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M11.39,5.82 C10.61,4.45 9.73,3.67 8.75,3.28 M12.18,5.82 C12.96,4.45 13.84,3.67 14.82,3.28" />
+        android:fillColor="@color/ink"
+        android:pathData="M20.6,6.4 Q20.76,13.33 12.5,12.6 Q13.96,4.43 20.6,6.4 Z" />
+    <!-- 顶芽 -->
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M10.6,5.2 A1.4,1.4 0 1 1 13.4,5.2 A1.4,1.4 0 1 1 10.6,5.2 Z" />
+    <!-- 茎：自两叶之间居中下垂，末端收圆 -->
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M11.05,11.6 L12.95,11.6 L12.95,20.0 C12.95,21.1 12.6,21.6 12.0,21.6 C11.4,21.6 11.05,21.1 11.05,20.0 Z" />
+    <!-- 左下小叶 -->
+    <path
+        android:fillColor="@color/ink"
+        android:pathData="M4.0,17.0 Q7.43,17.65 11.0,14.4 Q6.17,14.27 4.0,17.0 Z" />
 </vector>

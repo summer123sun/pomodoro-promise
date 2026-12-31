@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 反思页卡片内的输入框底：16dp 圆角 + 暖白半透明玻璃底（glass_warm_fill，透出卡片玻璃）
+     + 暖色细描边（line）+ 顶部微高光（glass_hi）。叠在玻璃卡上不再是一块冷灰实心。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_warm_fill" />
+            <stroke android:width="1dp" android:color="@color/line" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="16dp" />
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:centerY="0.4"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_hi"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

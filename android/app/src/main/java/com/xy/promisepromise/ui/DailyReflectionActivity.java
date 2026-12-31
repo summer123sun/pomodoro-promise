@@ -4,8 +4,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -64,6 +67,39 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
 
     private AiReviewCard aiCard;
 
+    /** 活动根容器：暖色氛围背板挂在这里，卡片的真实背板模糊从这里取样。 */
+    private FrameLayout rootFrame;
+    private ScrollView reflectionScroll;
+    private ReviewBackdropDrawable backdrop;
+    /** 真实背板模糊：整页唯一一份磨砂背板，卡片各自采样自己位置的那一块。 */
+    private GlassBackdropProvider backdropProvider;
+    private int lastBackdropW;
+    private int lastBackdropH;
+
+    /** 滚动时按 ≥90ms 节流刷新磨砂背板（与清单页同一套节奏）。 */
+    private final ViewTreeObserver.OnScrollChangedListener scrollListener =
+            new ViewTreeObserver.OnScrollChangedListener() {
+                @Override
+                public void onScrollChanged() {
+                    if (backdropProvider != null) backdropProvider.requestRefresh();
+                }
+            };
+
+    /** 页面尺寸变化（首帧布局 / 旋转）后重抓一次磨砂背板。 */
+    private final ViewTreeObserver.OnGlobalLayoutListener backdropLayoutListener =
+            new ViewTreeObserver.OnGlobalLayoutListener() {
+                @Override
+                public void onGlobalLayout() {
+                    if (backdropProvider == null || rootFrame == null) return;
+                    int w = rootFrame.getWidth();
+                    int h = rootFrame.getHeight();
+                    if (w == lastBackdropW && h == lastBackdropH) return;
+                    lastBackdropW = w;
+                    lastBackdropH = h;
+                    backdropProvider.requestRefresh();
+                }
+            };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -72,8 +108,20 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
         controller = AppController.shared();
         store = new DailyReflectionStore(controller.localStore());
 
-        View root = findViewById(R.id.reflection_scroll);
-        root.setBackground(new ReviewBackdropDrawable(this));
+        // 暖色氛围背板挂在活动根容器上（与回顾页同一做法）：
+        // 卡片的真实背板模糊要从根容器的背景取样，若背板挂在滚动容器里，
+        // 卡片采样到的就不是这层暖底色，卡片会整块发灰发雾。
+        rootFrame = (FrameLayout) findViewById(R.id.reflection_root);
+        backdrop = new ReviewBackdropDrawable(this);
+        rootFrame.setBackground(backdrop);
+        reflectionScroll = findViewById(R.id.reflection_scroll);
+        // 滚动容器背景透明，让根容器的暖底色透出来
+        reflectionScroll.setBackground(null);
+        // 真实背板模糊：整页唯一一份磨砂背板，卡片各自采样自己位置的那一块。
+        backdropProvider = new GlassBackdropProvider();
+        backdropProvider.setSource(rootFrame, null);
+        rootFrame.getViewTreeObserver().addOnGlobalLayoutListener(backdropLayoutListener);
+        reflectionScroll.getViewTreeObserver().addOnScrollChangedListener(scrollListener);
 
         tvDate = findViewById(R.id.tv_reflection_date);
         tvFindings = findViewById(R.id.tv_findings);
@@ -105,6 +153,22 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
             aiCard.release();
             aiCard = null;
         }
+        if (reflectionScroll != null) {
+            ViewTreeObserver vto = reflectionScroll.getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnScrollChangedListener(scrollListener);
+        }
+        if (rootFrame != null) {
+            ViewTreeObserver vto = rootFrame.getViewTreeObserver();
+            if (vto.isAlive()) vto.removeOnGlobalLayoutListener(backdropLayoutListener);
+        }
+        if (backdropProvider != null) {
+            backdropProvider.release();
+            backdropProvider = null;
+        }
+        if (backdrop != null) {
+            backdrop.stop();
+            backdrop = null;
+        }
         super.onDestroy();
     }
 
@@ -119,6 +183,8 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
             GlassCardView card = (GlassCardView) view;
             card.setCornerRadiusDp(24f);
             card.setElevation(0f);
+            // 与回顾页/清单页同一套玻璃：卡片自绘半透明填充 + 从暖色背板采样真实磨砂背板
+            card.setBackdropProvider(backdropProvider);
         }
     }
 

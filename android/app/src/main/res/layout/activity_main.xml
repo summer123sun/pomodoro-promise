@@ -46,6 +46,21 @@
             android:elevation="0dp"
             android:importantForAccessibility="no" />
 
+        <!-- 底栏细分隔线：四个 Tab 之间各一道细竖线（自绘，ui/NavDividerView）。
+             挂在毛玻璃层之上、BottomNavigationView 之下：线压在白药丸玻璃上可见，
+             又在导航项之下，既不盖住图标与文字，也不会抢走导航项的点击。 -->
+        <com.xy.promisepromise.ui.NavDividerView
+            android:id="@+id/nav_divider"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="@dimen/nav_frost_inset"
+            android:layout_marginEnd="@dimen/nav_frost_inset"
+            android:background="@android:color/transparent"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:elevation="0dp" />
+
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/nav"
             android:layout_width="match_parent"

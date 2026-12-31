@@ -2429,3 +2429,14 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - **每日反思：独立成页**（DailyReflectionActivity）：回顾页只留一个入口行，点进去是独立页面，结构按《番茄承诺》的每日反思走五段——① 今日发现（按当天真实数据自动生成：未完成任务数 / 预估偏差 / 追加预估次数 / 当天番茄数，没有的数据不提）② 今天遇到了什么问题（六个原因多选 + 自由补充）③ 明天可以怎样改进（四个改进措施单选 + 自定义计划）④ 明日计划（明日番茄数 0~30 + 明日重要任务）⑤ AI 分析（从回顾页搬进来的 AI 复盘卡，读当天真实数据）。保存写本机扩展元数据（meta_<profileId>_daily_reflection_<yyyy-MM-dd>），不进引擎状态、不进对等同步账本；反思可跳过，保存时不动任何任务。
 - **AI 分析的入口**：反思页里点「打开设置」跳主界面设置页的 AI 分析设置（MainActivity 认 EXTRA_OPEN_AI_SETTINGS 这个 extra）。
 - **验收**：模拟器实拍（Pixel_6 / 1080×2400）：清单页（无「以后」板块）、回顾页六块版面与周 / 月趋势、每日反思页五段与多选胶囊 / 番茄数加减 / 保存回填 / 回顾页「已保存」标记；Android JVM 单测 27 类 174 例 0 失败；logcat 无 FATAL。
+
+## 39. 每日反思页玻璃对齐、底栏按参考图换图标与分隔线（2026-12-31 追加）
+
+- **每日反思页：卡片接上真实背板模糊**：`GlassBackdropProvider` 原先只有清单页 / 回顾页 / 计时页创建并绑给卡片，反思页的 5 张 `GlassCardView` 拿不到背板，只剩 `GlassCardDrawable` 的冷色半透明填充，透出页面背景后整块发灰发雾。本轮照 `ReviewFragment` 的写法在 `DailyReflectionActivity` 里建 provider：暖色氛围背板 `ReviewBackdropDrawable` 由滚动容器移到活动根 FrameLayout（滚动容器背景置透明），`provider.setSource(rootFrame, null)`，五张卡逐张 `setBackdropProvider(provider)`；滚动与首帧布局各接一次 `requestRefresh()`（provider 内部 ≥90ms 节流），`onDestroy` 移除监听并 `release()`。卡片圆角仍 24dp，玻璃材质参数与清单页 / 回顾页完全同源。
+- **反思页卡内控件暖白化**：`bg_reflect_chip_off/on`、`bg_reflect_radio_on/off` 里的硬编码色换成既有 token（`glass_warm_fill` / `tomato_soft` / `glass_g2` / `line_strong`）；三个输入框不再复用 `bg_glass_input`（实心 paper，正是冷灰块的来源），改用新增的 `bg_reflect_input`（暖白半透明 + `line` 描边 + 顶部高光）；`bg_glass_input` 本身不动（清单页搜索框与昵称弹窗在用）。功能、保存逻辑与 `DailyReflectionStore` 一律不动。
+- **底栏：三枚图标按参考图重画**：计时 → 描边闹钟（圆表盘 + 顶部提手 + 右上短斜杆 + 中心向上指针）、回顾 → 番茄苗（顶芽 + 左右两片饱满大叶 + 居中下垂的茎 + 左下小叶，实心造型，选中时被 tint 成珊瑚色）、设置 → 描边花（六片描边圆角花瓣 + 中心小实心花心）；清单的叶片保持不动。三枚都是 24dp / viewport 24 的矢量，描边用 `strokeColor="@color/ink"`，颜色仍由 `app:itemIconTint` 统一着色。番茄苗的两片大叶用二次贝塞尔画，控制点偏移取半宽的两倍（二次曲线的实际隆起只有控制点偏移的一半）。
+- **底栏：新增细分隔线**：四个 Tab 之间三道细竖线，由新增的 `ui/NavDividerView.java` 自绘（1dp 细实线，`@color/ink` 低 alpha，明暗自适应），挂在 `nav_shell` 内、与 `nav` 同样的左右边距，画在毛玻璃层之上、导航项之下；不接收触摸（clickable / focusable 均为 false，无障碍隐藏），不影响点击热区与 Tab 切换。线从图标区延伸到文字区，不贯穿整条底栏。
+- **底栏：保持不变的两处**：选中态仍是 `ui/ActiveIndicatorDrawable` 自绘的浅珊瑚圆角块（同时包住图标与文字）+ 选中项 2dp 上浮；底栏真模糊（`ui/NavBlurBackdropView.java` / `ui/NavFrostDrawable.java`，SPEC §34）一行未改，页面内容照旧透出并被虚化。
+- **计时页「放弃本次番茄」保持原样**：入口（当前任务卡抬头的 ■ 按钮 + 票根纸面确认层 + `POST /api/timer/stop`）按用户要求不动。
+- **清理**：删除仓库根目录 `参考界面图/`（3 张 2026-12-25 旧参考截图，未被 git 跟踪），底栏改以用户手发的参考图为准。
+- **验收**：模拟器实拍（Pixel_6 / 1080×2400）：清单页、回顾页、每日反思页卡片区（卡内像素由灰雾 (238,230,225) 变为与回顾页一致的暖白玻璃 (251,244,237)）、底栏两种选中态与参考图并排比对；Android JVM 单测 27 类 174 例 0 失败；Windows 端 52 / 52 通过（本轮未改动 Windows 端与对等同步协议）；对比度实测退出码 0、未达标 0 项、token 不一致 0 项；logcat 无 FATAL。

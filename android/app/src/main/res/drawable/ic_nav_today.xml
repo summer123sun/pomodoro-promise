@@ -1,13 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 底栏「计时」图标：描边闹钟（参考图观感：圆形表盘 + 顶部小提手 + 右上短斜杆 + 中心向上指针）。
+     24dp / viewport 24；只画描边不填色，选中色交给 BottomNavigationView 的 app:itemIconTint。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+    <!-- 表盘轮廓：圆心 (12,13.3)，半径 7 -->
     <path
-        android:fillColor="@color/ink"
-        android:pathData="M12,7.18 C16.28,7.18 19.69,10.78 19.69,14.09 C19.69,17.59 16.28,21 12,21 C7.72,21 4.31,17.59 4.31,14.09 C4.31,10.78 7.72,7.18 12,7.18 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,6.3 A7,7 0 1 1 12,20.3 A7,7 0 1 1 12,6.3 Z" />
+    <!-- 顶部提手 -->
     <path
-        android:fillColor="@color/ink"
-        android:pathData="M12,3 L13.92,5.23 L16.63,6.36 L15.1,8.87 L14.86,11.8 L12,11.12 L9.14,11.8 L8.9,8.87 L7.37,6.36 L10.08,5.23 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M11.35,4.3 L12.65,4.3 A0.75,0.75 0 0 1 13.4,5.05 L13.4,6.3 L10.6,6.3 L10.6,5.05 A0.75,0.75 0 0 1 11.35,4.3 Z" />
+    <!-- 右上短斜杆 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:pathData="M16.6,8.4 L18.6,6.4" />
+    <!-- 中心指针：自圆心指向 12 点 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/ink"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M12,13.8 L12,9.9" />
 </vector>

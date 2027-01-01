@@ -2,8 +2,8 @@
 /**
  * WCAG 2.1 对比度实测（SPEC §15.7 / §20.5 · Tomato Focus 色板）
  *
- * 零依赖：直接解析四份色板文件（Android values / values-night、Windows Colors / Colors.Dark），
- * 逐对计算对比度并输出表格；同时校验 31 个 token 在四份色板中逐项一致。
+ * 零依赖：直接解析两份浅色色板文件（Android values/colors.xml、Windows Theme/Colors.xaml），
+ * 逐对计算对比度并输出表格；同时校验 31 个 token 在两份浅色色板中逐项一致。
  *   node tools/contrast-check.js            # 打印表格 + 汇总
  *   node tools/contrast-check.js --json     # 机器可读
  *
@@ -11,18 +11,21 @@
  *       graphic >= 3.0；decorative 不适用（仅装饰，不承载信息）。
  * 退出码：0 = 全部达标且 token 一致；1 = 有未达标项或 token 不一致。
  *
- * ===== 批次 4 / P1-9 升级说明 =====
+ * ===== 深色模式口径 =====
+ * 本项目不做深色模式：night 色板已移除，脚本只校验浅色板。
+ *   - Android：res/values-night/ 已删除（原先与 values/colors.xml 逐项同值，只是深色模式的接缝）；
+ *   - Windows：Theme/Colors.Dark.xaml 不在本脚本校验范围内（深色模式整体不做）。
+ * 因此下表只有「浅色」一列，它就是唯一的实测口径，不存在深色门禁。
+ * （旧版那列「夜(同浅)」只是浅色值的复算，当成深色门禁会给人虚假的安全感。）
+ *
+ * ===== 批次 4 / P1-9 升级说明（保留） =====
  * 1) alpha 不再被砍掉。旧版 normalizeHex() 直接把 #AARRGGBB 的 alpha 砍掉，
  *    于是 #CCFFFFFF 被当成纯白算，玻璃色一律按「不透明白」处理，比值虚高。
  *    现在保留 alpha，并在算对比度前把带 alpha 的颜色**合成到其实际背板**上
  *    （over(fg, bg)），背板取法见下方 BACKDROP_TOKEN 的说明。
  * 2) 覆盖范围从「一半 token」扩到玻璃系列（glass_*）。glass_* 是 Android 独有材质色，
  *    Windows Theme/Colors.xaml 里没有对应键（见 colors.xml 注释），
- *    所以它们的「两端」指的是 Android 浅色 / 夜色两份色板；两列都会被算。
- * 3) 深色口径如实标注：深色模式其实没有实现（values-night/colors.xml 与 values/colors.xml
- *    逐项同值，Windows Colors.Dark.xaml 与 Colors.xaml 亦同值）。
- *    脚本保留「夜色 == 浅色」这条现状约束，但不再让人误以为在跑深色检查，
- *    详见下面 DARK_MODE_NOTE 的输出。
+ *    所以它们只按 Android 浅色色板一列计算。
  */
 'use strict';
 
@@ -31,9 +34,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const ANDROID_LIGHT = path.join(ROOT, 'android/app/src/main/res/values/colors.xml');
-const ANDROID_NIGHT = path.join(ROOT, 'android/app/src/main/res/values-night/colors.xml');
 const WIN_LIGHT = path.join(ROOT, 'windows/src/PomodoroPromise.App/Theme/Colors.xaml');
-const WIN_DARK = path.join(ROOT, 'windows/src/PomodoroPromise.App/Theme/Colors.Dark.xaml');
 
 function read(p) {
   if (!fs.existsSync(p)) return null;
@@ -147,11 +148,9 @@ function toHex(c) {
  */
 const BACKDROP_TOKEN = 'paper';
 
-// ---- 色板 ----
+// ---- 色板（本项目不做深色模式，只有浅色一套）----
 const aLight = parseAndroid(read(ANDROID_LIGHT));
-const aNight = parseAndroid(read(ANDROID_NIGHT));
 const wLight = parseWpf(read(WIN_LIGHT));
-const wDark = parseWpf(read(WIN_DARK));
 
 // Android 资源名 <-> WPF 键名（31 token = 核心 12 + 派生 5 + 共享 14；PLAN-9 §2）
 const MAP = [
@@ -273,13 +272,11 @@ const PAIRS = [
  */
 const WAIVERS = [];
 
-const DARK_MODE_NOTE = [
-  '深色未实现：暂要求夜色与浅色同值。',
-  '  · 事实：android/app/src/main/res/values-night/colors.xml 与 values/colors.xml 逐项同值；',
-  '    windows/src/PomodoroPromise.App/Theme/Colors.Dark.xaml 与 Colors.xaml 亦同值。',
-  '  · 所以下表的「夜(同浅)」列不是深色模式实测，只是浅色值的复算；',
-  '    把它当成深色门禁会得到虚假的安全感（这正是旧版脚本让人误以为在跑深色检查的地方）。',
-  '  · 现状约束保留：token 对齐检查仍要求「夜色 == 浅色」，等深色模式真正落地后它才会变成深色门禁。',
+const NO_DARK_MODE_NOTE = [
+  '本项目不做深色模式：night 色板已移除，脚本只校验浅色板。',
+  '  · Android：android/app/src/main/res/values-night/ 已删除（原先与 values/colors.xml 逐项同值）。',
+  '  · Windows：windows/src/PomodoroPromise.App/Theme/Colors.Dark.xaml 不在本脚本校验范围内（深色模式整体不做）。',
+  '  · 所以下表只有「浅色」一列——它就是唯一的实测口径，不存在深色门禁。',
 ].join('\n');
 
 /** 计算一对前景/背景在给定背板上的实际对比度 */
@@ -303,17 +300,15 @@ function evalPair(fgHex, bgHex, backdropHex) {
 const rows = [];
 for (const [fgToken, bgToken, kind, label, backdropToken] of PAIRS) {
   const back = backdropToken || BACKDROP_TOKEN;
-  const lightBgToken = back;
-  const light = evalPair(aLight[fgToken], aLight[bgToken], aLight[lightBgToken]);
-  const dark = evalPair(aNight[fgToken], aNight[bgToken], aNight[lightBgToken]);
+  const light = evalPair(aLight[fgToken], aLight[bgToken], aLight[back]);
   const threshold = THRESHOLD[kind];
   let pass;
-  if (light === null || dark === null) {
+  if (light === null) {
     pass = false;
   } else if (kind === 'decorative') {
     pass = true;
   } else {
-    pass = light.ratio >= threshold && dark.ratio >= threshold;
+    pass = light.ratio >= threshold;
   }
   const key = fgToken + '|' + bgToken + '|' + kind + '|' + (backdropToken || '');
   rows.push({
@@ -321,61 +316,54 @@ for (const [fgToken, bgToken, kind, label, backdropToken] of PAIRS) {
     backdrop: back,
     threshold: kind === 'decorative' ? '不适用' : threshold.toFixed(1),
     light: light === null ? null : Number(light.ratio.toFixed(2)),
-    dark: dark === null ? null : Number(dark.ratio.toFixed(2)),
     lightBgHex: light === null ? null : light.bgHex,
-    darkBgHex: dark === null ? null : dark.bgHex,
     waived: WAIVERS.indexOf(key) >= 0,
     key,
     pass,
   });
 }
 
-// ---- 四份色板 token 对齐检查（Android 浅 / Android 夜 / Windows 浅 / Windows 深） ----
+// ---- 两份浅色色板 token 对齐检查（Android 浅 / Windows 浅） ----
 const align = [];
 for (const [androidName, wpfKey] of MAP) {
   const aL = aLight[androidName] || null;
   const wL = wLight[wpfKey] || null;
-  const aD = aNight[androidName] || null;
-  const wD = wDark[wpfKey] || null;
   align.push({
     token: androidName,
     androidLight: aL, windowsLight: wL,
-    androidDark: aD, windowsDark: wD,
-    match: !!aL && !!wL && !!aD && !!wD && aL === wL && aD === wD && aL === aD,
+    match: !!aL && !!wL && aL === wL,
   });
 }
 
 // ---- 输出 ----
 const asJson = process.argv.includes('--json');
 if (asJson) {
-  console.log(JSON.stringify({ rows, align, darkModeNote: DARK_MODE_NOTE }, null, 2));
+  console.log(JSON.stringify({ rows, align, noDarkModeNote: NO_DARK_MODE_NOTE }, null, 2));
 } else {
   console.log('=== WCAG 对比度实测（SPEC §15.7 / §20.5 · Tomato Focus）===');
   console.log('');
-  console.log('⚠ ' + DARK_MODE_NOTE);
+  console.log('⚠ ' + NO_DARK_MODE_NOTE);
   console.log('');
   console.log('背板：半透明玻璃色先按 alpha 合成到「页面暖白纸底」paper（#F7F3ED，' +
     '来源 android/app/src/main/res/values/colors.xml，页面底 bg_page_gradient.xml 末端色）再算对比度；' +
     '「实际底色」列给出合成后的真实底色。');
   console.log('');
-  console.log('| 前景 | 背景 | 用途 | 阈值 | 实际底色 | 浅色 | 夜(同浅) | 结论 |');
-  console.log('|---|---|---|---|---|---|---|---|');
+  console.log('| 前景 | 背景 | 用途 | 阈值 | 实际底色 | 浅色 | 结论 |');
+  console.log('|---|---|---|---|---|---|---|');
   for (const r of rows) {
     const verdict = r.kind === 'decorative'
       ? '不适用（装饰性，实测比值见左）'
       : (r.pass ? '通过' : '**不通过**');
     console.log('| ' + r.fg + ' | ' + r.bg + ' | ' + r.label + ' | ' + r.threshold + ' | '
       + (r.lightBgHex === null ? 'n/a' : r.lightBgHex) + ' | '
-      + (r.light === null ? 'n/a' : r.light.toFixed(2)) + ' | '
-      + (r.dark === null ? 'n/a' : r.dark.toFixed(2)) + ' | ' + verdict + ' |');
+      + (r.light === null ? 'n/a' : r.light.toFixed(2)) + ' | ' + verdict + ' |');
   }
   console.log('');
-  console.log('=== 两端 token 对齐（Android 浅 / Android 夜 / Windows 浅 / Windows 深，共 ' + align.length + ' token）===');
-  console.log('（约束含义：深色未实现，暂要求夜色与浅色同值；不是深色模式实测。）');
+  console.log('=== 两端 token 对齐（Android 浅 / Windows 浅，共 ' + align.length + ' token）===');
+  console.log('（本项目不做深色模式，这里只校验浅色板的两端一致性。）');
   for (const a of align) {
     console.log('  ' + a.token.padEnd(14)
       + ' android ' + String(a.androidLight).padEnd(9) + ' windows ' + String(a.windowsLight).padEnd(9)
-      + ' | night android ' + String(a.androidDark).padEnd(9) + ' windows ' + String(a.windowsDark).padEnd(9)
       + ' | ' + (a.match ? '一致' : '不一致'));
   }
   const failed = rows.filter((r) => !r.pass);
@@ -388,14 +376,14 @@ if (asJson) {
   console.log('  玻璃相关行 ' + glassRows.length + ' 条，其中承载信息的（text/largeText/graphic）'
     + glassTextRows.length + ' 条，装饰性豁免 ' + (glassRows.length - glassTextRows.length) + ' 条。');
   console.log('  玻璃填充上的文字最小比值：'
-    + Math.min.apply(null, glassTextRows.map((r) => Math.min(r.light, r.dark))).toFixed(2)
+    + Math.min.apply(null, glassTextRows.map((r) => r.light)).toFixed(2)
     + '（阈值 ' + Math.min.apply(null, glassTextRows.map((r) => Number(r.threshold))).toFixed(1) + '）。');
   console.log('');
   console.log('结论：共 ' + rows.length + ' 行配对 / ' + align.length + ' token；对比度未达标 '
     + failed.length + ' 项；token 不一致 ' + misaligned.length + ' 项。');
   if (failed.length) {
     for (const r of failed) {
-      console.log('  不达标：' + r.label + ' 浅=' + r.light + ' 夜(同浅)=' + r.dark
+      console.log('  不达标：' + r.label + ' 浅=' + r.light
         + ' 阈值=' + r.threshold + ' 实际底色=' + r.lightBgHex + (r.waived ? '（已豁免）' : ''));
     }
   }

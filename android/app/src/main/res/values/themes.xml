@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 主题（SPEC §15.3 / §20.1 / §20.5 · Tomato Focus）：单配色（values-night 与 values 同值）；自己做深色接缝，不交给系统强制反色。
+<!-- 主题（SPEC §15.3 / §20.1 / §20.5 · Tomato Focus）：单配色（本项目不做深色模式，只有浅色一套，values-night 已移除）；不交给系统强制反色。
      Material 角色：primary = tomato（专注主色），secondary = indigo（统计强调 / 选中）；
      实际次要文字统一走 muted_ink（muted 仅占位 / 装饰 / 大号辅助）。 -->
 <resources>
-    <style name="Theme.PomodoroPromise" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.PomodoroPromise" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/tomato</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryContainer">@color/tomato_soft</item>

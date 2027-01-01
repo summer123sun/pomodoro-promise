@@ -1,7 +1,6 @@
 package com.xy.promisepromise.ui;
 
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -485,12 +484,11 @@ public class OnboardingActivity extends AppCompatActivity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    /** 系统栏图标恒为深色：本项目不做深色模式，窗口背景恒为纸色 paper（详见 MainActivity 同名方法）。 */
     private void applySystemBarAppearance() {
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
         WindowInsetsControllerCompat bars =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        bars.setAppearanceLightStatusBars(!night);
-        bars.setAppearanceLightNavigationBars(!night);
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
     }
 }

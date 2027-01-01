@@ -30,14 +30,10 @@ import com.xy.promisepromise.service.PomodoroService;
 import com.xy.promisepromise.sync.PeerSyncClient;
 import com.xy.promisepromise.util.BackupFiles;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -267,11 +263,7 @@ public class AppController {
                         applyState(res);
                     }
                     // 前台服务跟随档案：目标档案没有运行中的计时时收起来
-                    if (prefs.backgroundRing() && state != null && state.timer.isRunning()) {
-                        PomodoroService.start(appContext);
-                    } else {
-                        PomodoroService.stop(appContext);
-                    }
+                    syncForegroundServiceWithTimer();
                     refreshReview();
                     postProfileDone(callback, true,
                             appContext.getString(R.string.account_profile_switched, target.nickname));
@@ -359,7 +351,7 @@ public class AppController {
         TimerState t = state.timer;
         if (t.isPaused()) return t.remainingSeconds;
         if (t.isRunning() && t.endsAt != null) {
-            long end = parseIso(t.endsAt);
+            long end = Rules.parseIso(t.endsAt);
             if (end > 0L) {
                 double diff = (end - System.currentTimeMillis()) / 1000.0;
                 return (int) Math.max(0, Math.ceil(diff));
@@ -526,11 +518,7 @@ public class AppController {
                 try {
                     Map<String, Object> res = engine.importState(parsed);
                     applyState(res);
-                    if (prefs.backgroundRing() && state != null && state.timer.isRunning()) {
-                        PomodoroService.start(appContext);
-                    } else {
-                        PomodoroService.stop(appContext);
-                    }
+                    syncForegroundServiceWithTimer();
                     postChanged(null);
                     main.post(new Runnable() {
                         @Override
@@ -697,6 +685,17 @@ public class AppController {
         }
     }
 
+    // ---------------- 前台服务跟随 ----------------
+
+    /** 前台服务跟随当前计时状态：后台响铃开启且正在计时才拉起，否则收起来。 */
+    private void syncForegroundServiceWithTimer() {
+        if (prefs.backgroundRing() && state != null && state.timer.isRunning()) {
+            PomodoroService.start(appContext);
+        } else {
+            PomodoroService.stop(appContext);
+        }
+    }
+
     // ---------------- 通知 ----------------
 
     private void postChanged(final List<String> warnings) {
@@ -844,19 +843,4 @@ public class AppController {
         }
     }
 
-    private static long parseIso(String iso) {
-        if (iso == null || iso.isEmpty()) return 0L;
-        String[] patterns = { "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'" };
-        for (String p : patterns) {
-            try {
-                SimpleDateFormat f = new SimpleDateFormat(p, Locale.US);
-                f.setTimeZone(TimeZone.getTimeZone("UTC"));
-                Date d = f.parse(iso);
-                if (d != null) return d.getTime();
-            } catch (Exception ignored) {
-                // 试下一个格式
-            }
-        }
-        return 0L;
-    }
 }

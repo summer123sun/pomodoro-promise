@@ -201,10 +201,6 @@ public class TicketDrawable extends Drawable {
         return this;
     }
 
-    public boolean isDepthEnabled() {
-        return depthEnabled;
-    }
-
     /** 深度模式悬浮高度（dp，2~6.5dp）：控制远距 ambient 投影偏移，默认 6dp。 */
     public TicketDrawable setLift(float dp) {
         float next = Math.max(2f, Math.min(6.5f, dp));

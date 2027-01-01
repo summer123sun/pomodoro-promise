@@ -1,6 +1,5 @@
 package com.xy.promisepromise.engine;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -184,10 +183,5 @@ public final class Stats {
     public double dailyFlow(Map<String, Object> state) {
         double avg = Values.num(avgDailyPomodoros(state, Values.L(7)));
         return Values.jsRound(avg * 10.0) / 10.0;
-    }
-
-    @SuppressWarnings("unused")
-    private static List<Object> unused() {
-        return new ArrayList<Object>();
     }
 }

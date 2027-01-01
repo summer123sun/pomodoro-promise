@@ -11,17 +11,14 @@ import android.os.Looper;
 import android.util.Log;
 
 import com.xy.promisepromise.engine.RuleException;
+import com.xy.promisepromise.engine.Rules;
 import com.xy.promisepromise.engine.SystemClock;
 import com.xy.promisepromise.local.LocalEngine;
 import com.xy.promisepromise.local.LocalStore;
 import com.xy.promisepromise.model.J;
 import com.xy.promisepromise.ui.AppController;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 import java.util.Map;
-import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
@@ -188,7 +185,7 @@ public class PomodoroService extends Service {
                     boolean ringing = timer.b("ringing", false);
                     J settled = timer.obj("settled");
 
-                    long end = parseIso(endsAt);
+                    long end = Rules.parseIso(endsAt);
                     endsAtMs = end;
                     timerKind = kind;
 
@@ -259,22 +256,6 @@ public class PomodoroService extends Service {
         long m = total / 60L;
         long s = total % 60L;
         return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
-    }
-
-    static long parseIso(String iso) {
-        if (iso == null || iso.isEmpty()) return 0L;
-        String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'"};
-        for (String p : patterns) {
-            try {
-                SimpleDateFormat f = new SimpleDateFormat(p, Locale.US);
-                f.setTimeZone(TimeZone.getTimeZone("UTC"));
-                Date d = f.parse(iso);
-                if (d != null) return d.getTime();
-            } catch (Exception ignored) {
-                // 试下一个格式
-            }
-        }
-        return 0L;
     }
 
     @SuppressWarnings("unchecked")

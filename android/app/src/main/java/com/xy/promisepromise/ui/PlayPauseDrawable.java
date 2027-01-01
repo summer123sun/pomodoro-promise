@@ -96,10 +96,6 @@ public class PlayPauseDrawable extends Drawable {
         morph.start();
     }
 
-    public boolean isPlaying() {
-        return playing;
-    }
-
     private void cancelMorph() {
         if (morph != null) {
             morph.cancel();

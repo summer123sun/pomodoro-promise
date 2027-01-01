@@ -27,10 +27,6 @@ public final class OnboardingFlow {
         this.mode = mode == null ? Mode.FIRST_RUN : mode;
     }
 
-    public Mode mode() {
-        return mode;
-    }
-
     /** 当前屏序（0 起）。 */
     public int index() {
         return index;

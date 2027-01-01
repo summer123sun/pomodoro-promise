@@ -68,10 +68,6 @@ public class StrikeTextView extends TextView {
         applyThemeColors();
     }
 
-    public boolean isStruck() {
-        return struck;
-    }
-
     public void setStruck(boolean struck) {
         setStruck(struck, false);
     }

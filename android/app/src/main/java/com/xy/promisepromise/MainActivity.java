@@ -5,7 +5,6 @@ package com.xy.promisepromise;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MenuItem;
@@ -16,8 +15,6 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-
-import java.time.LocalDate;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -67,8 +64,6 @@ public class MainActivity extends AppCompatActivity {
     /** PLAN-12 F1：任务详情页「开始专注 / 回到计时」返回主界面时切到计时 Tab */
     public static final String EXTRA_SELECT_TAB = "select_tab";
     public static final String TAB_TODAY = "nav_today";
-    /** 跨页传参：清单页点某一天 → 回顾页选中该日（回顾页 Fragment 每次切页都重建，靠这个持有者传过去）。 */
-    private LocalDate pendingReviewDate;
     /** 底栏 Tab 顺序（与 menu_bottom_nav 一致：清单第一 / 计时 / 回顾 / 设置；指示器按此计算位置） */
     private static final int[] TAB_IDS = {
             R.id.nav_list, R.id.nav_today, R.id.nav_review, R.id.nav_settings
@@ -353,16 +348,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 状态栏 / 导航栏图标随主题反转（SPEC §15.3）：
-     * 浅色主题用深色图标，深色主题用浅色图标，两套都必须正确。
+     * 状态栏 / 导航栏图标恒为深色。
+     *
+     * 本项目不做深色模式：窗口背景恒为纸色 paper（#F7F3ED），
+     * 若跟随系统切深色而把图标改成浅色，浅色图标配浅色背景的比值约 1.05:1，
+     * 时间与电量会完全看不见。所以这里不看 uiMode，恒定深色图标。
      */
     private void applySystemBarAppearance() {
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
         WindowInsetsControllerCompat bars =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        bars.setAppearanceLightStatusBars(!night);
-        bars.setAppearanceLightNavigationBars(!night);
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
     }
 
     /** 打开「关于」页 */
@@ -415,18 +411,6 @@ public class MainActivity extends AppCompatActivity {
             tx.setCustomAnimations(R.anim.fade_in, R.anim.fade_out);
         }
         tx.replace(R.id.container, fragment).addToBackStack(tag).commit();
-    }
-
-    /** 清单页日期条点某一天：把该日传给回顾页（下次进入回顾页时生效）。 */
-    public void setPendingReviewDate(LocalDate date) {
-        pendingReviewDate = date;
-    }
-
-    /** 取走待显示的回顾日期（只生效一次）。 */
-    public LocalDate consumePendingReviewDate() {
-        LocalDate date = pendingReviewDate;
-        pendingReviewDate = null;
-        return date;
     }
 
     /** 供各 Fragment 取得全局控制器 */

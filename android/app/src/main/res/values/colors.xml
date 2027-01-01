@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 色板基准：Tomato Focus Design System（PLAN-9 §2 / SPEC §20.5；与 Windows 端 Theme/Colors.xaml 逐项一致）。
-     当前只用这一套配色：values-night/colors.xml 写同值（深浅切换后续再做）。
-     改动须三处同步：Android（values / values-night）/ Windows Theme/Colors.xaml / tools/contrast-check.js。
+     本项目不做深色模式：只有这一套浅色配色，values-night 色板已移除。
+     改动须三处同步：Android（values）/ Windows Theme/Colors.xaml / tools/contrast-check.js。
      说明：Android 资源名不允许连字符，故 tomato-soft / on-primary / line-strong / muted-ink 等写作下划线形式。 -->
 <resources>
     <!-- 核心 12 token（PLAN-9 §2.1 / §2.2） -->
@@ -57,7 +57,7 @@
          玻璃填充走接近纯白、略偏暖的基色（不再整块掺冷调 blue_soft），
          冷调只保留在亮边内侧一道极窄折射（glass_refract）；
          落影改暖灰（glass_shadow_warm），避免灰蒙发闷。
-         与 values-night/colors.xml 逐字一致；不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js。 -->
+         不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js。 -->
     <color name="glass_warm">#FDFCFA</color>
     <color name="glass_warm_fill">#D0FDFCFA</color>
     <color name="glass_shadow_warm">#5D5A56</color>
@@ -76,7 +76,7 @@
     <color name="blue_tint">#F4F9FE</color>
     <!-- 清单页顶部插画带 token（本轮 §C）：暖粉奶油渐变 + 柔光太阳 + 飘叶。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。插画带只作装饰，其上不承载文字，
+         插画带只作装饰，其上不承载文字，
          承载文字的卡片一律走暖白玻璃（glass_warm）底，文字对比度沿用 ink / muted_ink 既有结论。 -->
     <color name="hero_rose">#F8DED2</color>
     <color name="hero_cream">#FCF3EA</color>
@@ -84,38 +84,38 @@
     <color name="hero_sun_core">#F7C9A8</color>
     <!-- 页面氛围层 token（本轮视觉还原 §4）：奶油白基底 + 下半柔和鼠尾草绿光影。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。承载文字的卡片一律走半透明玻璃底，
+         承载文字的卡片一律走半透明玻璃底，
          文字对比度沿用 ink / muted_ink 既有结论。 -->
     <color name="ambient_cream">#FBF3EA</color>
     <color name="ambient_sage">#E6EDDF</color>
     <!-- 底栏选中态 token（设计稿 §5）：选中项图标与文字改珊瑚色，图标后一枚淡珊瑚圆角方块底。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。 -->
+         -->
     <color name="nav_indicator">#33E76F51</color>
     <!-- 计时页轻量进度环 token：未走轨道（淡珊瑚低 α）与末端柔光球。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。 -->
+         -->
     <color name="ring_track">#26E76F51</color>
     <color name="ring_glow">#4DE76F51</color>
     <!-- 计时页背景坡地 token（设计稿 §2.1 层次坡地）：上层奶油坡地 + 下层鼠尾草绿坡地。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。 -->
+         -->
     <color name="hill_peach">#F7DFCE</color>
     <color name="hill_sage">#E4EBD8</color>
     <!-- 计时页柔和珊瑚 token（设计稿 §2.2 / §2.4）：降饱和后的珊瑚与浅桃，
          用于进度弧、末端发光珠与主按钮胶囊。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。 -->
+         -->
     <color name="coral_soft">#F09A80</color>
     <color name="coral_peach">#F8C2A7</color>
     <!-- 计时页层次坡地 token（设计稿 §2.1）：上层奶油坡地 + 下层鼠尾草绿坡地 + 更深的第三层绿坡地。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。 -->
+         -->
     <color name="hill_cream">#FAF2E4</color>
     <color name="hill_sage_deep">#D5E0C4</color>
     <!-- 回顾页统计卡粉彩取色（设计稿 §3.2）：靛紫沿用 stat_text，绿与靛蓝为新增。
          Android 专属材质色，不进 Windows Theme/Colors.xaml 与 tools/contrast-check.js；
-         与 values-night/colors.xml 逐字一致。 -->
+         -->
     <color name="stat_green">#4E9E62</color>
     <color name="stat_blue">#5E6CC4</color>
 </resources>

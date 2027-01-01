@@ -68,11 +68,6 @@ public final class LocalStore {
         this.scope = (profileId == null) ? "" : profileId.trim();
     }
 
-    /** 当前档案 id（空串 = 未分区）。 */
-    public String scope() {
-        return scope;
-    }
-
     /** 业务状态键：分区态 state_&lt;profileId&gt;，未分区态沿用 state_json。 */
     public String stateKey() {
         return scope.isEmpty() ? LEGACY_STATE_KEY : scopedStateKey(scope);

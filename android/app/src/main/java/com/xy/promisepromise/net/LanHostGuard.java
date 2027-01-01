@@ -24,11 +24,6 @@ public final class LanHostGuard {
     private LanHostGuard() {
     }
 
-    /** 该地址是否允许走明文 http。 */
-    public static boolean isPlaintextAllowed(String url) {
-        return rejectionReason(url) == null;
-    }
-
     /**
      * 明文地址不在允许范围内时返回中文原因；允许时返回 null。
      */

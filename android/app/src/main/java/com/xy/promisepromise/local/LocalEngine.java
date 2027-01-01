@@ -63,10 +63,6 @@ public final class LocalEngine {
         this.endpoints = new LocalEndpoints(clock);
     }
 
-    public LocalEndpoints endpoints() {
-        return endpoints;
-    }
-
     public LocalStore store() {
         return store;
     }

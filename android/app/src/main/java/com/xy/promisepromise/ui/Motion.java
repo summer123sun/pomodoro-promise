@@ -54,8 +54,6 @@ public final class Motion {
     public static final float ITEM_OFFSET_DP = 8f;
     /** PLAN-8：区块入场（淡入 + 上浮 + 轻微弹性缩放） */
     public static final long ENTER = 420L;
-    /** PLAN-8：按压反馈 */
-    public static final long PRESS = 160L;
     /** PLAN-8：底部导航指示器滑动 */
     public static final long NAV = 320L;
     /** lucian #001：玻璃按钮按下 squash 压缩（约 120ms Decelerate） */
@@ -79,10 +77,9 @@ public final class Motion {
     /** 分步引导：示例按钮呼吸扫光的循环间隔 */
     public static final long STEP_BREATH = 2600L;
 
-    /** 入场位移 20dp / 初始缩放 0.96 / 按压缩放 0.96（PLAN-8 §20.2） */
+    /** 入场位移 20dp / 初始缩放 0.96（PLAN-8 §20.2） */
     private static final float ENTER_OFFSET_DP = 20f;
     private static final float ENTER_SCALE = 0.96f;
-    private static final float PRESS_SCALE = 0.96f;
     /** PLAN-9：3D 卡片入场初始 rotationX（度） */
     private static final float ENTER_TILT_DEG = 8f;
 
@@ -143,32 +140,6 @@ public final class Motion {
         if (!animationsEnabled(view.getContext())) return;
         view.setAlpha(0f);
         view.animate().alpha(1f).setDuration(PAGE).start();
-    }
-
-    /**
-     * 区块入场（PLAN-8 §20.2）：淡入 + 20dp 上浮 + 0.96 → 1 弹性缩放，可延迟（错峰）。
-     * 系统关闭动画时直接落到终态，不做任何动画。
-     */
-    public static void enterUp(View view, long delayMs) {
-        if (view == null) return;
-        if (!animationsEnabled(view.getContext())) {
-            resetEnterTransform(view);
-            return;
-        }
-        float density = view.getResources().getDisplayMetrics().density;
-        view.setAlpha(0f);
-        view.setTranslationY(ENTER_OFFSET_DP * density);
-        view.setScaleX(ENTER_SCALE);
-        view.setScaleY(ENTER_SCALE);
-        view.animate()
-                .alpha(1f)
-                .translationY(0f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(ENTER)
-                .setStartDelay(Math.max(0L, delayMs))
-                .setInterpolator(springInterpolator())
-                .start();
     }
 
     /**
@@ -349,49 +320,6 @@ public final class Motion {
         view.setScaleX(1f);
         view.setScaleY(1f);
         view.setRotationX(0f);
-    }
-
-    /**
-     * 按压缩放反馈（PLAN-8 §20.2）：按下缩到 0.96（PRESS 时长），松开 / 取消回弹 1.0（弹性插值）。
-     * 不拦截点击（onTouch 返回 false）；用 tag 防止重复绑定；尊重系统动画开关。
-     */
-    public static void pressScale(final View view) {
-        if (view == null) return;
-        if (Boolean.TRUE.equals(view.getTag(R.id.tag_press_scale))) return;
-        view.setTag(R.id.tag_press_scale, Boolean.TRUE);
-        view.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                if (!v.isEnabled()) return false;
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        if (animationsEnabled(v.getContext())) {
-                            v.animate().cancel();
-                            v.animate().scaleX(PRESS_SCALE).scaleY(PRESS_SCALE)
-                                    .setDuration(PRESS)
-                                    .setInterpolator(new DecelerateInterpolator())
-                                    .start();
-                        }
-                        break;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        if (animationsEnabled(v.getContext())) {
-                            v.animate().cancel();
-                            v.animate().scaleX(1f).scaleY(1f)
-                                    .setDuration(PRESS + 100L)
-                                    .setInterpolator(springInterpolator())
-                                    .start();
-                        } else {
-                            v.setScaleX(1f);
-                            v.setScaleY(1f);
-                        }
-                        break;
-                    default:
-                        break;
-                }
-                return false;
-            }
-        });
     }
 
     /**

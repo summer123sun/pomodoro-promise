@@ -154,10 +154,6 @@ public class GlassCausticDrawable extends Drawable implements Animatable {
         invalidateSelf();
     }
 
-    public int getIntensity() {
-        return intensity;
-    }
-
     /** 漂移倍率（0~4，默认 1）。 */
     public void setSpeed(float speed) {
         float next = Math.max(0f, Math.min(4f, speed));

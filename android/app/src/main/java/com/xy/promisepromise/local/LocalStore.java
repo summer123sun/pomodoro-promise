@@ -240,7 +240,9 @@ public final class LocalStore {
 
         @Override
         public void save(String value) {
-            sp.edit().putString(LEGACY_STATE_KEY, value == null ? "" : value).commit();
+            // apply()：同步更新内存态、异步落盘（同进程随后的读取立刻拿到新值），
+            // 不阻塞主线程（差别只在进程被强杀时可能丢最后一次写）
+            sp.edit().putString(LEGACY_STATE_KEY, value == null ? "" : value).apply();
         }
 
         @Override
@@ -251,12 +253,12 @@ public final class LocalStore {
 
         @Override
         public void saveMeta(String key, String value) {
-            sp.edit().putString(key, value == null ? "" : value).commit();
+            sp.edit().putString(key, value == null ? "" : value).apply();
         }
 
         @Override
         public void clear() {
-            sp.edit().clear().commit();
+            sp.edit().clear().apply();
         }
 
         @Override
@@ -266,7 +268,7 @@ public final class LocalStore {
 
         @Override
         public void remove(String key) {
-            sp.edit().remove(key).commit();
+            sp.edit().remove(key).apply();
         }
     }
 }

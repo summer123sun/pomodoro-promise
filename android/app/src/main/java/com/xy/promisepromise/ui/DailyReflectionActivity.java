@@ -50,6 +50,10 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
     private AppController controller;
     private DailyReflectionStore store;
     private LocalDate date;
+    /** 整页渲染用的状态快照（读一次、复用）：避免主线程反复读盘 + 全量 JSON 解析。 */
+    private Map<String, Object> stateSnapshot;
+    /** 快照是否已读过（读过就不再重复读盘）。 */
+    private boolean stateSnapshotLoaded;
 
     private TextView tvDate;
     private TextView tvFindings;
@@ -110,7 +114,8 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_daily_reflection);
         date = resolveDate(getIntent());
-        controller = AppController.shared();
+        // 进程内单例：不再依赖 MainActivity 已经创建过控制器（否则下一行会 NPE）
+        controller = AppController.get(this);
         store = new DailyReflectionStore(controller.localStore());
 
         // 暖色氛围背板挂在活动根容器上（与回顾页同一做法）：
@@ -403,7 +408,7 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
         tvFindings.setText(sb.toString());
     }
 
-    /** 今天的未完成数：来自本机活数据（today.committed）。 */
+    /** 今天的未完成数：来自本机活数据（today.committed；读的是内存里的 AppState，不碰磁盘）。 */
     private int undoneToday() {
         AppState s = controller.state();
         int undone = 0;
@@ -418,7 +423,7 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
     /** 往期日的未完成数：来自状态里的 dayArchive 当天快照（没有归档就是 0）。 */
     private int undoneArchived(String iso) {
         if (controller == null) return 0;
-        Map<String, Object> raw = controller.localStore().loadState();
+        Map<String, Object> raw = stateSnapshot();
         if (raw == null) return 0;
         int undone = 0;
         for (Object o : Rules.archivedCommitted(raw, iso)) {
@@ -427,6 +432,18 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
             if (!Values.truthy(entry.get("completed"))) undone++;
         }
         return undone;
+    }
+
+    /**
+     * 本页用的状态快照：整页只读一次（读 SharedPreferences + 全量 JSON 解析），
+     * 卡片渲染时反复复用，不再逐卡片重新读盘与解析。
+     */
+    private Map<String, Object> stateSnapshot() {
+        if (!stateSnapshotLoaded) {
+            stateSnapshotLoaded = true;
+            stateSnapshot = (controller == null) ? null : controller.localStore().loadState();
+        }
+        return stateSnapshot;
     }
 
     /** 回填已存的反思。 */

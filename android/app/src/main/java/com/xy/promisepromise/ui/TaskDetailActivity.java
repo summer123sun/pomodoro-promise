@@ -185,10 +185,7 @@ public class TaskDetailActivity extends AppCompatActivity implements AppControll
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_task_detail);
-        controller = AppController.shared();
-        if (controller == null) {
-            controller = new AppController(getApplicationContext());
-        }
+        controller = AppController.get(getApplicationContext());
         bindViews();
         applyInsets();
         applySystemBarAppearance();

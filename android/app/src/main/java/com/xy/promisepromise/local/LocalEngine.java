@@ -35,6 +35,13 @@ public final class LocalEngine {
     private PeerLedger ledger;
     private boolean ledgerLoaded;
     private boolean persistedLedgerPresent;
+    /**
+     * 进程内唯一的状态真源：请求之间复用，不再每次读盘 + 全量 JSON 解析。
+     * 为 null 表示缓存失效（下次请求从磁盘重新载入）。
+     */
+    private Map<String, Object> cached;
+    /** 缓存态的规范化 JSON：落盘基准（与 cached 同步更新，用来判断状态是否真的变了）。 */
+    private String cachedJson;
 
     public LocalEngine(Context context) {
         this(new SystemClock(), scopedStore(context));
@@ -80,45 +87,80 @@ public final class LocalEngine {
         persistedLedgerPresent = true;
     }
 
+    /**
+     * 本地请求入口：状态真源是进程内缓存（cached），请求之间不再读盘 + 全量解析。
+     * 落盘口径不变：状态确实变化才写存储、才重打账本时间戳。
+     *
+     * 注意：响应里的 state 与缓存是同一个 Map 对象——调用方只读，不得修改响应里的 state。
+     */
     public Map<String, Object> request(String method, String path, Object body) {
         synchronized (LocalStore.LOCK) {
             PeerLedger ledger = ensureLedger();
             String now = Rules.isoFromMs(clock.nowMs());
             boolean ledgerChanged = false;
 
-            Map<String, Object> base = store.loadState();
-            if (base == null) {
-                base = endpoints.rules().createInitialState();
-                endpoints.rules().ensureCurrentDay(base);
-                endpoints.timer().settleIfDue(base);
-                store.saveState(base);
-                // 新初始状态按基线种子：不存在的时间戳不伪造本地写入
-                ledgerChanged |= ledger.recordState(base, now, true);
+            Map<String, Object> state = currentState();
+            if (state == null) {
+                // 首次：建初始状态并落盘（基线种子：不存在的时间戳不伪造本地写入）
+                state = endpoints.rules().createInitialState();
+                endpoints.rules().ensureCurrentDay(state);
+                endpoints.timer().settleIfDue(state);
+                store.saveState(state);
+                ledgerChanged |= ledger.recordState(state, now, true);
+                cached = state;
+                cachedJson = JsonWriter.write(state);
             } else {
                 if (!persistedLedgerPresent) {
                     // 旧状态没有账本：先按基线种子，再执行惰性日切/结算打戳
-                    ledgerChanged |= ledger.recordState(base, now, true);
+                    ledgerChanged |= ledger.recordState(state, now, true);
                 }
-                boolean dirty = endpoints.rules().ensureCurrentDay(base);
-                if (endpoints.timer().settleIfDue(base)) dirty = true;
+                // 惰性日切与惰性结算：跨日或计时到点都要生效（缓存态上就地更新）
+                boolean dirty = endpoints.rules().ensureCurrentDay(state);
+                if (endpoints.timer().settleIfDue(state)) dirty = true;
                 if (dirty) {
-                    store.saveState(base);
-                    ledgerChanged |= ledger.recordState(base, now, false);
+                    store.saveState(state);
+                    ledgerChanged |= ledger.recordState(state, now, false);
+                    cachedJson = JsonWriter.write(state);
                 }
             }
             if (ledgerChanged) saveLedger(ledger);
-            String baseJson = JsonWriter.write(base);
 
-            Map<String, Object> work = Values.deepCopyMap(base);
-            Map<String, Object> res = endpoints.handle(method, path, body, work);
-            endpoints.rules().refreshTodayRecord(work);
-            // 只在状态确实变化时落盘：计时轮询每秒一次，无变化不写存储
-            if (!JsonWriter.write(work).equals(baseJson)) {
-                store.saveState(work);
-                if (ledger.recordState(work, now, false)) saveLedger(ledger);
+            Map<String, Object> res;
+            try {
+                // dispatch 直接改缓存态（不再深拷贝）：异常时丢弃缓存即可保证磁盘不被污染
+                res = endpoints.handle(method, path, body, state);
+                endpoints.rules().refreshTodayRecord(state);
+            } catch (RuntimeException e) {
+                // 异常安全：半途改动过的内存态直接丢弃，下次请求从磁盘重新载入，
+                // 磁盘上的状态不会被这次失败的请求污染
+                cached = null;
+                cachedJson = null;
+                throw e;
+            }
+            // 只在状态确实变化时落盘：计时轮询每秒一次，无变化不写存储、不重打时间戳
+            String after = JsonWriter.write(state);
+            if (!after.equals(cachedJson)) {
+                store.saveState(state);
+                cachedJson = after;
+                if (ledger.recordState(state, now, false)) saveLedger(ledger);
             }
             return res;
         }
+    }
+
+    /**
+     * 取当前状态真源：优先用进程内缓存；
+     * 缓存为空（首次 / 已失效）时从磁盘载入并回填缓存（同时建立落盘基准）。
+     */
+    private Map<String, Object> currentState() {
+        if (cached == null) {
+            Map<String, Object> loaded = store.loadState();
+            if (loaded != null) {
+                cached = loaded;
+                cachedJson = JsonWriter.write(loaded);
+            }
+        }
+        return cached;
     }
 
     /**
@@ -142,6 +184,9 @@ public final class LocalEngine {
             endpoints.rules().ensureCurrentDay(fresh);
             endpoints.timer().settleIfDue(fresh);
             store.saveState(fresh);
+            // 导入覆盖了磁盘状态：缓存作废（下次请求从磁盘重新载入导入结果）
+            cached = null;
+            cachedJson = null;
 
             PeerLedger rebuilt = new PeerLedger();
             rebuilt.recordState(fresh, now, false);
@@ -163,6 +208,9 @@ public final class LocalEngine {
             endpoints.rules().ensureCurrentDay(fresh);
             endpoints.timer().settleIfDue(fresh);
             store.saveState(fresh);
+            // 重置覆盖了磁盘状态：缓存作废（下次请求从磁盘重新载入初始状态）
+            cached = null;
+            cachedJson = null;
 
             PeerLedger rebuilt = new PeerLedger();
             rebuilt.recordState(fresh, now, true);
@@ -184,6 +232,9 @@ public final class LocalEngine {
             ledger = null;
             ledgerLoaded = false;
             persistedLedgerPresent = false;
+            // 档案换了：存储作用域变了，缓存作废（下次请求从新档案的键空间重新载入）
+            cached = null;
+            cachedJson = null;
         }
     }
 
@@ -203,6 +254,8 @@ public final class LocalEngine {
         synchronized (LocalStore.LOCK) {
             PeerLedger ledger = ensureLedger();
             String now = Rules.isoFromMs(clock.nowMs());
+            // 合并是低频重操作：以磁盘上的最新状态为基准（合并来稿按路径写回），
+            // 合并写回后再把缓存同步成合并结果
             Map<String, Object> base = store.loadState();
             if (base == null) {
                 base = endpoints.rules().createInitialState();
@@ -232,6 +285,9 @@ public final class LocalEngine {
             store.saveState(base);
             saveLedger(ledger);
             store.setLastSyncAt(now);
+            // 合并来稿已写回状态：缓存与磁盘保持一致（下次请求直接用缓存）
+            cached = base;
+            cachedJson = JsonWriter.write(base);
             return ledger.snapshot();
         }
     }

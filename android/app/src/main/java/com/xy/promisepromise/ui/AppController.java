@@ -82,7 +82,10 @@ public class AppController {
 
     private static final String TAG = "PP";
     private static final long POLL_INTERVAL_MS = 1000L;
-    /** 应用内共享实例：MainActivity 创建，TaskDetailActivity 复用同一状态仓库（不新增第二套引擎） */
+    /**
+     * 应用内共享实例：进程内唯一（MainActivity / TaskDetailActivity 复用同一状态仓库，
+     * 不再各自新建控制器，也就不会各自泄漏一条后台线程与一套 1 Hz 轮询）。
+     */
     private static AppController sharedInstance;
 
     private final Context appContext;
@@ -124,7 +127,11 @@ public class AppController {
         }
     };
 
-    public AppController(Context context) {
+    /**
+     * 只能经 {@link #get(Context)} 创建：保证进程内只有一个控制器。
+     * 档案迁移 / 存储分区绑定 / 前台服务绑定都在这里做一次。
+     */
+    private AppController(Context context) {
         this.appContext = context.getApplicationContext();
         this.prefs = new Prefs(this.appContext);
         this.profileStore = new ProfileStore(this.appContext);
@@ -136,7 +143,18 @@ public class AppController {
         localStore.setScope(scopeId);
         this.engine = new LocalEngine(new SystemClock(), localStore);
         PomodoroService.bindController(this);
-        sharedInstance = this;
+    }
+
+    /**
+     * 进程内唯一的控制器：没有就创建一个并缓存起来。
+     * 旋转 / 分屏 / 再次进入页面都复用同一实例：构造里的档案迁移、分区绑定、
+     * 前台服务绑定与 1 Hz 轮询只跑一次，不再每次进入页面泄漏一条线程与一套轮询器。
+     */
+    public static synchronized AppController get(Context context) {
+        if (sharedInstance == null) {
+            sharedInstance = new AppController(context.getApplicationContext());
+        }
+        return sharedInstance;
     }
 
     /** 当前进程内共享的控制器（MainActivity 启动后可用）；未创建时返回 null。 */

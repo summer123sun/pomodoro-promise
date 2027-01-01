@@ -135,7 +135,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         setContentView(R.layout.activity_main);
-        controller = new AppController(this);
+        controller = AppController.get(this);
         maybeOpenAiSettingsFromIntent();
         applySystemBarAppearance();
 
@@ -697,6 +697,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // MainActivity 本身不订阅 controller 的监听器（各 Fragment 自己 add/remove），
+        // 这里没有需要 removeListener 的对象：controller 是进程内单例，不随 Activity 销毁。
     }
 
     private void showTab(int itemId) {

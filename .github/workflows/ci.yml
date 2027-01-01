@@ -9,7 +9,7 @@ on:
 
 # 四个 job（双端本地优先 + 对称局域网同步架构，旧 Node 服务端 / Web / parity 已在阶段4移除）：
 #   android ：安卓端 JVM 单测（174 例，含 golden 夹具、对称合并/账本/对等协议回放、多档案隔离、AI 请求映射、分步引导、任务顺序与每日反思笔记）+ debug APK 构建
-#   windows ：Windows 端 Release 构建 + xunit 单测（67 例：Domain + App）
+#   windows ：Windows 端 Release 构建 + xunit 单测（69 例：Domain 49 + App 20）
 #   visual  ：WCAG 对比度实测（SPEC §15.7，不达标即失败）
 #   release ：安卓 release 包（仓库 Secrets 签名 + 体积门槛 + 上传 APK 产物）
 #

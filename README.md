@@ -261,9 +261,9 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 
 ## 视觉与无障碍（SPEC §15）
 
-**两端同一套色板（见 SPEC §19）**（Android `values/colors.xml` + `values-night/colors.xml` 与 Windows `Theme/Colors.xaml` + `Theme/Colors.Dark.xaml`），深浅两套：
+**两端同一套色板（见 SPEC §19）**（Android `values/colors.xml` 与 Windows `Theme/Colors.xaml`），**只有浅色一套**（本项目不做深色模式）：
 
-| token | 取值（浅色 = 深色，同一套） | 用途 |
+| token | 取值（浅色一套） | 用途 |
 |---|---|---|
 | tomato | `#E76F51` | 非文字标记（进度弧 / 图标 / 圆点 / 选中态） |
 | tomato-dark | `#C95D48` | 主按钮底色 |
@@ -274,11 +274,9 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 | ok / warn / danger | `#6D9B78` / `#E6A15D` / `#B8432E` | 状态标记（danger 可作文字） |
 | indigo / stat-text | `#7887C8` / `#5E5A8F` | 统计数字与冷调强调 |
 
-- **当前为单色板**：安卓 `values/colors.xml` 与 `values-night/colors.xml` 逐项同值、Windows `Theme/Colors.xaml` 与 `Colors.Dark.xaml` 同值，深浅切换留作后续；
+- **只有浅色一套**：本项目明确不做深色模式 —— 安卓 `res/values-night/` 与 Windows `Theme/Colors.Dark.xaml` 已整体移除，主题固定浅色，系统切深色时应用仍用浅色板、系统栏图标恒为深色色（近白背景上才看得见）；
 - 玻璃材质（2026-12-30 起）：卡片为**半透明暖白玻璃**（填充白 α 92~80、顶部白色高光、1px 半透明白亮边、多层低 α 柔影），底层做**真背板模糊**（整页一次渲染背景后模糊，卡片按圆角裁切采样），背景色与植物装饰可透过玻璃显形；导航栏为**真模糊白玻璃**（半分辨率抓取底栏正后方的一条内容 + GPU 模糊半径 56px + 顶缘 alpha 渐隐，底栏后方的页面内容被**真正虚化**而不是被灰板盖住），**图标与文字紧凑成一个整体**，选中项为珊瑚色图标 + 文字 + 一枚同时包住二者的珊瑚色圆角方块；底栏**取消全部动画**（图标待机摆动 / 整体浮动 / 按压缩放 / 页面淡入淡出），切页不再闪烁。
-- 深色主题预留：安卓 `DayNight`（`values-night/colors.xml`，`forceDarkAllowed=false`）；
-  Windows 浅 / 深两套 ResourceDictionary + 设置页三选一（浅色 / 深色 / 跟随系统，默认跟随系统，
-  **运行时用 `DynamicResource` 切换，StaticResource 会切不动**）。
+- 不做深色模式：安卓父主题固定 `Theme.Material3.Light`（`forceDarkAllowed=false`，不让系统强制反色）；Windows 无主题切换入口（旧的 `pp_theme` 设置键读到也不再换肤）。
 - 对比度是**实测**的，不是目测：`node tools/contrast-check.js` 直接读两端色板算 WCAG 比值，
   正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记 ≥ 3:1（明细见 SPEC §15.7 / §19；当前实测 0 未达标 / 0 token 不一致）。
 - 空状态：四个页面都有**自绘矢量图标 + 引导语 + 可用的主行动按钮**（不引图片资源、不加依赖）。
@@ -297,17 +295,18 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 | Android debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | Android 签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
-| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 52 例（Domain 35 + App 17） |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 69 例（Domain 49 + App 20） |
 | Windows 发布 | `dotnet publish windows/src/PomodoroPromise.App/PomodoroPromise.App.csproj -c Release` | 自包含单文件 exe（不要开 `PublishTrimmed`） |
 | WCAG 对比度实测 | `node tools/contrast-check.js` | 两端 token 对齐检查 + 对比度对照表（不达标即失败） |
 
-CI（`.github/workflows/ci.yml`）为 **3 个 job**：
+CI（`.github/workflows/ci.yml`）为 **4 个 job**：
 
 | job | 内容 |
 |---|---|
 | `android` | JDK 25 + Android SDK 组件 → JVM 单测（174 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
-| `windows` | .NET 10 → Release 构建 → xunit 单测（67 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
+| `windows` | .NET 10 → Release 构建 → xunit 单测（69 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
+| `release` | 安卓 release 包：仓库 Secrets 签名 + 体积门槛（8,000,000 字节）+ 上传 APK 产物 |
 
 共享 golden 夹具（`fixtures/golden/`）由两端单测共同回放，替代旧「服务端 JS ↔ Windows C# parity」。
 
@@ -321,16 +320,16 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 > 说明：上述安卓截图为 2026-12-29 视觉还原后的实拍（Pixel_6 模拟器，1080×2400，浅色模式）；历史版本截图见 `docs/images/android-*-light.jpg`，引导页与设置子页可用 `node android/tools/verify/theme-shots.js` 复拍。
 
-| Windows 主界面 | Windows 深色 | 贴边药丸胶囊 | 悬停预览卡 |
-|---|---|---|---|
-| ![](docs/images/windows-light.jpg) | ![](docs/images/windows-dark.jpg) | ![](docs/images/windows-capsule.jpg) | ![](docs/images/windows-preview-card.jpg) |
+| Windows 主界面 | 贴边药丸胶囊 | 悬停预览卡 |
+|---|---|---|
+| ![](docs/images/windows-light.jpg) | ![](docs/images/windows-capsule.jpg) | ![](docs/images/windows-preview-card.jpg) |
 
 ---
 
 ## 构建产物与发布
 
 - CI Actions 页可直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
-- GitHub Release `v1.1.0` 为旧三端架构的历史发布包；`v1.2.0` 双端架构版本以 CI 产物 / 本地签名构建为准（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §9）。
+- GitHub Release `v1.2.0` 为当前双端架构版本（资产：安卓签名 APK + Windows 单文件 exe）；`v1.1.0` 为旧三端架构的历史发布包（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §22）。
 - Android 签名沿用既有 keystore（证书不变，可覆盖安装 v1.1.0）；release 构建凭证只存本机 `android/local.properties`，不入库。
 
 ---

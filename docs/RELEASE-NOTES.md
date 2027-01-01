@@ -741,3 +741,45 @@ CI 产物（Actions 页可下载）：
 ### 21.4 文档
 
 - 追加：§docs/SPEC.md§ §44，本节 §21，§docs/PLAN/PLAN-31.md§。
+## 22. 批次 5：不做深色模式 + 两端代码审查精简 + v1.2.0 发布（2027-01-02）
+
+> 对应计划：§docs/PLAN/PLAN-32.md§｜规范：§docs/SPEC.md§ §45
+
+### 22.1 变更清单
+
+| 项 | 变更 |
+|---|---|
+| 深色模式 | **整体下线**（用户决定）：Android 删 `res/values-night/`、主题改 `Material3.Light`、系统栏图标恒深色；Windows 删 `ThemeManager.cs` / `Colors.Dark.xaml` / 设置页「外观」卡片 |
+| 对比度门禁 | 只校验浅色板（Android values + Windows Colors），去掉「夜(同浅)」假门禁列；覆盖仍为 55 行配对 / 31 token |
+| Android 精简 | 3 份 `parseIso` 合并为 `Rules.parseIso`；前台服务跟随抽 `syncForegroundServiceWithTimer()`；删 12 处 0 引用成员。**15 个 Java 文件，+30 / −197 行** |
+| Windows 精简 | 新增 `UiBrush` / `UiText` / `JsonArgs` 三个共享助手，合并 6 份重复实现；删 3 处 0 引用成员。**25 个文件，+222 / −515 行** |
+| Windows 缺陷修复 | BUG-1 导入载荷枚举写成数字导致**导入必然失败** → `AppService.ToImportPayload`；BUG-2 `JsonArgs` JSON 转义错误 → 交给 `System.Text.Json` |
+| 新增测试 | `ImportRoundTripTests.cs` 2 例（Windows 67 → **69**） |
+| 文档 | SPEC 删 §15.3 深色整节 + 7 张表「深色」列；DEMO / 评估报告 P0-4 / 用户手册 §7.1.1（AI 复盘位置）/ README 同步 |
+| 发布 | v1.2.0（versionCode 3）；release APK **7,228,806 字节**；Windows 单文件 exe **75,929,784 字节**；GitHub Release 两个资产 |
+
+### 22.2 口径与边界
+
+- **不做深色模式**是产品决定，不是技术降级：此前两份深色色板逐项与浅色同值，深色模式从未真正实现。
+- 设计语言里的「深色卡 / 深色水光玻璃 / 夜色猫」是卡片配色，全部保留。
+- 不新增任何 Gradle / NuGet 依赖；不改引擎语义、状态结构、对等同步协议、共享 golden 夹具。
+- 删 0 引用成员逐个取证（定义处之外无调用点），并以「全量构建 + 单测 + 实机实拍」三重验证兜底。
+- 老设置键 `pp_theme=system|dark` 不做迁移代码：读到也不再切换主题，实机验证启动落浅色且无错误日志。
+
+### 22.3 本轮验证记录
+
+| 项 | 结果 |
+|---|---|
+| Android JVM 单测 | **174 例**全通过（27 类） |
+| Windows 端单测 | **69 例**全通过（Domain 49 + App 20） |
+| 对比度脚本 | 55 行配对 / 31 token，未达标 0 项、token 不一致 0 项、退出码 0 |
+| Android 实拍 | 5 页（清单 / 计时 / 回顾 / 设置 / 每日反思）渲染正常，FATAL = 0、ANR = 0 |
+| R8 release 实拍 | 5 页渲染正常（字体 / 玻璃卡 / 环形进度 / 引导页均正常），FATAL = 0 |
+| Windows GUI | `ui-verify.ps1` → **VERIFY_RESULT ALL_PASS**（4 页截图 + 贴靠窗四态 + 托盘图标） |
+| APK 签名 | `apksigner verify` 通过（v2 方案，签发者 CN=Pomodoro Promise） |
+| 反向验证 | 导入载荷改回默认选项 → `ImportRoundTripTests` 1 例失败；恢复后全绿 |
+| 插曲取证 | 启动 ANR 经 A/B 对照证明是模拟器 GPU 管道卡死（批次 4 代码同样复现），非本轮引入 |
+
+### 22.4 文档
+
+- 追加：§docs/SPEC.md§ §45，本节 §22，§docs/PLAN/PLAN-32.md§。

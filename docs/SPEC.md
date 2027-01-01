@@ -1442,12 +1442,12 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 
 Android 独有材质 token（只写入 values；不进 Windows 色板与 contrast-check）：`glass_fill #CCFFFFFF`、`glass_line #F2FFFFFF`、`glass_g1 #B3FFFFFF`、`glass_g2 #4DFFFFFF`、`glass_g3 #80FFFFFF`、`glass_hi #F2FFFFFF`、`glass_rim #B3FFFFFF`、`glass_shadow #29000000`、`nav_glass #F2FFFFFF`、`glass_glow_warm #4DE76F51`、`glass_glow_cool #3D7887C8`、`glass_glow_rose #33E6A15D`、`glass_stroke #F2FFFFFF`、`glass_highlight #66FFFFFF`、`sheet_strip #EFE9E0`、`scrim #66292420`。
 
-- Android：`values/colors.xml` 写一套 Tomato Focus 值（**单配色决定，不做深色切换**）；`ic_launcher_background` 保持 `#E4572E`；`forceDarkAllowed=false` 保持。
-- Windows：`Colors.xaml` 与 `Colors.Dark.xaml` 同步 26 个既有 token（核心 12 + 共享 14）+ 新增 5 个派生 token（`MutedInk` / `TomatoText` / `OkText` / `WarnText` / `StatText`，各含 `<Pascal>Color` 与同名 `<Pascal>Brush` 且值相同）；`TomatoSoftBrush` 同步 `#26E76F51`；Windows 专用键（`SubtleColor` / `CapsuleColor` / `CapsuleLineColor` / `ShadowColor` / `AppFont`）不动。
+- Android：`values/colors.xml` 写一套 Tomato Focus 值（**单配色决定，不做深色切换**，`values-night/` 已整体移除，见 §45）；`ic_launcher_background` 保持 `#E4572E`；`forceDarkAllowed=false` 保持。
+- Windows：`Colors.xaml` 写 26 个既有 token（核心 12 + 共享 14；**`Colors.Dark.xaml` 已随「不做深色模式」整体移除，见 §45**）+ 新增 5 个派生 token（`MutedInk` / `TomatoText` / `OkText` / `WarnText` / `StatText`，各含 `<Pascal>Color` 与同名 `<Pascal>Brush` 且值相同）；`TomatoSoftBrush` 同步 `#26E76F51`；Windows 专用键（`SubtleColor` / `CapsuleColor` / `CapsuleLineColor` / `ShadowColor` / `AppFont`）不动。
 
 **对比度实测结论（`node tools/contrast-check.js`，退出码 0）**
 
-- 共 36 行配对 / 31 token（核心 12 + 派生 5 + 共享 14）；结论：对比度未达标 0 项；token 不一致 0 项。
+- 共 55 行配对 / 31 token（核心 12 + 派生 5 + 共享 14，另含 19 行玻璃系列；**只校验浅色板，本项目不做深色模式**）；结论：对比度未达标 0 项；token 不一致 0 项。
 - 分类行数：text 20 行（≥4.5）；largeText 2 行（≥3.0，`on_primary` 对 `tomato_dark` / `tomato`，主按钮 18sp bold 按 WCAG 大字号判定）；graphic 10 行（≥3.0，含 4 行 tile 底上 `*_text` 图标）；decorative 4 行（豁免：`line/paper`、`card/paper`、`muted/paper`、`muted/card`）。
 - 实测最低值：text 最低 `muted_ink/paper` 4.64（`on_deep_muted/deep_2` 4.68、`tomato_text/paper` 4.76）；largeText 最低 `on_primary/tomato` 3.09（`on_primary/tomato_dark` 4.08）；graphic 最低 `line_strong/paper` 3.08（`tomato/card` 3.09、`indigo/paper` 3.12；tile 组合最低 `tomato_text/tile_tomato` 4.41）；装饰行实测 `line/paper` 1.13、`card/paper` 1.11、`muted/paper` 2.83、`muted/card` 3.13。
 - 未达标组合（不进入 PAIRS，不得用于承载信息）：`tomato/paper` 2.80、`ok/paper` 2.87、`amber/paper` 1.97、`amber/card` 2.18、`teal/paper` 1.89、`teal/card` 2.09、`indigo/indigo_soft` 2.90，以及旧 `amber/indigo/tomato/teal` 对 `tile_*` 1.82~2.93（tile 上图标改用对应 `*_text`）。
@@ -2498,3 +2498,26 @@ Android 独有材质 token（只写入 values；不进 Windows 色板与 contras
 - **验收**：Android JVM 单测 27 类 **174 例** 0 失败（删掉 4 个孤儿测试，基线 28 类 178 例）；Windows 端 **67 例**全通过；对比度脚本退出码 0；release APK 7,257,853 字节；**R8 实机验收**：临时给 release 加 `applicationIdSuffix '.r8check'` 与模拟器上的 debug 包**并存安装**，实跑清单 / 计时 / 回顾 / 回顾页底部 / 每日反思 / 设置 / 计时设置共 7 页，玻璃卡、Nunito 数字、MiSans 中文、`TimerRingView` / `ReviewRingView` / `GlassCardView` 全部正常渲染，无白屏、无缺失资源、**logcat FATAL 全为 0**，验完移除后缀并卸载该包。删死代码后的残留命中经复核**全是注释**。
 - **主控复核时发现并修掉的一处 CI 笔误**：release job 上传产物的路径写成 `*.ap`（少一个 k），会让产物静默传不上去；已改为 `*.apk` 并加 `if-no-files-found: error`，以后路径写错直接失败而不是空转。
 - **遗留**：字体子集化（能再省约 4.7 MB）；`glass_line` / `glass_highlight` 两个 0 引用颜色 token 未删（非死代码候选）；`fragment` 仍钉在 1.3.6（升级会牵动生命周期行为，验收成本高）；`/api/peer/ping` 仍免鉴权（承批次 2a）。
+## 45. 批次 5：明确不做深色模式、两端代码审查精简与 v1.2.0 发布（2027-01-02 追加）
+
+- **深色模式整体下线（用户决定：本项目不做深色模式）**：此前两端各有一套「深色模式接缝」——Android 有 `res/values-night/`（色板与 `light_system_bars` 布尔），Windows 有 `Theme/Colors.Dark.xaml` + `Core/ThemeManager.cs` + 设置页「外观」三选一。但两份深色色板**逐项与浅色同值**，深色模式从未真正实现，只是一层会误导人的开关。本轮把这条接缝整条拆掉：不再有深色资产、不再有主题切换入口、不再有两套色板需要人工同步。
+- **Android 端深色收口**：删除 `res/values-night/`（`colors.xml` 119 行 + `bools.xml`）；`values/themes.xml` 的父主题由 `Theme.Material3.DayNight.NoActionBar` 改为 `Theme.Material3.Light.NoActionBar`（不再受系统深色开关影响）；`values/bools.xml` 的 `light_system_bars` 恒为 `true`；**三个 Activity 的 `applySystemBarAppearance()`（MainActivity / OnboardingActivity / TaskDetailActivity）由「跟随 `uiMode` 翻转」改为恒定深色图标**——窗口背景恒为纸色 `paper`（#F7F3ED），若跟随系统切成浅色图标，浅图标配浅背景比值约 1.05:1，时间与电量会完全看不见。Android 端本就没有主题切换入口（设置页只有计时 / 同步 / AI / 响铃 / 数据 / 关于），故无入口需要拆。
+- **Windows 端深色收口**：删除 `Core/ThemeManager.cs`、`Theme/Colors.Dark.xaml`、`tools/verify/theme-shots.ps1`；`App.xaml.cs` 去掉 `ThemeManager.Initialize()` 与 `ThemeChanged` 订阅；`MainWindow.RefreshTheme()` 删除；设置页「外观」卡片与三选一 RadioButton（跟随系统 / 浅色 / 深色）整卡删除。老设置键 `pp_theme=system|dark` 仍会被读到，但**实机启动验证**：写入 `dark` 后启动，界面仍落浅色、无 `startup-error.log`——老配置不再有副作用，也不再需要迁移代码。
+- **对比度门禁改为只校验浅色板**：`tools/contrast-check.js` 去掉 Android night 与 Windows Dark 两份色板的读取与对齐比对，只校验 `Android res/values/colors.xml` 与 `Windows Theme/Colors.xaml` 两份浅色板。**旧版那一列「夜(同浅)」本来就是浅色值的复算**，当成深色门禁只会给人虚假的安全感；现在表里只有浅色一列，它就是唯一的实测口径。覆盖范围不变（55 行配对 / 31 token），未达标 0 项、token 不一致 0 项、退出码 0。
+- **Android 端代码审查与精简（15 个 Java 文件，+30 / −197 行）**：
+  - **重复实现合并**：`AppController.parseIso` 与 `PomodoroService.parseIso` 是两份逐字相同的 ISO 解析（同样的两种格式、同样的 UTC、同样的失败返回 0），而 `engine/Rules.java` 里早就有第三份 —— 三份合并为一份，调用方改走 `Rules.parseIso`。已逐字核对行为等价（同样的 pattern 数组、同样的 `TimeZone.getTimeZone("UTC")`、同样解析失败返回 `0L`）。
+  - **重复分支合并**：切档与导入两条路径里各写了一份「后台响铃开关 && 计时运行中才拉起前台服务，否则收起来」，抽成 `AppController.syncForegroundServiceWithTimer()`。
+  - **删 0 引用成员**（每个都取证「全仓只有定义处、无调用点」）：`LocalEngine.endpoints()`、`LocalStore.scope()`、`LanHostGuard.isPlaintextAllowed()`、`Stats.unused()`、`OnboardingFlow.mode()`、`GlassCausticDrawable.getIntensity()`、`PlayPauseDrawable.isPlaying()`、`StrikeTextView.isStruck()`、`TicketDrawable.isDepthEnabled()`、`Motion.enterUp(View,long)`、`Motion.pressScale(View)`（连带 `Motion.PRESS` / `PRESS_SCALE` 与 `res/values/ids.xml` 的 `tag_press_scale`）、`MainActivity.setPendingReviewDate()` / `consumePendingReviewDate()`。**`Motion.enterUp3D` 有活引用，保留**。
+- **Windows 端代码审查与精简（25 个文件，+222 / −515 行）**：
+  - **重复实现合并**：新增共享助手 `Core/UiBrush.cs`（合并 `SlotView` 与 `TimerRing` 两份逐字相同的 `ResolveBrush`）、`Core/UiText.cs`（合并散落各处的文案映射）、`Core/JsonArgs.cs`（合并 4 份各自实现的 JSON 包装读写）。
+  - **JSON 处理交给库**：`SettingsView.xaml.cs` 手写的 JSON wrapper 往返改用 `SerializeToElement` / `Deserialize`；`AppController` 的排序键改用 `SortedKeys`（不再手写比较器）。
+  - **删 0 引用成员**：`MonitorInfo.BoundsPx` / `Handle`、`DockGeometry.PreviewCardMaxHeight`、`StickyWindow.IsCollapsed`。
+- **Windows 端两个缺陷修复（本轮审查中实测发现，不属精简）**：
+  - **BUG-1 导入必然失败**：导入载荷用默认 `JsonSerializerOptions` 序列化，`SlotKind` 枚举被写成**数字**而不是字符串，而 Windows 侧的导入解析按字符串枚举名匹配 —— 于是「导入数据」功能实际 100% 失败。新增 `AppService.ToImportPayload(AppState)` 统一生成载荷（走 `StateJson.Options`），并在 `ImportRoundTripTests` 里加 2 例往返用例。
+  - **BUG-2 JSON 转义错误**：`JsonArgs.String` / `Array` 手写转义，把反斜杠与控制字符处理错了。改用 `JsonSerializer.SerializeToElement` + `UnsafeRelaxedJsonEscaping`。
+  - **反向验证**：把 `ToImportPayload` 临时改回默认选项，`ImportRoundTripTests` 有 1 例失败；恢复后全绿。
+- **文档同步**：SPEC 删 §15.3 深色主题整节与 7 张色板表的「深色」列（按表头定位删列，脚本核对各表列数一致性与 HEAD 版本对照），改写 §9 / §15.1 / §15.7 / §16 / §17 里「深色值由本节定稿」「深色主按钮」「浅色与深色字典键名一致」「values-night 与 values 同值」等表述；`DEMO.md` 的深色问答改为「不支持深色模式」；`ASSESSMENT-2027-01-01.md` 的 P0-4 标注为「已关闭（用户决定不做深色模式）」并从待办清单划掉；`USER-MANUAL.md` §7.1.1 修正 AI 复盘位置（回顾页顶部 → **每日反思页最后一段**，与实际实现一致）；README 与用户手册中过时的令牌 / 监听口径与测试计数同步更新。**设计语言里的「深色卡 / 深色水光玻璃 / 夜色猫」是卡片配色，不是深色模式，全部保留不动**；`docs/LIFECYCLE/**` 是立项归档，不改。
+- **发布（v1.2.0）**：Android `versionName 1.2.0` / `versionCode 3`（上一次发布为 v1.1.0）；release APK **7,228,806 字节**（较批次 4 的 7,257,853 再减 29,047 字节，来自 night 资源移除），SHA256 `b08d0e2e8ad24d2e532aeed3f3e6ac3bf3db04df492993a4e5ac07c1cc3ab28f`；Windows 单文件 exe **75,929,784 字节**；GitHub Release 资产为 `PomodoroPromise-1.2.0-release.apk` 与 `PomodoroPromise-1.2.0.exe`。
+- **验收**：Android JVM 单测 27 类 **174 例** 0 失败；Windows 端 **69 例**（Domain 49 + App 20）0 失败；`node tools/contrast-check.js` 退出码 0（55 行配对 / 31 token）；Android 模拟器实拍 5 页（清单 / 计时 / 回顾 / 设置 / 每日反思含 AI 复盘最后一段）渲染正常、**logcat FATAL = 0**；**release（R8）包实机复验**同样 5 页渲染正常、FATAL = 0；Windows GUI 全流程实跑 `windows/tools/verify/ui-verify.ps1` → **VERIFY_RESULT ALL_PASS**（4 张页面截图 + 贴靠窗四态 + 托盘图标），设置页确认已无「外观」卡片。
+- **验收途中的一处插曲（如实记录）**：实拍首轮连续出现 4 次启动 ANR，主线程栈停在 `HardwareRenderer.setStopped` 等 RenderThread，RenderThread 栈停在 `glCreateProgram` → `qemu_pipe_read` —— 是**模拟器 GPU 管道卡死**（跑了数小时的旧模拟器实例），不是应用缺陷。**A/B 对照取证**：把工作区回退到批次 4 的代码重新构建安装，ANR 依旧复现，证明与本轮改动无关；重启模拟器并改用 `-gpu swiftshader_indirect` 后，冷启动 2,053 ms、**ANR = 0、FATAL = 0**。
+- **遗留**：**BUG-3 状态文件损坏后界面不提示**——`CorruptBackupPath` 0 引用但 SPEC §13.3 要求提示，属特性缺口而非垃圾代码，本轮不补；字体子集化（MiSans 6.8 MB 仍占 APK 约 65%）；`dayArchive` 挪出引擎状态结构（需同改引擎、两端夹具与清单页历史日期渲染）；`/api/peer/ping` 仍免鉴权（承批次 2a）；Windows 端「今天板块」完整 UI 仍只在 Android 端。

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 安卓端主题截图（浅色 / 深色 × 四个页面）。
+ * 安卓端主题截图（浅色 × 四个页面；本项目不做深色模式，系统切深色时应用仍用浅色板）。
  * 用 adb exec-out screencap 抓**设备屏幕**（不涉及桌面），输出 PNG。
  *
  * 用法：node theme-shots.js [输出目录]
@@ -85,8 +85,9 @@ const PAGES = [
 adbQuiet(['shell', 'settings', 'put', 'global', 'animator_duration_scale', '0']);
 adbQuiet(['shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS']);
 
-for (const mode of ['no', 'yes']) {
-  const label = mode === 'yes' ? 'dark' : 'light';
+// 只拍浅色一套：不做深色模式，深色截图与浅色完全相同
+for (const mode of ['no']) {
+  const label = 'light';
   adbQuiet(['shell', 'cmd', 'uimode', 'night', mode]);
   sleep(1800);
   adbQuiet(['shell', 'am', 'force-stop', PKG]);

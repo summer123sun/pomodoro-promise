@@ -2440,3 +2440,14 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - **计时页「放弃本次番茄」保持原样**：入口（当前任务卡抬头的 ■ 按钮 + 票根纸面确认层 + `POST /api/timer/stop`）按用户要求不动。
 - **清理**：删除仓库根目录 `参考界面图/`（3 张 2026-12-25 旧参考截图，未被 git 跟踪），底栏改以用户手发的参考图为准。
 - **验收**：模拟器实拍（Pixel_6 / 1080×2400）：清单页、回顾页、每日反思页卡片区（卡内像素由灰雾 (238,230,225) 变为与回顾页一致的暖白玻璃 (251,244,237)）、底栏两种选中态与参考图并排比对；Android JVM 单测 27 类 174 例 0 失败；Windows 端 52 / 52 通过（本轮未改动 Windows 端与对等同步协议）；对比度实测退出码 0、未达标 0 项、token 不一致 0 项；logcat 无 FATAL。
+
+## 40. 批次 1：回顾页历史数据链修复、安全收口与两处正确性修正（2027-01-01 追加）
+
+- **回顾页历史数据链修复**：`refreshReview()`（拉 `/api/records` + `/api/stats`，回填 `records` / `todayRecord` / `stats`）此前全仓只有切档 / 建档两个调用点；正常启动路径的 `GET /api/state` 不含 records/stats，于是回顾页专注趋势图恒空、日历「有记录」绿点永不出现、往期专注分钟恒 0、每日反思页的预估误差与重估次数恒 0、AI 复盘历史全 0。本轮在 `AppController.refresh()`（applyState 之后）与 `ReviewFragment.onStart()` 各补一次 `refreshReview()`（该方法自己往 executor 排队，启动路径调用时不持锁）。端点与引擎状态结构一律未动。
+- **备份不再带走密钥**：配对令牌从 `pomodoro_promise` 拆到独立文件 `pomodoro_promise_peer`（只存令牌），老键做一次性兼容读取后**删除**（老文件在备份范围内，不删等于令牌副本仍会被备份带走）；新增 `res/xml/data_extraction_rules.xml`（API 31+）与 `res/xml/backup_rules.xml`（API ≤30），排除 `pomodoro_promise_ai.xml`（AI API Key）与 `pomodoro_promise_peer.xml`（配对令牌）；`allowBackup` 保持 true —— 业务状态（清单、记录、反思）仍随备份 / 换机迁移，电脑端地址与后台响铃开关照常备份。
+- **明文范围收窄到局域网**：Android 的 network security config 不支持 CIDR，而电脑端地址是用户运行时手填的 IP，静态配置无法枚举，把 `base-config` 改成 false 会直接打断局域网同步这一核心功能 —— 因此系统层配置保持不动，改由**应用层强制**：新增 `net/LanHostGuard.java`，https 全放行，http 只放行回环、10.0.0.0/8、172.16.0.0/12、192.168.0.0/16、169.254.0.0/16 与 `.local` 主机名，其余拒绝并给出中文原因；`sync/PeerSyncClient` 的 `ping()` / `sync()` 在发起请求前调用。AI 客户端保留自己的明文开关，不受此限制。
+- **响铃去重闸门原子化**：`AppController` 与 `PomodoroService` 各一份的 `lastRungAt` 改 `AtomicReference<String>`，判定用 `compareAndSet` 原子完成读-改-写 —— 原先是典型 check-then-act，两个线程可能同时通过检查导致重复 ack、重复播铃、重复排下一段休息。
+- **清单页分类 chip 不刷新**：任务卡签名原本只有 `activityId|title|completed|used/reserved`，不含 `unplanned/category/deadline`，而分类由 `Rules.categoryOf(unplanned, deadline, refDate)` 推导 —— 在任务详情页改「计划外」开关保存后返回清单页，签名未变 → 重建被短路 → 分类 chip 仍是旧文案。签名补入 `category` 与 `deadline` 后即时刷新。
+- **死字段清理与 `foreground` 生效**：删除只写不读的 `rawState` 与恒 false 且无调用方的 `isOffline()`；`foreground` 从死字段接上真实用途 —— 应用退到后台时停止 UI 侧 1 Hz 状态轮询（前台服务 `PomodoroService` 独立轮询，后台响铃链路不受影响），回前台恢复。
+- **往期日期口径修正**（本轮复核时追加）：回顾页专注卡标题（今日专注 → 当日专注）、每日反思入口副标题、每日反思页两张卡片小标题（今日发现 → 当日发现 / 今天遇到了什么问题？→ 当天遇到了什么问题？）按「今天 / 往期日」切换；反思页「今日发现」的未完成数改用当天归档快照（`Rules.archivedCommitted`），不再把今天的未完成数串到往期日。同时修掉 `activity_daily_reflection.xml` 里 `@fontisans` 的笔误（该标题此前没走 MiSans）。
+- **验收**：模拟器实拍（Pixel_6 / 1080×2400）：回顾页日历绿点与趋势柱（12-31 当日专注 6 个番茄 / 150 分钟）、反思页「当日发现 · 当天有 5 项任务没有完成」、清单页分类 chip 切换前后对照、局域网同步页明文拦截提示（「电脑端地址不在局域网范围…」）；Android JVM 单测 27 类 174 例 0 失败；logcat 无 FATAL。

@@ -701,6 +701,8 @@
     <string name="review2_page_title">回顾</string>
     <string name="review2_page_subtitle">记录每一次专注，看见一点点成长</string>
     <string name="review2_focus_title">今日专注</string>
+    <!-- 往期日期看的是那一天的专注，标题不能再写「今日」 -->
+    <string name="review2_focus_title_day">当日专注</string>
     <string name="review2_focus_detail">查看详情 ›</string>
     <string name="review2_focus_pomodoros">完成番茄</string>
     <string name="review2_focus_minutes">专注分钟</string>
@@ -721,11 +723,15 @@
     <string name="review2_trend_month">月</string>
     <string name="review2_reflection_title">每日反思</string>
     <string name="review2_reflection_subtitle">回顾今日表现，制定更好的计划</string>
+    <string name="review2_reflection_subtitle_day">回顾当日表现，制定更好的计划</string>
     <string name="review2_reflection_saved">已保存</string>
     <string name="reflection_page_title">每日反思</string>
     <string name="reflection_page_subtitle">停下来回顾，让明天变得更好</string>
     <string name="reflection_findings_title">今日发现</string>
+    <!-- 往期日期看的是那一天的发现，标题不能再写「今日」 -->
+    <string name="reflection_findings_title_day">当日发现</string>
     <string name="reflection_problem_title">今天遇到了什么问题？</string>
+    <string name="reflection_problem_title_day">当天遇到了什么问题？</string>
     <string name="reflection_problem_subtitle">选择最合适的原因（可多选）</string>
     <string name="reflection_problem_complex">任务复杂</string>
     <string name="reflection_problem_estimate">估算不准</string>

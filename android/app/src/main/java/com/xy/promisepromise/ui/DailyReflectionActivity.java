@@ -16,6 +16,8 @@ import androidx.core.content.res.ResourcesCompat;
 
 import com.xy.promisepromise.MainActivity;
 import com.xy.promisepromise.R;
+import com.xy.promisepromise.engine.Rules;
+import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.local.DailyReflectionStore;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.CommittedEntry;
@@ -51,6 +53,9 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
 
     private TextView tvDate;
     private TextView tvFindings;
+    /** 卡片小标题：今天叫「今日发现」，往期日叫「当日发现」。 */
+    private TextView tvFindingsTitle;
+    private TextView tvProblemTitle;
     private TextView tvTomorrowPomodoros;
     private EditText etProblemNote;
     private EditText etCustomPlan;
@@ -125,6 +130,8 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
 
         tvDate = findViewById(R.id.tv_reflection_date);
         tvFindings = findViewById(R.id.tv_findings);
+        tvFindingsTitle = findViewById(R.id.tv_findings_title);
+        tvProblemTitle = findViewById(R.id.tv_problem_title);
         tvTomorrowPomodoros = findViewById(R.id.tv_tomorrow_pomodoros);
         etProblemNote = findViewById(R.id.et_problem_note);
         etCustomPlan = findViewById(R.id.et_custom_plan);
@@ -144,6 +151,7 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
 
         loadSaved();
         renderDate();
+        renderSectionTitles();
         renderFindings();
     }
 
@@ -345,31 +353,43 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
                 + " 日 · " + weekday);
     }
 
+    /** 卡片小标题按日期切换：看今天是「今日」，看往期日是「当日」。 */
+    private void renderSectionTitles() {
+        boolean isToday = date.equals(LocalDate.now());
+        if (tvFindingsTitle != null) {
+            tvFindingsTitle.setText(isToday
+                    ? getString(R.string.reflection_findings_title)
+                    : getString(R.string.reflection_findings_title_day));
+        }
+        if (tvProblemTitle != null) {
+            tvProblemTitle.setText(isToday
+                    ? getString(R.string.reflection_problem_title)
+                    : getString(R.string.reflection_problem_title_day));
+        }
+    }
+
     /** 今日发现：按当天真实数据生成，不让用户重复填已记录的东西。 */
     private void renderFindings() {
         StringBuilder sb = new StringBuilder();
-        AppState s = controller.state();
-        int undone = 0;
-        if (s != null && s.today != null) {
-            for (CommittedEntry entry : s.today.committed) {
-                if (entry != null && !entry.completed) undone++;
-            }
-        }
+        boolean isToday = date.equals(LocalDate.now());
+        // 今天看活数据，往期日看当天的归档快照：不能把今天的未完成数串到往期日
+        int undone = isToday ? undoneToday() : undoneArchived(date.toString());
         RecordRow row = recordOf(date.toString());
         int estimateError = (row == null) ? 0 : row.estimateError;
         int reestimates = (row == null) ? 0 : row.reestimates;
 
+        String dayWord = isToday ? "今天" : "当天";
         if (undone > 0) {
-            sb.append("今天有 ").append(undone).append(" 项任务没有完成，")
+            sb.append(dayWord).append("有 ").append(undone).append(" 项任务没有完成，")
                     .append("可能是任务预估不够准，下次记得预留更多时间。");
         }
         if (estimateError > 0) {
             if (sb.length() > 0) sb.append(" ");
-            sb.append("今天的预估整体偏松，实际用得比计划少，")
+            sb.append(dayWord).append("的预估整体偏松，实际用得比计划少，")
                     .append("明天可以把预估压低一点。");
         } else if (estimateError < 0) {
             if (sb.length() > 0) sb.append(" ");
-            sb.append("今天实际用得比预估多，任务比预期复杂，")
+            sb.append(dayWord).append("实际用得比预估多，任务比预期复杂，")
                     .append("可以先拆成更小的块再开始。");
         }
         if (reestimates > 0) {
@@ -378,9 +398,35 @@ public class DailyReflectionActivity extends AppCompatActivity implements AiRevi
                     .append("说明低估了它们的复杂度。");
         }
         if (sb.length() == 0) {
-            sb.append("今天没有明显的问题，节奏保持得不错，继续保持。");
+            sb.append(dayWord).append("没有明显的问题，节奏保持得不错，继续保持。");
         }
         tvFindings.setText(sb.toString());
+    }
+
+    /** 今天的未完成数：来自本机活数据（today.committed）。 */
+    private int undoneToday() {
+        AppState s = controller.state();
+        int undone = 0;
+        if (s != null && s.today != null) {
+            for (CommittedEntry entry : s.today.committed) {
+                if (entry != null && !entry.completed) undone++;
+            }
+        }
+        return undone;
+    }
+
+    /** 往期日的未完成数：来自状态里的 dayArchive 当天快照（没有归档就是 0）。 */
+    private int undoneArchived(String iso) {
+        if (controller == null) return 0;
+        Map<String, Object> raw = controller.localStore().loadState();
+        if (raw == null) return 0;
+        int undone = 0;
+        for (Object o : Rules.archivedCommitted(raw, iso)) {
+            Map<String, Object> entry = Values.asMap(o);
+            if (entry == null) continue;
+            if (!Values.truthy(entry.get("completed"))) undone++;
+        }
+        return undone;
     }
 
     /** 回填已存的反思。 */

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12 以下（API ≤ 30）的自动备份规则（android:fullBackupContent）。
+
+    只排除密钥级数据：
+      - pomodoro_promise_ai.xml     ：AI 服务商的 API Key（ai/AiConfigStore）
+      - pomodoro_promise_peer.xml   ：局域网配对令牌（ui/Prefs）
+
+    业务状态 pomodoro_promise_local.xml（番茄记录、清单、反思等）仍然随备份 / 换机迁移，
+    电脑端地址与后台响铃开关所在的 pomodoro_promise.xml 也照常备份（它们不是密钥）。
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="pomodoro_promise_ai.xml" />
+    <exclude domain="sharedpref" path="pomodoro_promise_peer.xml" />
+</full-backup-content>

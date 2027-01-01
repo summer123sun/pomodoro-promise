@@ -150,6 +150,7 @@
                             android:layout_marginStart="10dp"
                             android:layout_weight="1"
                             android:fontFamily="@font/misans"
+                            android:id="@+id/tv_focus_title"
                             android:text="@string/review2_focus_title"
                             android:textColor="@color/ink"
                             android:textSize="16sp"
@@ -545,6 +546,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:fontFamily="@font/misans"
+                        android:id="@+id/tv_reflection_sub"
                         android:text="@string/review2_reflection_subtitle"
                         android:textColor="@color/muted_ink"
                         android:textSize="12sp" />

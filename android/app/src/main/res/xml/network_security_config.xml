@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- 局域网同步（电脑端监听）使用明文 HTTP（Android 9+ 默认禁止明文流量，这里显式放行） -->
+    <!--
+        局域网同步（电脑端监听）使用明文 HTTP（Android 9+ 默认禁止明文流量，这里显式放行）。
+
+        注意：Android 的 network security config 不支持 CIDR，且电脑端地址是用户运行时
+        手填的局域网 IP，无法在这里静态枚举，所以 base-config 仍保持明文放行；
+        真正的明文范围由应用层收窄 —— 见 net/LanHostGuard.java：
+        只允许 https，以及局域网地址（127.0.0.0/8、::1、10/8、172.16/12、192.168/16、
+        169.254/16 与 *.local 主机名）走明文 http，其余 http 一律在发起请求前被拒绝。
+    -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />

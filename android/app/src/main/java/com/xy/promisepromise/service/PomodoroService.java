@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 前台服务：番茄钟计时提醒（本地版）。
@@ -50,7 +51,13 @@ public class PomodoroService extends Service {
     /** 当前引擎绑定的档案 id（切换档案后重新绑定）。 */
     private String scopeId = "";
     private volatile boolean running;
-    private volatile String lastRungAt = "";
+    /**
+     * 响铃去重闸门：服务线程与 AppController 的 executor 是两个线程，可能同时看到同一次响铃。
+     * 用 AtomicReference + compareAndSet 做原子的「读-改-写」，保证同一次 settled.at 只放行一次
+     * （避免重复 ack / 重复播铃 / 重复排休息）。服务可能在没有 AppController 的场景下先到，
+     * 所以这份判定保留，只是改成原子实现。
+     */
+    private final AtomicReference<String> lastRungAt = new AtomicReference<String>("");
     private volatile long endsAtMs = 0L;
     private volatile String timerKind = "focus";
 
@@ -208,8 +215,13 @@ public class PomodoroService extends Service {
 
     /** 到点：发通知 + 交给 AppController 统一 ack（去重，保证只 ack 一次） */
     private void handleRing(final String settledAt, final String kind) {
-        if (settledAt.isEmpty() || settledAt.equals(lastRungAt)) return;
-        lastRungAt = settledAt;
+        if (settledAt.isEmpty()) return;
+        while (true) {
+            String prev = lastRungAt.get();
+            if (settledAt.equals(prev)) return; // 已经处理过这次响铃
+            if (lastRungAt.compareAndSet(prev, settledAt)) break; // 本线程抢到放行权
+            // CAS 失败说明别的线程改动过闸门，重新读一次再判断
+        }
         Notifications.notifyRing(this, "番茄钟结束", kindLabel(kind) + "完成了");
         AppController controller = controllerRef;
         if (controller != null) {

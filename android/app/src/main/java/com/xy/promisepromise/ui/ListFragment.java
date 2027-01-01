@@ -900,6 +900,11 @@ public class ListFragment extends Fragment implements AppController.Listener {
             sig.append(r.activityId).append('|').append(r.title)
                     .append('|').append(r.completed ? 1 : 0)
                     .append('|').append(r.used).append('/').append(r.reserved)
+                    // 分类（计划外 / 今天 / 已排期 / 随时）与期限也必须进签名：
+                    // 任务详情页改「计划外」开关或期限后，这两项会变，签名不变就会短路重建，
+                    // 行里的分类 chip 文案仍是旧的。
+                    .append('|').append(r.category)
+                    .append('|').append(r.deadline == null ? "" : r.deadline)
                     .append(';');
         }
         sig.append('|');

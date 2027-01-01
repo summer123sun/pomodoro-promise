@@ -3,6 +3,7 @@ package com.xy.promisepromise.sync;
 import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.net.ApiClient;
 import com.xy.promisepromise.net.ApiException;
+import com.xy.promisepromise.net.LanHostGuard;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,6 +34,8 @@ public final class PeerSyncClient {
 
     /** 连通性与协议探测。 */
     public Map<String, Object> ping() throws ApiException {
+        // 明文收口：发起请求前先过局域网闸门，非局域网地址不允许走明文 http
+        LanHostGuard.ensureAllowed(api.baseUrl());
         Map<String, Object> res = api.get("/api/peer/ping");
         if (!Values.bool(res, "ok", false)) {
             throw new ApiException(200, "电脑端响应异常");
@@ -49,6 +52,8 @@ public final class PeerSyncClient {
 
     /** 发送本机快照并返回对端合并后的快照（发生在网络线程，不持有本地状态锁）。 */
     public Map<String, Object> sync(Map<String, Object> localSnapshot) throws ApiException {
+        // 明文收口：发起请求前先过局域网闸门，非局域网地址不允许走明文 http
+        LanHostGuard.ensureAllowed(api.baseUrl());
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("snapshot", localSnapshot == null ? new LinkedHashMap<String, Object>() : localSnapshot);
         Map<String, Object> res;

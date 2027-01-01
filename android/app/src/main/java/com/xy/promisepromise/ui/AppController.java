@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 应用级控制器：持有本机完整状态与本地账号，通过本地规则引擎执行所有读写（不依赖任何服务器）。
@@ -93,19 +94,31 @@ public class AppController {
     private final List<Listener> listeners = new ArrayList<Listener>();
 
     private AppState state;
-    private Map<String, Object> rawState;
     private List<RecordRow> records = new ArrayList<RecordRow>();
     private RecordRow todayRecord;
     private Stats stats;
     private boolean polling;
     private boolean syncing;
-    private boolean foreground;
-    private String lastRungAt = "";
+    /**
+     * 应用是否在前台。主线程与生命周期回调都会写，轮询线程会读，用 volatile 保证可见性。
+     * 应用退到后台后停止 UI 侧的 1 Hz 状态轮询（前台服务 PomodoroService 独立轮询计时与响铃，
+     * 后台响铃链路不受影响），回到前台再恢复。
+     */
+    private volatile boolean foreground;
+    /**
+     * 响铃去重闸门：同一个 settled.at 只允许放行一次。
+     * 判定线程有两个（AppController 自己的 executor 与 PomodoroService 的服务线程），
+     * 所以用 AtomicReference + compareAndSet 做原子的「读-改-写」，避免两个线程同时通过
+     * check-then-act 造成重复 ack / 重复播铃 / 重复排休息。
+     */
+    private final AtomicReference<String> lastRungAt = new AtomicReference<String>("");
 
     private final Runnable pollTick = new Runnable() {
         @Override
         public void run() {
             if (!polling) return;
+            // 应用在后台时跳过状态轮询：前台服务 PomodoroService 仍在独立轮询计时与响铃
+            if (!foreground) return;
             pollOnce();
             main.postDelayed(this, POLL_INTERVAL_MS);
         }
@@ -131,14 +144,16 @@ public class AppController {
         return sharedInstance;
     }
 
-    /** 应用回到前台 */
+    /** 应用回到前台：恢复 1 Hz 状态轮询（后台期间跳过的状态在这里补回来） */
     public void resume() {
         foreground = true;
+        updatePolling();
     }
 
-    /** 应用退到后台（前台服务仍在，计时与响铃不受影响） */
+    /** 应用退到后台（前台服务仍在，计时与响铃不受影响）：停止 UI 侧轮询以省电 */
     public void pause() {
         foreground = false;
+        updatePolling();
     }
 
     // ---------------- 订阅 ----------------
@@ -346,6 +361,10 @@ public class AppController {
                     Map<String, Object> res = engine.request("GET", "/api/state", null);
                     applyState(res);
                     handleRinging(res);
+                    // /api/state 里没有记录表与统计：正常启动路径也必须拉一次回顾数据，
+                    // 否则回顾页趋势图 / 日历绿点 / 往期专注分钟与反思页的预估误差恒为空或 0。
+                    // refreshReview() 内部自己往 executor 排队，这里不持锁调用它。
+                    refreshReview();
                     // 应用被系统杀掉后重启：从本机状态恢复计时并重新拉起前台服务
                     if (prefs.backgroundRing() && state != null && state.timer.isRunning()) {
                         PomodoroService.start(appContext);
@@ -546,8 +565,8 @@ public class AppController {
     private void applyState(Map<String, Object> res) {
         Object s = res.get("state");
         if (s instanceof Map) {
-            rawState = castMap(s);
-            state = AppState.fromJson(rawState);
+            // 只保留解析后的强类型状态：原来的 rawState 只写不读（死字段），故删除
+            state = AppState.fromJson(castMap(s));
         }
     }
 
@@ -703,13 +722,17 @@ public class AppController {
         }
     }
 
-    /** 只有 running 时才每秒轮询本地计时状态 */
+    /**
+     * 只有 running 时才每秒轮询本地计时状态；应用退到后台（foreground == false）时暂停轮询，
+     * 回前台由 resume() 重新拉起。前台服务 PomodoroService 自己独立轮询，后台响铃不受影响。
+     */
     private void updatePolling() {
         boolean running = (state != null) && state.timer.isRunning();
-        if (running && !polling) {
+        boolean shouldRun = running && foreground;
+        if (shouldRun && !polling) {
             polling = true;
             main.post(pollTick);
-        } else if (!running && polling) {
+        } else if (!shouldRun && polling) {
             polling = false;
             main.removeCallbacks(pollTick);
         }
@@ -738,10 +761,6 @@ public class AppController {
         String at = engine.store().lastSyncAt();
         if (at.isEmpty()) return appContext.getString(R.string.settings_sync_summary_remote, server);
         return appContext.getString(R.string.settings_sync_summary_synced, server, at);
-    }
-
-    public boolean isOffline() {
-        return false;
     }
 
     /** 向电脑端发起对等局域网同步：取本机快照 → 锁外网络交换 → 锁内合并写回。 */
@@ -789,11 +808,22 @@ public class AppController {
         });
     }
 
-    /** 响铃的统一入口（前台轮询与前台服务共用）：用 settled.at 去重，保证 ack 只发生一次。 */
+    /**
+     * 响铃的统一入口（前台轮询与前台服务共用）：用 settled.at 去重，保证 ack 只发生一次。
+     * 判定用 compareAndSet 原子完成「读-改-写」：同一时刻只有一个线程能把闸门从旧值
+     * 推进到新的 settled.at，避免两个线程同时通过 check-then-act 造成重复 ack / 重复播铃。
+     */
     public void notifyRung(String settledAt, String kind) {
-        if (settledAt == null || settledAt.isEmpty() || settledAt.equals(lastRungAt)) return;
-        lastRungAt = settledAt;
-        onRung(kind);
+        if (settledAt == null || settledAt.isEmpty()) return;
+        while (true) {
+            String prev = lastRungAt.get();
+            if (settledAt.equals(prev)) return; // 别的线程已经处理过这次响铃
+            if (lastRungAt.compareAndSet(prev, settledAt)) {
+                onRung(kind);
+                return;
+            }
+            // CAS 失败：闸门已被别的线程改动，重新读一次再判断
+        }
     }
 
     private static long parseIso(String iso) {

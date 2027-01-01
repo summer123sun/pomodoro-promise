@@ -64,6 +64,10 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private TextView btnTrendMonth;
     private TextView tvReflectionState;
     private View rowReflection;
+    /** 专注卡的标题：看今天叫「今日专注」，看往期日叫「当日专注」。 */
+    private TextView tvFocusTitle;
+    /** 每日反思入口的副标题：看今天叫「回顾今日表现」，往期日叫「回顾当日表现」。 */
+    private TextView tvReflectionSub;
 
     private ReviewBackdropDrawable backdrop;
     private GlassBackdropProvider backdropProvider;
@@ -80,6 +84,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         tvMonthTitle = v.findViewById(R.id.tv_month_title);
         calendarHeader = v.findViewById(R.id.calendar_header);
         calendarGrid = v.findViewById(R.id.calendar_grid);
+        tvFocusTitle = v.findViewById(R.id.tv_focus_title);
         tvFocusPomodoros = v.findViewById(R.id.tv_focus_pomodoros);
         tvFocusMinutes = v.findViewById(R.id.tv_focus_minutes);
         tvFocusTasks = v.findViewById(R.id.tv_focus_tasks);
@@ -91,6 +96,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         btnTrendWeek = v.findViewById(R.id.btn_trend_week);
         btnTrendMonth = v.findViewById(R.id.btn_trend_month);
         tvReflectionState = v.findViewById(R.id.tv_reflection_state);
+        tvReflectionSub = v.findViewById(R.id.tv_reflection_sub);
         rowReflection = v.findViewById(R.id.row_reflection);
 
         backdrop = new ReviewBackdropDrawable(requireContext());
@@ -154,6 +160,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         super.onStart();
         controller = ((MainActivity) requireActivity()).controller();
         controller.addListener(this);
+        // 从别的 Tab 切回回顾页时也要刷新记录与统计（否则趋势图 / 日历绿点 / 往期专注分钟是旧数据）
+        controller.refreshReview();
         if (controller.state() == null) {
             controller.refresh();
         } else {
@@ -314,6 +322,17 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         int tasks = 0;
         for (Promise p : promises) {
             if (p.completed) tasks++;
+        }
+        // 往期日期看的是那一天的专注，标题不能一律写「今日专注」
+        if (tvFocusTitle != null) {
+            tvFocusTitle.setText(isToday
+                    ? getString(R.string.review2_focus_title)
+                    : getString(R.string.review2_focus_title_day));
+        }
+        if (tvReflectionSub != null) {
+            tvReflectionSub.setText(isToday
+                    ? getString(R.string.review2_reflection_subtitle)
+                    : getString(R.string.review2_reflection_subtitle_day));
         }
         tvFocusPomodoros.setText(String.valueOf(pomodoros));
         tvFocusMinutes.setText(String.valueOf(minutes));

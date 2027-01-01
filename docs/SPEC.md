@@ -2494,3 +2494,20 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - **`dayArchive` 的处理口径（与评估报告 P1-3 有出入，说明如下）**：评估报告建议把 `dayArchive` 挪到 meta 键空间，但 `dayArchive` 是**引擎语义的一部分**（`Rules.archiveDay` 写进 state，共享 golden 夹具的 12 个状态里有 11 个带这个键），挪走会改引擎状态结构并让冻结的夹具失真。本轮因此**不动引擎与夹具**，改为从根上消掉它的成本：轮询路径不再每次全量序列化与深拷贝整份状态，`dayArchive` 只增不减带来的体积增长不再进入每秒的热路径。「挪出 state」作为独立议题保留待办（需同时改引擎、两端夹具与清单页历史日期渲染）。
 - **验收**：Android JVM 单测 28 类 **178 例** 0 失败（+3 新增 `LocalEngineCacheTest`：连续两次读取不重复写盘、请求抛异常后磁盘不被污染、`switchProfile` 后缓存正确失效）；Windows 端 67 例全通过（本轮未动 Windows 端）；对比度脚本退出码 0、未达标 0 项；模拟器实拍（Pixel_6 / 1080×2400）：新建任务「B3PERSIST」→ 杀进程重启后仍在清单里（写入落盘与引擎缓存口径一致）、横竖屏来回 5 次无 FATAL。**反向验证**：临时回退到批次 2b 的旧代码，旋转 5 次后进程线程数 23 → 32（每次旋转泄漏线程）；修复后同样旋转 5 次线程数 22 → 23（不增长）。
 - **遗留**：`ListFragment` / `ReviewFragment` 仍直读 `localStore().loadState()`（绕过引擎缓存，磁盘与缓存始终一致，无影响）；响应里的 `state` 与缓存是同一个 Map 对象（调用方只读，已在代码里注明）；`apply()` 的代价是进程被强杀时可能丢最后一次写；每日反思页的「明天计划」等写入路径仍由各自的存储负责，未纳入本轮。
+
+## 44. 批次 4：构建瘦身、对比度门禁升级、删死代码与交付链路（2027-01-01 追加）
+
+- **release 开 R8 + 资源压缩**：`buildTypes.release` 原先是 `optimization { enable false }` —— 代码不压缩、资源不裁剪，APK 白白多几 MB。现在 `optimization.enable true` + `minifyEnabled true` + `shrinkResources true`。实测 **15,625,897 → 7,257,853 字节（−53.4%）**。
+- **依赖瘦身（有一条反直觉结论）**：`androidx.recyclerview` / `androidx.viewpager2` 全仓 0 引用（项目只用 `BottomNavigationView` / `MaterialButton` / `BottomSheetDialog` / `Snackbar`），从 `com.google.android.material` 的传递依赖里排除即可。**但 `androidx.cardview` 与 `androidx.constraintlayout` 不能排除** —— material 自己的 `Widget.Material3.CardView.*` 样式与 `material_timepicker*.xml` 布局在 **AAPT2 链接期**就需要它们的 attr，排除后资源链接直接失败；它们保留为 material 的传递依赖（constraintlayout 用 constraints 钉到本机缓存里的 2.1.4）。
+- **release 签名不再静默降级**：签名凭证改为「**环境变量优先 → local.properties 兜底**」，两处都没有配齐时 `packageRelease` 任务在打包前**明确失败**并打印中文原因（列出缺哪几项）。此前 `local.properties` 里有凭证时一切正常，一旦缺失就会安静产出一个装不上的未签名包。
+- **删死代码 −3,941 行**：`ui/GlassCalendarView.java`（2,261）、`ui/CardStackView.java`（766）、`ui/JellyButtonDrawable.java`（521）、`ui/RollingNumberView.java`（87）、`ui/OdometerTextView.java`（84）、`local/DailyNoteStore.java`（69）全部 0 引用（类名、构造、继承、`res/layout` 与 `res/xml` 里的自定义视图全名、字符串常量、反射、测试代码逐项取证），连带删除其孤儿测试 `DailyNoteStoreTest`（4 例）。**`ui/NoticeHolder.java` 保留**：SPEC §16.8 SY-15-AC3/AC4 约定了「重要提醒驻留 ≥15 秒」，它有 8 个单测，待接线（P1-1）而不是待删。
+- **字体瘦身实际收益为 0（如实记录）**：4 个 MiSans 字重 + 3 个 Nunito 字重**全部有活引用**（含 `styles.xml` 里 `android:textFontWeight="800"` 在 9 处布局上依赖 Nunito 800），无一可删，字体文件字节未变。**MiSans 6.8 MB 仍占 release APK 的 65%** —— 真正有效的路径是字体子集化（`pyftsubset` 裁到实际字符集），属本轮范围外，列为下一轮待办。
+- **对比度门禁升级（P1-9）**：`tools/contrast-check.js` 的三处硬伤都改了 ——
+  1. **alpha 不再被砍掉**：旧版 `normalizeHex()` 直接把 `#AARRGGBB` 的 alpha 截掉，`#CCFFFFFF` 被当纯白算，玻璃色一律按「不透明白」处理，比值虚高。现在保留 alpha，算对比度前把颜色**合成到真实背板**（`paper` #F7F3ED，页面暖白纸底；关键玻璃行另用 `header_start` 复核）上再比。
+  2. **覆盖范围扩到玻璃系列**：新增 19 行玻璃配对（12 行承载信息的玻璃填充 + 7 行装饰性描边 / 高光 / 落影），玻璃填充上的文字最小比值 **4.93**（阈值 4.5）。装饰性行的实测比值照样打印，不藏。
+  3. **深色口径如实标注**：深色模式其实没实现（`values-night/colors.xml` 与 `values/colors.xml` 逐项同值），脚本保留「夜色 == 浅色」这条现状约束，但不再让人误以为在跑深色检查，输出里明确打印这一条。
+  - 两端对齐检查也改为按 AARRGGBB 逐项比（含 alpha）。覆盖从 36 行扩到 **55 行配对 / 31 token**，未达标 0 项、token 不一致 0 项、退出码 0。
+- **CI 补 release job**：签名（4 个仓库 Secrets，`PP_STORE_FILE` 存 keystore 的 base64，workflow 解码成文件后把**路径**写回同名环境变量）、**体积门槛**（8,000,000 字节 = 实测值 ×1.10，留 10.2% 余量，同时能挡住「误关 R8 / 误关资源压缩」这种让包体翻倍到 15 MB 的回归）、上传 APK 产物。release 只在 `push main` 或手动触发时跑（PR 与 fork PR 拿不到 Secrets）；ci.yml 顶部注释里的测试数也从「137 例 / 52 例」改成真实值。
+- **验收**：Android JVM 单测 27 类 **174 例** 0 失败（删掉 4 个孤儿测试，基线 28 类 178 例）；Windows 端 **67 例**全通过；对比度脚本退出码 0；release APK 7,257,853 字节；**R8 实机验收**：临时给 release 加 `applicationIdSuffix '.r8check'` 与模拟器上的 debug 包**并存安装**，实跑清单 / 计时 / 回顾 / 回顾页底部 / 每日反思 / 设置 / 计时设置共 7 页，玻璃卡、Nunito 数字、MiSans 中文、`TimerRingView` / `ReviewRingView` / `GlassCardView` 全部正常渲染，无白屏、无缺失资源、**logcat FATAL 全为 0**，验完移除后缀并卸载该包。删死代码后的残留命中经复核**全是注释**。
+- **主控复核时发现并修掉的一处 CI 笔误**：release job 上传产物的路径写成 `*.ap`（少一个 k），会让产物静默传不上去；已改为 `*.apk` 并加 `if-no-files-found: error`，以后路径写错直接失败而不是空转。
+- **遗留**：字体子集化（能再省约 4.7 MB）；`glass_line` / `glass_highlight` 两个 0 引用颜色 token 未删（非死代码候选）；`fragment` 仍钉在 1.3.6（升级会牵动生命周期行为，验收成本高）；`/api/peer/ping` 仍免鉴权（承批次 2a）。

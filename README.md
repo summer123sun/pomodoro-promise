@@ -305,7 +305,7 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | job | 内容 |
 |---|---|
-| `android` | JDK 25 + Android SDK 组件 → JVM 单测（178 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
+| `android` | JDK 25 + Android SDK 组件 → JVM 单测（174 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
 | `windows` | .NET 10 → Release 构建 → xunit 单测（67 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 

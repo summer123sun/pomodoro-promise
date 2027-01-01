@@ -76,9 +76,10 @@ cd android
 
 | 项 | 说明 |
 |---|---|
-| 开启监听 | 默认开启，监听默认端口 `3017`，可改端口或关闭 |
-| 配对令牌 | 可选；留空不校验，填写后手机需带同一令牌 |
-| 本机同步地址 | 设置页会显示（如 `http://192.168.1.100:3017`） |
+| 开启监听 | 默认开启，监听默认端口 `3017`，可改端口或关闭；**未设配对令牌时不会开启监听** |
+| 配对令牌 | **必填**；留空则拒绝开启监听（不开启任何写入口），填写后手机需带同一令牌 |
+| 本机同步地址 | 设置页会显示实际绑定的局域网地址（如 `http://192.168.1.100:3017`） |
+| 监听范围 | 只绑定本机私有网段地址（10/8、172.16-31/12、192.168/16），不绑 0.0.0.0 全网卡；没有私有网段时拒绝开启并提示 |
 
 端口被占用或改了端口后点保存即可重启监听；Windows 防火墙需放行该端口（首次监听时系统可能弹出提示，选择允许）。
 
@@ -89,7 +90,7 @@ cd android
 | 字段 | 填什么 |
 |---|---|
 | 电脑端地址 | 电脑在局域网里的地址，例如 `http://192.168.1.100:3017`（与电脑端设置页显示一致）。**不能用 localhost**（手机的 localhost 指的是手机自己） |
-| 配对令牌 | 与电脑端「设置 → 局域网同步」里的配对令牌一致；电脑端未设置时可留空 |
+| 配对令牌 | **必填**，与电脑端「设置 → 局域网同步」里的配对令牌一致；电脑端没设令牌时不会开启监听，也就无从同步 |
 
 点「保存同步设置」，再点「立即同步」即可双向合并。状态条显示电脑端地址与上次同步时间；未配置地址时应用处于本地模式，全部功能照常离线可用。
 
@@ -105,7 +106,7 @@ cd android
   `fixtures/golden/{merge-vectors,snapshot-vectors}.json` 冻结并由两端单测回放。
 - **墓碑**：删除实体不会直接消失，而是在账本写墓碑 `{ value:null, updatedAt, fieldUpdatedAt:{} }`，
   保证删除能传播到对端；删除活动还会确定性清理 `today/committed/<id>` 与 `today/currentActivityId`。
-- **本地独立**：未连接/未监听时两端照常离线使用；配对令牌可选（Bearer 校验），401 时安卓端提示核对配对令牌。
+- **本地独立**：未连接/未监听时两端照常离线使用；配对令牌**必填**且失败关闭（令牌为空或错误一律 401，绝不因为「没配令牌」就放行写路径），401 时安卓端提示核对配对令牌。`/api/peer/ping` 仍免鉴权（同网段主机可探测到实例存在，写路径已受保护）。
 - **两端账本**：Windows 账本为独立 sidecar `%APPDATA%\PomodoroPromise\peer.json`；Android 账本存
   `SharedPreferences` 的 `peer_ledger` 键。本地写入只给变化字段打时间戳，同一毫秒连续写入/时钟回拨单调递增；
   合并写回整体替换账本且不重新打戳，并保留本机计时器状态与 `today.notes`。
@@ -152,11 +153,13 @@ APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）。
 | 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
 | 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
 | 悬浮便签 | 可拖动、贴边折叠为胶囊、悬停预览、**背景不透明**（半透明会透出桌面图标，隐私问题） |
-| 同步 | 对等局域网同步监听（默认 3017 端口，可改可关）；两端各自独立离线使用，手机端发起同步 |
+| 同步 | 对等局域网同步监听（默认 3017 端口，可改可关）；**令牌必填**、**只绑私有网段**；两端各自独立离线使用，手机端发起同步 |
 | 状态文件 | `%APPDATA%\PomodoroPromise\state.json`（原子写 + 损坏备份），唯一扩展 `today.notes` |
 | 同步账本 | 独立 sidecar `%APPDATA%\PomodoroPromise\peer.json`（字段级时间戳 + 墓碑 + 监听配置，不写进 `state.json`） |
 
 数据目录可用环境变量 `PP_DATA_FILE` 覆盖，账本路径可用 `PP_PEER_FILE` 覆盖，便于自动化验证用隔离数据文件。
+
+**换机与备份**：安卓端保留系统备份（`allowBackup=true`），但用备份规则排除两样密钥级文件——AI 接口 Key（`pomodoro_promise_ai`）与对等同步配对令牌（`pomodoro_promise_peer`）；清单、记录、每日反思等业务状态照常随备份迁移，换机后需要重新填一次 API Key 与配对令牌。电脑端状态在 `%APPDATA%\PomodoroPromise\`，其中 `state.json` 是唯一业务真源、`peer.json` 是同步账本（两者都应随换机一起带走）。
 
 ---
 
@@ -302,8 +305,8 @@ CI（`.github/workflows/ci.yml`）为 **3 个 job**：
 
 | job | 内容 |
 |---|---|
-| `android` | JDK 25 + Android SDK 组件 → JVM 单测（137 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
-| `windows` | .NET 10 → Release 构建 → xunit 单测（52 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
+| `android` | JDK 25 + Android SDK 组件 → JVM 单测（178 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
+| `windows` | .NET 10 → Release 构建 → xunit 单测（67 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 
 共享 golden 夹具（`fixtures/golden/`）由两端单测共同回放，替代旧「服务端 JS ↔ Windows C# parity」。

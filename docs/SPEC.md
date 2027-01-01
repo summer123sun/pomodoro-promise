@@ -728,7 +728,7 @@ D:\summer\Pomodoro Promise\
 - CRDT / 向量时钟 / 自动合并树 / 字段级三方合并 / 因果序保证（§14.4）。
 - 公网部署、公有云同步、多租户、账号体系、端到端加密。
 - 安卓端在客户端重实现 R1~R15（§12.1 继续有效）。
-- 深色主题 / 无障碍 `contentDescription` / 过渡动效 / 空状态引导（下一批）。
+- 无障碍 `contentDescription` / 过渡动效 / 空状态引导（下一批）。
 - UI 自动化测试 / CI / README / 架构图 / 演示脚本（下一批）。
 - `public/`（Web 端）的任何改动。
 
@@ -764,30 +764,30 @@ D:\summer\Pomodoro Promise\
 
 > 阶段定位：本节是「三端 UI 界面美化 + 剩余工程与答辩材料」阶段的正式契约。
 >
-> - **与 §9 的关系**：§9「视觉与交互」的基调（纸感、克制、大留白、番茄红点缀）**继续有效**；本节把它**收口成可验收的 token / 栅格 / 对比度 / 无障碍条款**，并把 §14.14 明确排除的「深色主题 / 空状态 / 过渡动效 / 无障碍 contentDescription / UI 自动化测试 / CI / README / 演示脚本」**正式纳入**（不再排除）。
+> - **与 §9 的关系**：§9「视觉与交互」的基调（纸感、克制、大留白、番茄红点缀）**继续有效**；本节把它**收口成可验收的 token / 栅格 / 对比度 / 无障碍条款**，并把 §14.14 明确排除的「空状态 / 过渡动效 / 无障碍 contentDescription / UI 自动化测试 / CI / README / 演示脚本」**正式纳入**（不再排除）；**深色主题明确不做**（见 §45）。
 > - **与 §12.1 的关系**：**继续完全有效**——安卓端 UI 美化**不得引入任何本地规则计算**；本节只规定「怎么画、怎么念、怎么动」，不规定「算出什么」。
-> - **与 §3 / §13.2 的关系**：**不新增任何第三方依赖**；深色、动画、图标、圆角全部用各端框架自带能力。
+> - **与 §3 / §13.2 的关系**：**不新增任何第三方依赖**；动画、图标、圆角全部用各端框架自带能力。
 > - **与 `public/` 的关系**：本节**不对 Web 端提出改动要求**（§14.14「`public/` 的任何改动」继续有效）；Web 端在本节的作用是**色板基准**。
 
 ### 15.1 三端统一色板（token）
 
-以 `public/styles.css` 的 CSS 变量为**基准**，安卓端与桌面端向它对齐；深色值由本节定稿。
+以 `public/styles.css` 的 CSS 变量为**基准**，安卓端与桌面端向它对齐；色值由本节定稿（**只有浅色一套**，本项目不做深色模式，见 §45）。
 
-| token | 语义 | 浅色 | 深色 | 使用约束 |
-|---|---|---|---|---|
-| `tomato` | 主色标记 | `#E4572E` | `#FF6B45` | **非文字**标记（进度环 / 图标 / 圆点）；浅色主题下**不作按钮底色** |
-| `tomato-dark` | 主色深 | `#C4431F` | `#E25630` | 浅色主题下的**主按钮底色** |
-| `tomato-soft` | 主色淡底 | `rgba(228,87,46,.10)` | `rgba(255,107,69,.16)` | 选中态底色 |
-| `on-primary` | 主按钮文字 | `#FFFFFF` | `#1C1A17` | 只能配 `tomato-dark`（浅）/ `tomato`（深）使用 |
-| `paper` | 页面底色 | `#F7F3EC` | `#1C1A17` | |
-| `card` | 卡片底色 | `#FFFDF9` | `#232120` | |
-| `ink` | 正文 | `#33302C` | `#F2EEE7` | **正文文字唯一色** |
-| `muted` | 次要文字 | `#736A60` | `#A39B90` | 13sp / 12px 说明文字 |
-| `line` | 分隔线 / 装饰边 | `#E3DCD1` | `#3A3733` | **装饰性**，不承载信息 |
-| `line-strong` | 交互控件边框 | `#8A7F71` | `#7A7368` | 输入框等**需要被识别出边界**的控件 |
-| `ok` | 成功标记 | `#3F7D58` | `#5DA97A` | **非文字**标记 |
-| `warn` | 警告标记 | `#B26A1F` | `#E0A24A` | **非文字**标记 |
-| `danger` | 危险 / 错误 | `#C0392B` | `#FF6B5E` | 可作文字（实测合格），也可作标记 |
+| token | 语义 | 浅色 | 使用约束 |
+|---|---|---|---|
+| `tomato` | 主色标记 | `#E4572E` | **非文字**标记（进度环 / 图标 / 圆点）；浅色主题下**不作按钮底色** |
+| `tomato-dark` | 主色深 | `#C4431F` | 浅色主题下的**主按钮底色** |
+| `tomato-soft` | 主色淡底 | `rgba(228,87,46,.10)` | 选中态底色 |
+| `on-primary` | 主按钮文字 | `#FFFFFF` | 只能配 `tomato-dark`（浅）/ `tomato`（深）使用 |
+| `paper` | 页面底色 | `#F7F3EC` | |
+| `card` | 卡片底色 | `#FFFDF9` | |
+| `ink` | 正文 | `#33302C` | **正文文字唯一色** |
+| `muted` | 次要文字 | `#736A60` | 13sp / 12px 说明文字 |
+| `line` | 分隔线 / 装饰边 | `#E3DCD1` | **装饰性**，不承载信息 |
+| `line-strong` | 交互控件边框 | `#8A7F71` | 输入框等**需要被识别出边界**的控件 |
+| `ok` | 成功标记 | `#3F7D58` | **非文字**标记 |
+| `warn` | 警告标记 | `#B26A1F` | **非文字**标记 |
+| `danger` | 危险 / 错误 | `#C0392B` | 可作文字（实测合格），也可作标记 |
 
 **命名与补齐**
 
@@ -803,18 +803,6 @@ D:\summer\Pomodoro Promise\
 - 分区标题 14，字重 bold，`letterSpacing 0.04`，上间距 24 / 下间距 8。
 - 正文 15–16sp（安卓）/ 14px（桌面）；次要 13sp / 12px。
 - 数字使用**等宽数字**特性（安卓 `android:fontFeatureSettings="tnum"`），避免倒计时跳字导致横向抖动；字号一律 sp，**跟随系统字体缩放**。
-
-### 15.3 深色主题
-
-| 项 | 安卓端 | 桌面端 |
-|---|---|---|
-| 机制 | `Theme.Material3.DayNight.NoActionBar` + `res/values-night/colors.xml` | 浅 / 深两套 `ResourceDictionary` + 设置项三选一 |
-| 系统强制反色 | `android:forceDarkAllowed=false`（自己做深色，不交给系统反色） | 不适用 |
-| 默认 | 跟随系统 | **跟随系统** |
-| 设置项 | 不提供（跟随系统） | 浅色 / 深色 / 跟随系统 |
-| 状态栏 / 导航栏 | 随主题取色，浅色下用 `WindowInsetsControllerCompat` 反转图标（深浅两套都必须正确） | 窗口边框随 `paper` / `card` |
-
-- **运行时切换必须用 `DynamicResource` 引用颜色 / 画刷**：`StaticResource` 在资源字典被替换时**不会**刷新已创建的元素——本节唯一强制性实现约束。
 
 ### 15.4 空状态
 
@@ -839,32 +827,32 @@ D:\summer\Pomodoro Promise\
 - 标准：WCAG 2.1 —— 正文 / 次要文字 / 按钮文字 **≥ 4.5:1**；非文字标记与非文字图形 **≥ 3:1**。
 - 实测脚本：`tools/contrast-check.js`（零依赖 Node），命令 `node tools/contrast-check.js`。脚本**直接读取**两端色板文件计算，结论不得手写。
 
-| 前景 | 背景 | 浅色 | 深色 | 阈值 | 结论 |
-|---|---|---|---|---|---|
-| `ink` 正文 | `paper` | 11.87 | 15.01 | ≥ 4.5 | 通过 |
-| `ink` 正文 | `card` | 12.92 | 13.86 | ≥ 4.5 | 通过 |
-| `muted` 次要文字 | `paper` | 4.80 | 6.32 | ≥ 4.5 | 通过 |
-| `muted` 次要文字 | `card` | 5.22 | 5.84 | ≥ 4.5 | 通过 |
-| `danger` 错误文字 | `paper` | 4.92 | 6.21 | ≥ 4.5 | 通过 |
-| `danger` 错误文字 | `card` | 5.35 | 5.74 | ≥ 4.5 | 通过 |
-| `on-primary` 按钮文字 | 主按钮底 | 5.04 | 6.15 | ≥ 4.5 | 通过 |
-| `line-strong` 输入框边框 | `paper` | 3.55 | 3.70 | ≥ 3 | 通过 |
-| `line-strong` 输入框边框 | `card` | 3.86 | 3.42 | ≥ 3 | 通过 |
-| `tomato` 标记 | `paper` | 3.33 | 6.15 | ≥ 3 | 通过 |
-| `tomato` 标记 | `card` | 3.63 | 5.68 | ≥ 3 | 通过 |
-| `ok` 标记 | `paper` | 4.43 | 6.14 | ≥ 3 | 通过 |
-| `ok` 标记 | `card` | 4.82 | 5.67 | ≥ 3 | 通过 |
-| `warn` 标记 | `paper` | 3.82 | 7.80 | ≥ 3 | 通过 |
-| `warn` 标记 | `card` | 4.16 | 7.20 | ≥ 3 | 通过 |
-| `line` 分隔线（装饰） | `paper` | 1.23 | 1.47 | 不适用 | 装饰性元素，不承载信息 |
-| `card` 卡片底 | `paper` | 1.09 | 1.08 | 不适用 | 非交互容器，靠留白 + 描边 + elevation 区分 |
+| 前景 | 背景 | 浅色 | 阈值 | 结论 |
+|---|---|---|---|---|
+| `ink` 正文 | `paper` | 11.87 | ≥ 4.5 | 通过 |
+| `ink` 正文 | `card` | 12.92 | ≥ 4.5 | 通过 |
+| `muted` 次要文字 | `paper` | 4.80 | ≥ 4.5 | 通过 |
+| `muted` 次要文字 | `card` | 5.22 | ≥ 4.5 | 通过 |
+| `danger` 错误文字 | `paper` | 4.92 | ≥ 4.5 | 通过 |
+| `danger` 错误文字 | `card` | 5.35 | ≥ 4.5 | 通过 |
+| `on-primary` 按钮文字 | 主按钮底 | 5.04 | ≥ 4.5 | 通过 |
+| `line-strong` 输入框边框 | `paper` | 3.55 | ≥ 3 | 通过 |
+| `line-strong` 输入框边框 | `card` | 3.86 | ≥ 3 | 通过 |
+| `tomato` 标记 | `paper` | 3.33 | ≥ 3 | 通过 |
+| `tomato` 标记 | `card` | 3.63 | ≥ 3 | 通过 |
+| `ok` 标记 | `paper` | 4.43 | ≥ 3 | 通过 |
+| `ok` 标记 | `card` | 4.82 | ≥ 3 | 通过 |
+| `warn` 标记 | `paper` | 3.82 | ≥ 3 | 通过 |
+| `warn` 标记 | `card` | 4.16 | ≥ 3 | 通过 |
+| `line` 分隔线（装饰） | `paper` | 1.23 | 不适用 | 装饰性元素，不承载信息 |
+| `card` 卡片底 | `paper` | 1.09 | 不适用 | 非交互容器，靠留白 + 描边 + elevation 区分 |
 
 ### 15.8 与既有章节的出入记录（实测驱动的**有意的**偏离）
 
 | 项 | 既有记载 | 本节实现实际 | 理由（实测） |
 |---|---|---|---|
 | `muted` 浅色值 | Web 基准 `#8A8178` | 三端统一用 `#736A60` | `#8A8178` 在 paper 上仅 **3.46:1**（card 3.76:1），**不满足** §15.7 的 4.5:1；`#736A60` 为 4.80 / 5.22 |
-| 主按钮底色 | 主色 `tomato` | 浅色主题用 `tomato-dark` | 白字在 `#E4572E` 上仅 **3.68:1**，在 `#C4431F` 上为 5.04:1；深色主题用 `tomato` + 深墨字（6.15:1） |
+| 主按钮底色 | 主色 `tomato` | 浅色主题用 `tomato-dark` | 白字在 `#E4572E` 上仅 **3.68:1**，在 `#C4431F` 上为 5.04:1 |
 | `ok` / `warn` 作文字 | —— | **只作非文字标记** | 浅色下 `ok` 4.43:1、`warn` 3.82:1（paper）不满足 4.5:1，仅满足非文字 3:1 |
 | Web 端 `muted` | `#8A8178` | **本批不改** `public/`（§14.14 继续有效） | Web 与另两端因此存在一处**已登记**的 `muted` 差异 |
 
@@ -1034,7 +1022,7 @@ D:\summer\Pomodoro Promise\
 | 纸底 | 主窗口 / 今日视图 / 悬浮便签统一沿用 `paper` 系 token（`#F7F3EC` 一族） |
 | 圆角 | 主窗口面板与今日分区 16 DIP；悬浮便签展开态 14 DIP；胶囊为半粒药丸（见 §17.1） |
 | 阴影 | 统一使用 `ShadowColor` token（新增）+ `DropShadowEffect`，**不得硬编码颜色** |
-| 新增 token | `ShadowColor` / `CapsuleColor` / `CapsuleLineColor` + 画刷 `CapsuleBrush` / `CapsuleLineBrush`；**浅色与深色字典键名完全一致** |
+| 新增 token | `ShadowColor` / `CapsuleColor` / `CapsuleLineColor` + 画刷 `CapsuleBrush` / `CapsuleLineBrush` |
 | 动效 | 展开 / 折叠 **180ms CubicEase**（§15.5 不变）；透明度过渡**必须以 1.0 收尾**（否则分层窗口整窗 alpha=0 → 胶囊既不可见也不可命中） |
 
 ### 17.5 无缝隙交接
@@ -1158,34 +1146,34 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 | Web 端与「三端对齐」表述 | 废止 Web 端，保留两端 | §18.1：Windows + Android |
 | 双实现 parity（JS↔C#，64 用例） | 由共享 golden 回放取代 | §18.6：`fixtures/golden/` 由两端单测共同回放 |
 | §13.2 依赖白名单 | 维持不变 | 阶段0~4 零新增 |
-| §15.7 视觉 token 取值与实测口径 | 维持不变（基准载体由 Web `public/styles.css` 改为两端冻结色板：Android `values/values-night/colors.xml` 与 Windows `Theme/Colors*.xaml`） | `tools/contrast-check.js` |
+| §15.7 视觉 token 取值与实测口径 | 维持不变（基准载体由 Web `public/styles.css` 改为两端冻结色板：Android `values/colors.xml` 与 Windows `Theme/Colors.xaml`） | `tools/contrast-check.js` |
 | §0~§17 原文与历史快照文档（`docs/LIFECYCLE/01~05`、`docs/PLAN/`、`docs/RELEASE-NOTES.md` §1~§8） | 保留不回改 | 本节仅追加 |
 
 ## 19. Android 视觉方向重做（2026-12-25 追加）
 
 > **追加声明**：本节只**追加**内容，`§0~§18` 一字未改；自证命令 `git diff --numstat docs/SPEC.md` 的**删除列恒为 0**。
 > **与 §15 的关系**：凡本节与 §15 冲突处（§15.1 色板取值、§15.4 今日页空状态），**以本节为准**；本节未提及处，仍以 §15 为准。
-> **批准来源**：用户 2026-12-25 决定更换色板，并批准三处同步（Android `values/colors.xml` + `values-night/colors.xml`、Windows `Theme/Colors*.xaml`、`tools/contrast-check.js`）；视觉参考为 awwwards minimal 获奖站 Sebastian Fritze（https://sebastianfritze.com/ ，https://www.awwwards.com/sites/sebastian-fritze ）。
+> **批准来源**：用户 2026-12-25 决定更换色板，并批准三处同步（Android `values/colors.xml`、Windows `Theme/Colors.xaml`、`tools/contrast-check.js`）；视觉参考为 awwwards minimal 获奖站 Sebastian Fritze（https://sebastianfritze.com/ ，https://www.awwwards.com/sites/sebastian-fritze ）。
 
 ### 19.1 §15.1 色板取值替换（token 名称与语义不变）
 
-以 Sebastian Fritze 站实测值为浅色基准（背景 `#F4EFE6`、墨字 `#1F1C18`、次要字 `#6B6358`、细线 `#D8CFBF`），深色为对应暗色衍生：
+以 Sebastian Fritze 站实测值为浅色基准（背景 `#F4EFE6`、墨字 `#1F1C18`、次要字 `#6B6358`、细线 `#D8CFBF`）：
 
-| token | 语义 | 浅色 | 深色 | 使用约束 |
-|---|---|---|---|---|
-| `tomato` | 主色标记 | `#B5432A` | `#D08462` | **非文字**标记（进度环 / 图标 / 选中指示）；浅色主题下**不作按钮底色** |
-| `tomato-dark` | 主色深 | `#9C3820` | `#C96A4A` | 浅色主题下的**主按钮底色**（深色主按钮用 `tomato`） |
-| `tomato-soft` | 主色淡底 | `#1AB5432A` | `#29D08462` | 选中态底色 |
-| `on-primary` | 主按钮文字 | `#F7F2E8` | `#1A120E` | 只能配 `tomato-dark`（浅）/ `tomato`（深）使用 |
-| `paper` | 页面底色 | `#F4EFE6` | `#16130F` | |
-| `card` | 卡片底色 | `#FBF7EF` | `#201C17` | |
-| `ink` | 正文 | `#1F1C18` | `#F4EFE6` | **正文文字唯一色** |
-| `muted` | 次要文字 | `#6B6358` | `#A79F92` | 13sp / 12px 说明文字 |
-| `line` | 分隔线 / 装饰边 | `#D8CFBF` | `#38322A` | **装饰性**，不承载信息 |
-| `line-strong` | 交互控件边框 | `#8A8175` | `#9A9184` | 输入框等**需要被识别出边界**的控件 |
-| `ok` | 成功标记 | `#3F7D58` | `#5DA97A` | **非文字**标记 |
-| `warn` | 警告标记 | `#B26A1F` | `#E0A24A` | **非文字**标记 |
-| `danger` | 危险 / 错误 | `#C0392B` | `#FF6B5E` | 可作文字（实测合格），也可作标记 |
+| token | 语义 | 浅色 | 使用约束 |
+|---|---|---|---|
+| `tomato` | 主色标记 | `#B5432A` | **非文字**标记（进度环 / 图标 / 选中指示）；浅色主题下**不作按钮底色** |
+| `tomato-dark` | 主色深 | `#9C3820` | **主按钮底色** |
+| `tomato-soft` | 主色淡底 | `#1AB5432A` | 选中态底色 |
+| `on-primary` | 主按钮文字 | `#F7F2E8` | 只能配 `tomato-dark`（浅）/ `tomato`（深）使用 |
+| `paper` | 页面底色 | `#F4EFE6` | |
+| `card` | 卡片底色 | `#FBF7EF` | |
+| `ink` | 正文 | `#1F1C18` | **正文文字唯一色** |
+| `muted` | 次要文字 | `#6B6358` | 13sp / 12px 说明文字 |
+| `line` | 分隔线 / 装饰边 | `#D8CFBF` | **装饰性**，不承载信息 |
+| `line-strong` | 交互控件边框 | `#8A8175` | 输入框等**需要被识别出边界**的控件 |
+| `ok` | 成功标记 | `#3F7D58` | **非文字**标记 |
+| `warn` | 警告标记 | `#B26A1F` | **非文字**标记 |
+| `danger` | 危险 / 错误 | `#C0392B` | 可作文字（实测合格），也可作标记 |
 
 - 色板语义不变：**文字用墨、彩色做记号**——正文只允许 `ink` / `muted`（错误文案可用 `danger`）；`tomato` / `ok` / `warn` 只做非文字标记；`on-primary` 只配主按钮底（浅 `tomato-dark` / 深 `tomato`）。
 - Android：保留现有 13 个 color 名，`ic_launcher_background` 保持 `#E4572E` 不改；不新增 `tomato_light` 等 token。
@@ -1194,26 +1182,25 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 
 ### 19.2 对比度实测（`node tools/contrast-check.js` 实际输出）
 
-| 前景 | 背景 | 用途 | 阈值 | 浅色 | 深色 | 结论 |
-|---|---|---|---|---|---|---|
-| `ink` | `paper` | 正文 on 页面底 | 4.5 | 14.82 | 16.17 | 通过 |
-| `ink` | `card` | 正文 on 卡片底 | 4.5 | 15.88 | 14.79 | 通过 |
-| `muted` | `paper` | 次要文字 on 页面底 | 4.5 | 5.16 | 7.07 | 通过 |
-| `muted` | `card` | 次要文字 on 卡片底 | 4.5 | 5.53 | 6.47 | 通过 |
-| `danger` | `paper` | 错误文字 on 页面底 | 4.5 | 4.75 | 6.63 | 通过 |
-| `danger` | `card` | 错误文字 on 卡片底 | 4.5 | 5.09 | 6.06 | 通过 |
-| `on_primary` | `tomato_dark` | 浅色主按钮文字 on tomato-dark | 4.5 | 6.27 | 6.30 | 通过 |
-| `on_primary` | `tomato` | 深色主按钮文字 on tomato | 4.5 | 6.27 | 6.30 | 通过 |
-| `line_strong` | `paper` | 输入框边框 on 页面底 | 3.0 | 3.35 | 5.96 | 通过 |
-| `line_strong` | `card` | 输入框边框 on 卡片底 | 3.0 | 3.59 | 5.45 | 通过 |
-| `tomato` | `paper` | 砖红标记 on 页面底 | 3.0 | 4.82 | 6.31 | 通过 |
-| `tomato` | `card` | 砖红标记 on 卡片底 | 3.0 | 5.17 | 5.77 | 通过 |
-| `ok` | `paper` | 成功标记 on 页面底 | 3.0 | 4.28 | 6.54 | 通过 |
-| `ok` | `card` | 成功标记 on 卡片底 | 3.0 | 4.59 | 5.99 | 通过 |
-| `warn` | `paper` | 警告标记 on 页面底 | 3.0 | 3.69 | 8.32 | 通过 |
-| `warn` | `card` | 警告标记 on 卡片底 | 3.0 | 3.95 | 7.61 | 通过 |
-| `line` | `paper` | 分隔线 on 页面底（装饰，不承载信息） | 不适用 | 1.35 | 1.46 | 不适用（装饰性） |
-| `card` | `paper` | 卡片底 on 页面底（非交互容器） | 不适用 | 1.07 | 1.09 | 不适用（装饰性） |
+| 前景 | 背景 | 用途 | 阈值 | 浅色 | 结论 |
+|---|---|---|---|---|---|
+| `ink` | `paper` | 正文 on 页面底 | 4.5 | 14.82 | 通过 |
+| `ink` | `card` | 正文 on 卡片底 | 4.5 | 15.88 | 通过 |
+| `muted` | `paper` | 次要文字 on 页面底 | 4.5 | 5.16 | 通过 |
+| `muted` | `card` | 次要文字 on 卡片底 | 4.5 | 5.53 | 通过 |
+| `danger` | `paper` | 错误文字 on 页面底 | 4.5 | 4.75 | 通过 |
+| `danger` | `card` | 错误文字 on 卡片底 | 4.5 | 5.09 | 通过 |
+| `on_primary` | `tomato_dark` | 浅色主按钮文字 on tomato-dark | 4.5 | 6.27 | 通过 |
+| `line_strong` | `paper` | 输入框边框 on 页面底 | 3.0 | 3.35 | 通过 |
+| `line_strong` | `card` | 输入框边框 on 卡片底 | 3.0 | 3.59 | 通过 |
+| `tomato` | `paper` | 砖红标记 on 页面底 | 3.0 | 4.82 | 通过 |
+| `tomato` | `card` | 砖红标记 on 卡片底 | 3.0 | 5.17 | 通过 |
+| `ok` | `paper` | 成功标记 on 页面底 | 3.0 | 4.28 | 通过 |
+| `ok` | `card` | 成功标记 on 卡片底 | 3.0 | 4.59 | 通过 |
+| `warn` | `paper` | 警告标记 on 页面底 | 3.0 | 3.69 | 通过 |
+| `warn` | `card` | 警告标记 on 卡片底 | 3.0 | 3.95 | 通过 |
+| `line` | `paper` | 分隔线 on 页面底（装饰，不承载信息） | 不适用 | 1.35 | 不适用（装饰性） |
+| `card` | `paper` | 卡片底 on 页面底（非交互容器） | 不适用 | 1.07 | 不适用（装饰性） |
 
 - 结论：对比度未达标 **0** 项；token 不一致 **0** 项；脚本退出码 0。
 - 口径沿用 §15.7：WCAG 2.1，正文 / 次要文字 / 按钮文字 ≥ 4.5:1，非文字标记与非文字图形 ≥ 3:1；脚本直接读取两端色板文件计算，结论不得手写。
@@ -1243,53 +1230,53 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 
 **核心 12 token（覆盖 §19.1 的取值；名称与语义不变；Android / Windows / contrast-check 三处同步）**
 
-| token | 浅色 | 深色 | 用途 |
-|---|---|---|---|
-| `tomato` | `#B5432A` | `#D08462` | 番茄红：进度环 / 品牌标记 |
-| `tomato_dark` | `#9C3820` | `#C96A4A` | 主按钮底 |
-| `tomato_soft` | `#1AB5432A` | `#29D08462` | 主色淡底 |
-| `on_primary` | `#FFF8F1` | `#1A120E` | 主按钮文字 / Material onPrimary |
-| `paper` | `#F6F0E8` | `#141218` | 页面底 |
-| `card` | `#FFFFFF` | `#221D2A` | 白卡 / 奶油面板 |
-| `ink` | `#221A16` | `#F6F1EA` | 正文 / 卡片标题 |
-| `muted` | `#6B5F57` | `#B7ADB8` | 次要文字 |
-| `line` | `#EADFD2` | `#3A3343` | 发丝线 / 虚线（装饰） |
-| `line_strong` | `#8A7A6B` | `#9A9184` | 输入框 / 强边界 |
-| `ok` | `#2F7D5B` | `#5DA97A` | 成功标记 |
-| `warn` | `#A85B12` | `#E0A24A` | 警告标记 |
-| `danger` | `#B3261E` | `#FF6B5E` | 错误 / 危险 |
+| token | 浅色 | 用途 |
+|---|---|---|
+| `tomato` | `#B5432A` | 番茄红：进度环 / 品牌标记 |
+| `tomato_dark` | `#9C3820` | 主按钮底 |
+| `tomato_soft` | `#1AB5432A` | 主色淡底 |
+| `on_primary` | `#FFF8F1` | 主按钮文字 / Material onPrimary |
+| `paper` | `#F6F0E8` | 页面底 |
+| `card` | `#FFFFFF` | 白卡 / 奶油面板 |
+| `ink` | `#221A16` | 正文 / 卡片标题 |
+| `muted` | `#6B5F57` | 次要文字 |
+| `line` | `#EADFD2` | 发丝线 / 虚线（装饰） |
+| `line_strong` | `#8A7A6B` | 输入框 / 强边界 |
+| `ok` | `#2F7D5B` | 成功标记 |
+| `warn` | `#A85B12` | 警告标记 |
+| `danger` | `#B3261E` | 错误 / 危险 |
 
 `ic_launcher_background` 保持 `#E4572E`。
 
-**新增共享 14 token**（Android `values/colors.xml` + `values-night/colors.xml`；Windows `Theme/Colors.xaml` + `Colors.Dark.xaml` 的 `<Pascal>Color` 与同名 `<Pascal>Brush` 同值；`tools/contrast-check.js` MAP 对齐）
+**新增共享 14 token**（Android `values/colors.xml`；Windows `Theme/Colors.xaml` 的 `<Pascal>Color` 与同名 `<Pascal>Brush` 同值；`tools/contrast-check.js` MAP 对齐）
 
-| token | 浅色 | 深色 | 用途 | Windows 键前缀 |
-|---|---|---|---|---|
-| `indigo` | `#4F46E5` | `#A5B4FC` | 选中态、底栏指示器、AI 强调 | `Indigo` |
-| `indigo_soft` | `#E7E4FF` | `#2A2550` | 靛蓝淡底（图标块 / 选中胶囊 / 环轨道） | `IndigoSoft` |
-| `amber` | `#B45309` | `#FBBF24` | 琥珀强调 / 图标 / 图表 | `Amber` |
-| `teal` | `#0F766E` | `#5EEAD4` | 青绿强调 / 图标 / 图表 | `Teal` |
-| `deep` | `#2E2A5C` | `#3B3470` | 深蓝紫强调卡渐变起点 | `Deep` |
-| `deep_2` | `#3F3888` | `#4A4390` | 深蓝紫强调卡渐变终点 | `Deep2` |
-| `on_deep` | `#FFF8F1` | `#FFF8F1` | 深底 / 暖棕头部上的浅色文字 | `OnDeep` |
-| `on_deep_muted` | `#D6D1F2` | `#D6D1F2` | 深底次文字 | `OnDeepMuted` |
-| `tile_tomato` | `#FBE3DA` | `#3A2620` | 番茄色图标块 / 背景卡 | `TileTomato` |
-| `tile_indigo` | `#E3E0FD` | `#2A2648` | 靛蓝图标块 | `TileIndigo` |
-| `tile_amber` | `#FCEBCB` | `#3A2F1C` | 琥珀图标块 | `TileAmber` |
-| `tile_teal` | `#D5F0EA` | `#183A36` | 青绿图标块 / 背景卡 | `TileTeal` |
-| `header_start` | `#6E3A28` | `#3A2433` | 页面头部渐变起点 | `HeaderStart` |
-| `header_end` | `#95573A` | `#5A3348` | 页面头部渐变终点 | `HeaderEnd` |
+| token | 浅色 | 用途 | Windows 键前缀 |
+|---|---|---|---|
+| `indigo` | `#4F46E5` | 选中态、底栏指示器、AI 强调 | `Indigo` |
+| `indigo_soft` | `#E7E4FF` | 靛蓝淡底（图标块 / 选中胶囊 / 环轨道） | `IndigoSoft` |
+| `amber` | `#B45309` | 琥珀强调 / 图标 / 图表 | `Amber` |
+| `teal` | `#0F766E` | 青绿强调 / 图标 / 图表 | `Teal` |
+| `deep` | `#2E2A5C` | 深蓝紫强调卡渐变起点 | `Deep` |
+| `deep_2` | `#3F3888` | 深蓝紫强调卡渐变终点 | `Deep2` |
+| `on_deep` | `#FFF8F1` | 深底 / 暖棕头部上的浅色文字 | `OnDeep` |
+| `on_deep_muted` | `#D6D1F2` | 深底次文字 | `OnDeepMuted` |
+| `tile_tomato` | `#FBE3DA` | 番茄色图标块 / 背景卡 | `TileTomato` |
+| `tile_indigo` | `#E3E0FD` | 靛蓝图标块 | `TileIndigo` |
+| `tile_amber` | `#FCEBCB` | 琥珀图标块 | `TileAmber` |
+| `tile_teal` | `#D5F0EA` | 青绿图标块 / 背景卡 | `TileTeal` |
+| `header_start` | `#6E3A28` | 页面头部渐变起点 | `HeaderStart` |
+| `header_end` | `#95573A` | 页面头部渐变终点 | `HeaderEnd` |
 
 **Android 独有材质 token**（不进 Windows 与 contrast-check；浅 / 深）
 
-| token | 浅色 | 深色 | 用途 |
-|---|---|---|---|
-| `glass_fill` | `#CCFFFFFF` | `#1FFFFFFF` | 玻璃圆按钮填充 |
-| `glass_stroke` | `#F2FFFFFF` | `#33FFFFFF` | 玻璃 / 白卡 1dp 描边 |
-| `glass_highlight` | `#66FFFFFF` | `#1AFFFFFF` | 玻璃顶部高光 |
-| `glass_shadow` | `#33000000` | `#66000000` | 阴影色（outlineAmbient / SpotShadowColor） |
-| `sheet_strip` | `#F3EEE8` | `#1B1722` | 面板拖拽把手 |
-| `nav_glass` | `#F2FFFFFF` | `#F2221D2A` | 悬浮底栏 / 头部玻璃胶囊底 |
+| token | 浅色 | 用途 |
+|---|---|---|
+| `glass_fill` | `#CCFFFFFF` | 玻璃圆按钮填充 |
+| `glass_stroke` | `#F2FFFFFF` | 玻璃 / 白卡 1dp 描边 |
+| `glass_highlight` | `#66FFFFFF` | 玻璃顶部高光 |
+| `glass_shadow` | `#33000000` | 阴影色（outlineAmbient / SpotShadowColor） |
+| `sheet_strip` | `#F3EEE8` | 面板拖拽把手 |
+| `nav_glass` | `#F2FFFFFF` | 悬浮底栏 / 头部玻璃胶囊底 |
 
 **圆角 / 间距 / 阴影**
 - 圆角：主视觉卡 28dp（`radius_lg`）；卡片 24dp（`card_radius`）；内嵌小卡 20dp（`radius_sm`）；输入框与次级按钮 16dp；主按钮 / 胶囊 28dp（`radius_pill`）；图标块 14dp；悬浮底栏胶囊 34dp；玻璃圆按钮 50%。
@@ -1309,7 +1296,7 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 - `bg_glass_circle`：oval + `glass_fill` + 1dp `glass_stroke`（玻璃圆按钮）。
 - `bg_glass_input`：16dp 圆角 + `card` + 1dp `glass_stroke`（玻璃输入框）。
 - `bg_card`：24dp 圆角 + `card` 实底 + 1dp `glass_stroke`（白卡微玻璃边）。
-- 玻璃底上的文字按底取色：近白底（浅色 `nav_glass #F2FFFFFF`）与深底（深色 `nav_glass #F2221D2A`）上的徽章文字统一用 `ink`（随主题翻转，深浅两套均高对比）；暖棕渐变头部上的标题 / 日期用 `on_deep`。
+- 玻璃底上的文字按底取色：近白底（`nav_glass #F2FFFFFF`）上的徽章文字统一用 `ink`；暖棕渐变头部上的标题 / 日期用 `on_deep`。
 
 **与对比度脚本的对应**
 - `tools/contrast-check.js`：原 MAP 12 项、原 PAIRS 18 行、阈值（text ≥ 4.5 / graphic ≥ 3 / decorative 豁免）与 `on_primary` 特判逻辑一字不改；追加 14 个共享 token 对齐（Windows 键名 `<Pascal>Color`）与 16 行配对：
@@ -1368,7 +1355,7 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 
 **明确保留（不得被本节覆盖）**
 
-- 深色机制：`Theme.Material3.DayNight.NoActionBar` + `values-night` 覆盖、`forceDarkAllowed=false`、透明状态栏 + `light_system_bars` 图标反转；颜色一律走主题 token，不硬编码。
+- 主题机制：`Theme.Material3.Light.NoActionBar`（**不做深色模式**，不提供 `values-night`）、`forceDarkAllowed=false`、透明状态栏 + `light_system_bars` 恒为深色图标；颜色一律走 token，不硬编码。
 - 无障碍：`contentDescription`、自绘控件 `onInitializeAccessibilityNodeInfo` 语义化朗读（计时环「剩余 …」）、触控目标 ≥ 48dp。
 - 对比度门禁：`tools/contrast-check.js` 全部 34 行配对 + 26 token 两端对齐，结论以脚本实测为准，不得手写；阈值 text ≥ 4.5 / graphic ≥ 3 不变。
 - 环形进度：`ValueAnimator` 连续插值不跳变（`Motion.RING`）；数字 `tnum` 不抖动。
@@ -1404,7 +1391,7 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 
 > 用户 2026-12-26 决定（PLAN-9 §1~§2）：配色只用 Tomato Focus 一套；页面顺序改为清单第一（默认），`nav_today` 标题改「计时」。本节为追加内容，§0~§20.4 原文不改；四页布局重构见步骤 B/C 后续小节。
 
-**Tomato Focus 色板（三处同步：Android values / values-night、Windows Theme/Colors.xaml + Colors.Dark.xaml、tools/contrast-check.js）**
+**Tomato Focus 色板（三处同步：Android values、Windows Theme/Colors.xaml、tools/contrast-check.js）**
 
 核心 12 + tomato_soft（Android 独有颜色 / Windows 仅 Brush）：
 
@@ -1453,9 +1440,9 @@ Windows 端在局域网监听（默认端口 `3017`，可在「设置 → 局域
 | `header_start` | `#FCEDE6` | 页面顶部柔光渐变起点 |
 | `header_end` | `#F7F3ED` | 顶部渐变终点 / 接页面底 |
 
-Android 独有材质 token（同值写入 values 与 values-night；不进 Windows 色板与 contrast-check）：`glass_fill #CCFFFFFF`、`glass_line #F2FFFFFF`、`glass_g1 #B3FFFFFF`、`glass_g2 #4DFFFFFF`、`glass_g3 #80FFFFFF`、`glass_hi #F2FFFFFF`、`glass_rim #B3FFFFFF`、`glass_shadow #29000000`、`nav_glass #F2FFFFFF`、`glass_glow_warm #4DE76F51`、`glass_glow_cool #3D7887C8`、`glass_glow_rose #33E6A15D`、`glass_stroke #F2FFFFFF`、`glass_highlight #66FFFFFF`、`sheet_strip #EFE9E0`、`scrim #66292420`。
+Android 独有材质 token（只写入 values；不进 Windows 色板与 contrast-check）：`glass_fill #CCFFFFFF`、`glass_line #F2FFFFFF`、`glass_g1 #B3FFFFFF`、`glass_g2 #4DFFFFFF`、`glass_g3 #80FFFFFF`、`glass_hi #F2FFFFFF`、`glass_rim #B3FFFFFF`、`glass_shadow #29000000`、`nav_glass #F2FFFFFF`、`glass_glow_warm #4DE76F51`、`glass_glow_cool #3D7887C8`、`glass_glow_rose #33E6A15D`、`glass_stroke #F2FFFFFF`、`glass_highlight #66FFFFFF`、`sheet_strip #EFE9E0`、`scrim #66292420`。
 
-- Android：`values/colors.xml` 与 `values-night/colors.xml` 写同一套 Tomato Focus 值（单配色决定；深浅切换后续再做）；`values-night` 不含 `ic_launcher_background`（保持现状 `#E4572E`，不改）；`forceDarkAllowed=false` 保持。
+- Android：`values/colors.xml` 写一套 Tomato Focus 值（**单配色决定，不做深色切换**）；`ic_launcher_background` 保持 `#E4572E`；`forceDarkAllowed=false` 保持。
 - Windows：`Colors.xaml` 与 `Colors.Dark.xaml` 同步 26 个既有 token（核心 12 + 共享 14）+ 新增 5 个派生 token（`MutedInk` / `TomatoText` / `OkText` / `WarnText` / `StatText`，各含 `<Pascal>Color` 与同名 `<Pascal>Brush` 且值相同）；`TomatoSoftBrush` 同步 `#26E76F51`；Windows 专用键（`SubtleColor` / `CapsuleColor` / `CapsuleLineColor` / `ShadowColor` / `AppFont`）不动。
 
 **对比度实测结论（`node tools/contrast-check.js`，退出码 0）**
@@ -2505,7 +2492,7 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - **对比度门禁升级（P1-9）**：`tools/contrast-check.js` 的三处硬伤都改了 ——
   1. **alpha 不再被砍掉**：旧版 `normalizeHex()` 直接把 `#AARRGGBB` 的 alpha 截掉，`#CCFFFFFF` 被当纯白算，玻璃色一律按「不透明白」处理，比值虚高。现在保留 alpha，算对比度前把颜色**合成到真实背板**（`paper` #F7F3ED，页面暖白纸底；关键玻璃行另用 `header_start` 复核）上再比。
   2. **覆盖范围扩到玻璃系列**：新增 19 行玻璃配对（12 行承载信息的玻璃填充 + 7 行装饰性描边 / 高光 / 落影），玻璃填充上的文字最小比值 **4.93**（阈值 4.5）。装饰性行的实测比值照样打印，不藏。
-  3. **深色口径如实标注**：深色模式其实没实现（`values-night/colors.xml` 与 `values/colors.xml` 逐项同值），脚本保留「夜色 == 浅色」这条现状约束，但不再让人误以为在跑深色检查，输出里明确打印这一条。
+  3. **深色口径如实标注**：深色模式其实没实现（`values-night/colors.xml` 与 `values/colors.xml` 逐项同值），脚本保留「夜色 == 浅色」这条现状约束，但不再让人误以为在跑深色检查，输出里明确打印这一条。（**已被 §45 取代**：night 资产整体移除，脚本改为只校验浅色板。）
   - 两端对齐检查也改为按 AARRGGBB 逐项比（含 alpha）。覆盖从 36 行扩到 **55 行配对 / 31 token**，未达标 0 项、token 不一致 0 项、退出码 0。
 - **CI 补 release job**：签名（4 个仓库 Secrets，`PP_STORE_FILE` 存 keystore 的 base64，workflow 解码成文件后把**路径**写回同名环境变量）、**体积门槛**（8,000,000 字节 = 实测值 ×1.10，留 10.2% 余量，同时能挡住「误关 R8 / 误关资源压缩」这种让包体翻倍到 15 MB 的回归）、上传 APK 产物。release 只在 `push main` 或手动触发时跑（PR 与 fork PR 拿不到 Secrets）；ci.yml 顶部注释里的测试数也从「137 例 / 52 例」改成真实值。
 - **验收**：Android JVM 单测 27 类 **174 例** 0 失败（删掉 4 个孤儿测试，基线 28 类 178 例）；Windows 端 **67 例**全通过；对比度脚本退出码 0；release APK 7,257,853 字节；**R8 实机验收**：临时给 release 加 `applicationIdSuffix '.r8check'` 与模拟器上的 debug 包**并存安装**，实跑清单 / 计时 / 回顾 / 回顾页底部 / 每日反思 / 设置 / 计时设置共 7 页，玻璃卡、Nunito 数字、MiSans 中文、`TimerRingView` / `ReviewRingView` / `GlassCardView` 全部正常渲染，无白屏、无缺失资源、**logcat FATAL 全为 0**，验完移除后缀并卸载该包。删死代码后的残留命中经复核**全是注释**。

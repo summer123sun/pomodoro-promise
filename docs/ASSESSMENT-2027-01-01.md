@@ -43,6 +43,8 @@
 - 工作量：2 个文件，小。
 
 ### P0-4 深色模式：系统栏图标与背景同色，实际不可见；且深色根本没做
+
+> **已关闭（2027-01-01）**：用户明确决定**本项目不做深色模式** —— 深色资产（Android `values-night/`、Windows `Colors.Dark.xaml`）整体移除，系统栏图标恒为深色色。原始审计结论保留如下，作为「不再做深色」这一决策的背景。
 - 位置：`MainActivity.java:359`（`applySystemBarAppearance` 按 `UI_MODE_NIGHT_MASK` 切白色图标）；`res/values-night/colors.xml` 与 `res/values/colors.xml` **逐项同值**（主控 diff 复核：唯一差异是注释 + `ic_launcher_background`）；`res/values-night/bools.xml` 的 `light_system_bars=false` 与 `res/values/bools.xml` 的 `true` 冲突，且代码每次 onResume 硬覆盖它。
 - 证据：深色时状态栏/导航图标变白，而窗口背景仍是 `paper=#F7F3ED`（近白）→ 对比度约 1.05:1，时间电量全部隐形。
 - 改法：短期（1 小时）把系统栏恒设为深色图标并把 `light_system_bars` 改回 true；长期给出真正的深色色板并同步 `tools/contrast-check.js`。
@@ -137,7 +139,7 @@
 
 ### 阶段 C：需要单独排期
 12. **P0-5** 跨档案同步命名空间（协议变更窗口）
-13. **P0-4** 真正的深色模式（色板 + 脚本 + 实拍）
+13. ~~**P0-4** 真正的深色模式（色板 + 脚本 + 实拍）~~ → **已取消**：项目不做深色模式（见 §45）
 14. **P2-13** 截图回归进 CI
 15. **P2-4/5/7** 导出导入补全、档案删除、IO 与解析边界
 

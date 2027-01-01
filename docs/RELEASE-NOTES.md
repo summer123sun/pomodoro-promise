@@ -634,3 +634,38 @@ CI 产物（Actions 页可下载）：
 ### 18.4 文档
 
 - 追加：§docs/SPEC.md§ §41，本节 §18，§docs/PLAN/PLAN-28.md§。
+
+## 19. 批次 2b：两端领域能力对齐与共享 golden 夹具扩容（2027-01-01）
+
+> 对应计划：§docs/PLAN/PLAN-29.md§｜规范：§docs/SPEC.md§ §42
+
+### 19.1 变更清单
+
+| 项 | 变更 |
+|---|---|
+| C# 领域能力 | 补齐自动安排、展示排序、分类、按天归档、TodayDay 端点、绳鼓统计入口共 6 项，与 Android 引擎同口径 |
+| Windows 应用层 | `AppController` 读路径与写路径接入 `ApplyAutoArrange()`，新建 / 改期限的活动当次归位（对齐 Android `LocalEndpoints.handle`） |
+| ISO 解析 | `Rules.ParseIso` 解析失败返回 0（原来抛 `FormatException`），与 Java 同口径 |
+| 导入保形 | `AppState` 增 `dayArchive` 与未识别顶层字段（`[JsonExtensionData]`），导入不再丢字段 |
+| 夹具 | 新增 `core-cases-autoarrange.json`（36 例 / 12 状态）与 `core-expected-autoarrange.json`；既有 5 个夹具文件零字节改动 |
+| 测试 | 两端回放器 op 表各扩到 64 个（两侧一致）；Windows 端新增 3 例应用层接线用例 |
+
+### 19.2 口径与边界
+
+- 期望值由 Java 侧产出并作为权威语义，C# 必须逐字节一致；夹具只允许追加新文件，不动既有向量。
+- `dayArchive` 是本机扩展字段，**绝不进同步白名单**；两端同步载荷仍按路径白名单抽取。
+- 未改引擎状态结构（除新增本机扩展字段）、对等同步协议格式、Android 端业务逻辑与 UI。
+- 遗留：Windows 端「今天板块」完整 UI 仍只在 Android 端；C# 导入只保留顶层未识别字段；`parseIso` 宽容度两端仍有细微差别。
+
+### 19.3 本轮验证记录
+
+| 项 | 结果 |
+|---|---|
+| Android JVM 单测 | **175 例**全通过（27 类，+1 新增 golden 用例） |
+| Windows 端单测 | **67 例**全通过（Domain 47 = 46 + 1；App 20 = 17 + 3） |
+| 反向验证 | 摘掉 Windows 自动安排接线后 3 个新用例全部失败，恢复后全绿 |
+| 对比度脚本 | 退出码 0，未达标 0 项，token 不一致 0 项 |
+
+### 19.4 文档
+
+- 追加：§docs/SPEC.md§ §42，本节 §19，§docs/PLAN/PLAN-29.md§。

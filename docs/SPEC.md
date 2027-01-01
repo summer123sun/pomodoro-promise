@@ -2461,3 +2461,21 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - **死字段清理与 `foreground` 生效**：删除只写不读的 `rawState` 与恒 false 且无调用方的 `isOffline()`；`foreground` 从死字段接上真实用途 —— 应用退到后台时停止 UI 侧 1 Hz 状态轮询（前台服务 `PomodoroService` 独立轮询，后台响铃链路不受影响），回前台恢复。
 - **往期日期口径修正**（本轮复核时追加）：回顾页专注卡标题（今日专注 → 当日专注）、每日反思入口副标题、每日反思页两张卡片小标题（今日发现 → 当日发现 / 今天遇到了什么问题？→ 当天遇到了什么问题？）按「今天 / 往期日」切换；反思页「今日发现」的未完成数改用当天归档快照（`Rules.archivedCommitted`），不再把今天的未完成数串到往期日。同时修掉 `activity_daily_reflection.xml` 里 `@fontisans` 的笔误（该标题此前没走 MiSans）。
 - **验收**：模拟器实拍（Pixel_6 / 1080×2400）：回顾页日历绿点与趋势柱（12-31 当日专注 6 个番茄 / 150 分钟）、反思页「当日发现 · 当天有 5 项任务没有完成」、清单页分类 chip 切换前后对照、局域网同步页明文拦截提示（「电脑端地址不在局域网范围…」）；Android JVM 单测 27 类 174 例 0 失败；logcat 无 FATAL。
+
+## 42. 批次 2b：两端领域能力对齐与共享 golden 夹具扩容（2027-01-01 追加）
+
+- **C# 侧补齐 6 项领域能力**（逐条对照 Android `engine/Rules.java` / `local/LocalEndpoints.java` 实现）：
+  - `Rules.AutoArrangeToday(state)`：系统自动安排今天。候选（今天要做）= 未完成 且（计划外 或 期限已到，含逾期）；候选自动进入 `today.committed`（已有条目的进度一律不动）；不再属于今天的条目在「未完成 + 没有消耗过 + 不是当前活动」时移出承诺表；没有当前活动且计时空闲时，当前活动自动设为按期限与预估排在最前的未完成条目；计时进行中（running / paused）绝不改当前活动。
+  - `Rules.SortedCommitted(entries, activities)`：清单页「今天」板块的展示顺序（纯函数，不改状态）——未完成在前（期限升序 → 无期限排最后 → 预估升序 → 标题），已完成排最后并保持相对顺序。
+  - `Rules.CategoryOf(unplanned, deadline, refDate)`：分类标记（计划外 / 当日 / 计划 / 随时）。
+  - `Rules.ArchiveDay` / `SnapshotCommitted` / `ArchivedCommitted`：按天归档（承诺明细的渲染快照，只保留渲染需要的字段）。
+  - `AppService.TodayDay(state, date)`：某一天的承诺明细与聚合量——今天取活数据（`today.committed` 快照），往期取 `dayArchive` 快照，未来没有归档即为空。
+  - `Stats.BuildRope(state, drum)` / `Stats.DailyFlow(state)`：绳鼓统计入口（`BuildRope` 原先只有无参版本，鼓值无法显式传入）。
+- **Windows 应用层接入自动安排**：`AppController` 的 `Prepare()`（读路径）与 `Mutate()`（动作执行之后）各调一次 `ApplyAutoArrange()`，对齐 Android `LocalEndpoints.handle = dispatch + autoArrangeToday` 的口径 —— 新建 / 改期限的活动当次就归位，不需要手动勾选提交。改动检测只比「今天承诺表 + 当前活动 + 活动归属日期」的指纹，不必每次为整份状态算一次 JSON。
+- **`parseIso` 两端口径统一**：Java 侧解析失败返回 0，Windows 侧原来抛 `FormatException`；C# 新增 `Rules.ParseIso`（失败返回 0），`Stats.ParseIsoMs` 改为委托它。计时器 `endsAt` 与统计里的 `createdAt/doneAt` 都走这条路径。
+- **导入保留本机扩展与未知字段**：C# 侧 `AppState` 增加 `dayArchive`（本机扩展字段）与 `[JsonExtensionData]` 未识别顶层字段，`SettingsImport` 一并带过来——导入语义是「整体覆盖」，丢字段会让两端往返备份后形状不同。嵌套的未知字段（`today` / `settings` / 条目内部）仍按 C# 的类型模型解析后丢弃：Java 侧状态是 schemaless Map，这是两端已知的能力差。
+- **`dayArchive` 绝不进对等同步**：两端同步载荷都按路径白名单抽取（`settings/*`、`activityList/*`、`today/committed/*`、`today/unplannedUrgent/*`、`records/*`、`today/<4 个 LWW 顶层字段>`），归档与扩展字段都不在其中。
+- **共享夹具扩容（只追加，不改冻结内容）**：新增 `fixtures/golden/core-cases-autoarrange.json`（36 例 / 12 个状态 / 固定时钟 `2026-12-30T04:00:00.000Z`）与 `core-expected-autoarrange.json`（期望值由 Java 侧产出，作为权威语义）；既有 5 个夹具文件零字节改动。新增覆盖 14 个 op：自动安排、按天归档、分类、展示排序、TodayDay、统计入口等；12 个状态里 11 个带 `dayArchive`、1 个不带（覆盖「没有归档键就不写入」的分支）。
+- **两端回放器同步扩 op 表**：Java `GoldenCoreTest` 与 C# `GoldenTests` 的 op 表各扩到 64 个且两侧完全一致；跨端逐字节一致由「两端都对同一份 Java 产出的期望文件」保证。
+- **验收**：Android JVM 单测 27 类 175 例 0 失败（+1 新增 golden 用例）；Windows 端 67 例全通过（Domain 47 = 46 + 1 新增 golden 用例；App 20 = 17 + 3 新增接线用例）；反向验证：临时摘掉 Windows 端的自动安排接线后，3 个新用例全部变红，恢复后全绿；对比度脚本退出码 0。
+- **遗留**：`/api/peer/ping` 仍免鉴权（写路径已受保护）；Windows 端的「今天板块」完整 UI（周刻度尺、历史日期浏览）仍只在 Android 端，Windows 端只到「今日待办」层；C# 侧导入只保留顶层未识别字段，嵌套未知字段会丢；`parseIso` 的宽容度两端仍有细微差别（Java 的 `SimpleDateFormat` 接受 1~2 位小数与尾随字符，C# 要求严格 3 位小数），只影响手工改坏的存档。

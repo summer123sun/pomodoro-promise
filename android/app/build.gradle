@@ -52,9 +52,15 @@ android {
 
     buildTypes {
         release {
+            // R8 代码压缩 + 资源压缩（批次 4 / docs/ASSESSMENT-2027-01-01.md P1-8）。
+            // 之前是 optimization { enable false }：release 包既不压缩代码也不裁资源，
+            // 体积白白多出几 MB。optimization.enable 是 AGP 9 的总开关，
+            // minifyEnabled / shrinkResources 分别是 R8 与资源压缩的开关。
             optimization {
-                enable false
+                enable true
             }
+            minifyEnabled true
+            shrinkResources true
             if (ppSigningMissing.isEmpty()) {
                 signingConfig signingConfigs.release
             }

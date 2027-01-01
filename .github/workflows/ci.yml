@@ -1,3 +1,4 @@
+# CI
 name: CI
 
 on:
@@ -6,10 +7,11 @@ on:
   pull_request:
   workflow_dispatch:
 
-# 三个 job（双端本地优先 + 对称局域网同步架构，旧 Node 服务端 / Web / parity 已在阶段4移除）：
-#   android ：安卓端 JVM 单测（137 例，含 golden 夹具、对称合并/账本/对等协议回放、多档案隔离、AI 请求映射、分步引导、任务顺序与每日回顾笔记）+ debug APK 构建
-#   windows ：Windows 端 Release 构建 + xunit 单测（52 例：Domain 35 + App 17）
+# 四个 job（双端本地优先 + 对称局域网同步架构，旧 Node 服务端 / Web / parity 已在阶段4移除）：
+#   android ：安卓端 JVM 单测（174 例，含 golden 夹具、对称合并/账本/对等协议回放、多档案隔离、AI 请求映射、分步引导、任务顺序与每日反思笔记）+ debug APK 构建
+#   windows ：Windows 端 Release 构建 + xunit 单测（67 例：Domain + App）
 #   visual  ：WCAG 对比度实测（SPEC §15.7，不达标即失败）
+#   release ：安卓 release 包（仓库 Secrets 签名 + 体积门槛 + 上传 APK 产物）
 #
 # 缓存策略：
 #   - NuGet：~/.nuget/packages，按 csproj 哈希缓存（actions/cache）
@@ -124,3 +126,109 @@ jobs:
 
       - name: WCAG 对比度实测（不达标即失败）
         run: node tools/contrast-check.js
+
+  release:
+    name: 安卓 release 包（签名 + 体积门槛）
+    runs-on: ubuntu-latest
+    # 签名需要仓库 Secrets，PR（尤其是来自 fork 的 PR）拿不到 Secrets，
+    # 所以 release 只在推 main 或手动触发时跑；PR 上由 android job 的 debug 构建 + 单测把关。
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: 接受 SDK 许可
+        run: yes | sdkmanager --licenses > /dev/null
+
+      - name: 安装编译所需 SDK 组件
+        run: |
+          sdkmanager --install "build-tools;36.0.0" || true
+          sdkmanager --install "platforms;android-37.0" || true
+
+      - name: Gradle 缓存
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: 赋予 gradlew 可执行权限
+        working-directory: android
+        run: chmod +x gradlew
+
+      # ===== 签名：需要在本仓库配 4 个 Secrets（Settings → Secrets and variables → Actions）=====
+      #   PP_STORE_FILE     —— 发布 keystore（.jks）的 **base64 文本**。
+      #                         Secrets 存不了二进制，所以这里存 base64；
+      #                         下面「还原签名 keystore」一步会把它解码回文件，
+      #                         再把**解码后的文件路径**写回同名环境变量 PP_STORE_FILE
+      #                         （android/app/build.gradle 读的是路径，不是 base64）。
+      #                         生成方式（本地执行）：
+      #                           base64 -w0 android/keystore/pp-release.jks
+      #   PP_STORE_PASSWORD —— keystore 口令
+      #   PP_KEY_ALIAS     —— 签名 key 别名
+      #   PP_KEY_PASSWORD  —— key 口令
+      # 四个 key 缺任何一个，assembleRelease 都会明确失败并打印缺哪几项
+      # （见 android/app/build.gradle 里 packageRelease 任务的 doFirst）。
+      - name: 还原签名 keystore
+        env:
+          PP_STORE_FILE_B64: ${{ secrets.PP_STORE_FILE }}
+        run: |
+          if [ -z "$PP_STORE_FILE_B64" ]; then
+            echo "::error::缺少 Secret PP_STORE_FILE（发布 keystore 的 base64 文本）"
+            exit 1
+          fi
+          echo "$PP_STORE_FILE_B64" | base64 --decode > "$RUNNER_TEMP/pp-release.jks"
+          ls -l "$RUNNER_TEMP/pp-release.jks"
+
+      # release 走 R8 代码压缩 + 资源压缩（android/app/build.gradle 的 buildTypes.release）。
+      - name: 构建 release APK（R8 + 资源压缩）
+        working-directory: android
+        env:
+          PP_STORE_FILE: ${{ runner.temp }}/pp-release.jks
+          PP_STORE_PASSWORD: ${{ secrets.PP_STORE_PASSWORD }}
+          PP_KEY_ALIAS: ${{ secrets.PP_KEY_ALIAS }}
+          PP_KEY_PASSWORD: ${{ secrets.PP_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:assembleRelease
+
+      # ===== 体积门槛 =====
+      # 依据（本机实测 2027-01-01，AGP 9.3.0，R8 + 资源压缩开启）：
+      #   release APK = 7,257,853 字节，其中
+      #     字体（4 个 MiSans 字重 + 3 个 Nunito 字重）压缩后 4,916,742 字节（67.7%）
+      #     classes.dex 1,085,416 字节 / resources.arsc 844,480 字节
+      #   对照：同样代码但关掉 R8 + 资源压缩是 15,558,277 字节。
+      # 阈值取 8,000,000 字节 = 实测值的 1.10 倍（留 10.2% 余量，够吸收字体/资源的正常波动），
+      # 同时能挡住「误关 R8 或误关资源压缩」这类让包体翻倍的回归（那样会到 15 MB，直接超标）。
+      - name: 体积门槛（release APK 不得超过 8,000,000 字节）
+        run: |
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          if [ -z "$APK" ]; then
+            echo "::error::没找到 release APK"
+            exit 1
+          fi
+          SIZE=$(stat -c%s "$APK")
+          LIMIT=8000000
+          echo "APK: $APK"
+          echo "实际体积: $SIZE 字节 / 门槛: $LIMIT 字节"
+          if [ "$SIZE" -gt "$LIMIT" ]; then
+            echo "::error::release APK 体积 $SIZE 字节超过门槛 $LIMIT 字节（实测基线 7,257,853 字节）"
+            exit 1
+          fi
+
+      - name: 上传 release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: pomodoro-promise-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          # 路径写错时直接失败，不静默上传空产物
+          if-no-files-found: error

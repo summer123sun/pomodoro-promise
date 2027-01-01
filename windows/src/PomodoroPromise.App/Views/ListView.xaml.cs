@@ -133,7 +133,7 @@ public partial class ListView : UserControl
             return;
         }
         var ids = _selected.ToList();
-        var payload = JsonDocument.Parse(JsonSerializer.Serialize(ids)).RootElement.Clone();
+        JsonElement payload = JsonSerializer.SerializeToElement(ids);
         _controller.MutateVoid((svc, st) => svc.TodayCommit(st, new CommitInput { ActivityIds = payload }));
         _selected.Clear();
         Render();
@@ -155,16 +155,14 @@ public partial class ListView : UserControl
             ["deadline"] = DeadlineInput.Text.Trim().Length == 0 ? null : DeadlineInput.Text.Trim(),
             ["unplanned"] = UnplannedCheck.IsChecked == true
         };
-        var payload = JsonDocument.Parse(body.ToJsonString()).RootElement.Clone();
-
         if (_editingId is null)
         {
-            _controller.MutateVoid((svc, st) => svc.ActivitiesCreate(st, JsonSerializer.Deserialize<ActivityInput>(payload.GetRawText(), StateJson.Options)));
+            _controller.MutateVoid((svc, st) => svc.ActivitiesCreate(st, body.Deserialize<ActivityInput>(StateJson.Options)));
         }
         else
         {
             string id = _editingId;
-            _controller.MutateVoid((svc, st) => svc.ActivitiesUpdate(st, id, JsonSerializer.Deserialize<ActivityInput>(payload.GetRawText(), StateJson.Options)));
+            _controller.MutateVoid((svc, st) => svc.ActivitiesUpdate(st, id, body.Deserialize<ActivityInput>(StateJson.Options)));
         }
 
         ClearForm();

@@ -43,9 +43,6 @@ public static class DockGeometry
     /// <summary>预览卡宽度（DIP）。</summary>
     public const double PreviewCardWidth = 300;
 
-    /// <summary>预览卡最大高度（DIP，超出则内部滚动）。</summary>
-    public const double PreviewCardMaxHeight = 360;
-
     /// <summary>胶囊可见区尺寸（不含阴影留白）。</summary>
     public static Size CapsuleSize(double relativeScale)
     {

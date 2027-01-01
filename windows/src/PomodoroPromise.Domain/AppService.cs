@@ -725,6 +725,16 @@ public sealed class AppService
         return (int)n;
     }
 
+    /// <summary>
+    /// 导入载荷：把状态序列化成 SettingsImport 用的 JsonElement。
+    /// **必须用 StateJson.Options** —— 默认选项会把 SlotKind 枚举写成数字，
+    /// 而 StateJson 的转换器只认字符串，用默认选项的载荷导入必然抛 JsonException（审查 BUG-1）。
+    /// </summary>
+    public static JsonElement ToImportPayload(AppState state)
+    {
+        return JsonSerializer.SerializeToElement(state, StateJson.Options);
+    }
+
     /// <summary>导入 = 覆盖当前状态（UI 需二次确认）。</summary>
     public ImportResult SettingsImport(AppState state, ImportInput? body)
     {

@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -102,15 +101,15 @@ public partial class CapsulePreviewWindow : Window
         int left = _controller.RemainingSeconds;
 
         Ring.Ratio = Math.Clamp((double)left / total, 0d, 1d);
-        Ring.ClockText = FormatClock(left);
-        Ring.KindText = KindLabel(state.Timer.Kind);
+        Ring.ClockText = UiText.FormatClock(left);
+        Ring.KindText = UiText.KindLabel(state.Timer.Kind);
         Ring.Active = state.Timer.Status is "running" or "paused";
 
-        ClockText.Text = FormatClock(left);
+        ClockText.Text = UiText.FormatClock(left);
         StatusText.Text = state.Timer.Status switch
         {
-            "running" => "进行中 · " + KindLabel(state.Timer.Kind),
-            "paused" => "已暂停 · " + KindLabel(state.Timer.Kind),
+            "running" => "进行中 · " + UiText.KindLabel(state.Timer.Kind),
+            "paused" => "已暂停 · " + UiText.KindLabel(state.Timer.Kind),
             _ => "空闲"
         };
     }
@@ -185,7 +184,7 @@ public partial class CapsulePreviewWindow : Window
                 var draw = SmallButton("画 X", "PreviewSlot_" + entry.ActivityId, () =>
                     _controller.MutateVoid((svc, st) => svc.TodaySlot(st, new SlotInput
                     {
-                        ActivityId = JsonString(entry.ActivityId)
+                        ActivityId = JsonArgs.String(entry.ActivityId)
                     })));
                 draw.IsEnabled = !entry.Completed;
                 draw.ToolTip = "给下一个空预估格画 X（消耗一个番茄钟）";
@@ -246,14 +245,14 @@ public partial class CapsulePreviewWindow : Window
         {
             _controller.MutateVoid((svc, st) => svc.TodayFinish(st, new ActivityIdInput
             {
-                ActivityId = JsonString(entry.ActivityId)
+                ActivityId = JsonArgs.String(entry.ActivityId)
             }));
         }
         else
         {
             _controller.MutateVoid((svc, st) => svc.TodayUndoFinish(st, new ActivityIdInput
             {
-                ActivityId = JsonString(entry.ActivityId)
+                ActivityId = JsonArgs.String(entry.ActivityId)
             }));
         }
     }
@@ -291,22 +290,4 @@ public partial class CapsulePreviewWindow : Window
         button.Click += (_, _) => onClick();
         return button;
     }
-
-    private static string FormatClock(int totalSeconds)
-    {
-        int s = Math.Max(0, totalSeconds);
-        int m = Math.Min(99, s / 60);
-        return m.ToString("00") + ":" + (s % 60).ToString("00");
-    }
-
-    private static string KindLabel(string kind) => kind switch
-    {
-        "shortBreak" => "短休息",
-        "longBreak" => "长休息",
-        "transaction" => "事务钟",
-        _ => "专注"
-    };
-
-    private static JsonElement JsonString(string value) =>
-        JsonDocument.Parse("\"" + value.Replace("\"", "\\") + "\"").RootElement.Clone();
 }

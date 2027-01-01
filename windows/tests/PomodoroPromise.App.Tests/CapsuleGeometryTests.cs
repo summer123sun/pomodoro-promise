@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using PomodoroPromise.App.Core;
@@ -173,14 +172,14 @@ public sealed class CapsuleGeometryTests : IDisposable
 
         controller.MutateVoid((svc, st) => svc.ActivitiesCreate(st, new ActivityInput
         {
-            Title = JsonString("写测试"),
-            Estimate = JsonNumber(3)
+            Title = JsonArgs.String("写测试"),
+            Estimate = JsonArgs.Number(3)
         }));
         string id = controller.State.ActivityList[0].Id;
 
         controller.MutateVoid((svc, st) => svc.TodayCommit(st, new CommitInput
         {
-            ActivityIds = JsonArray(id)
+            ActivityIds = JsonArgs.Array(id)
         }));
 
         CommittedEntry entry = Assert.Single(controller.State.Today.Committed);
@@ -191,7 +190,7 @@ public sealed class CapsuleGeometryTests : IDisposable
         // 预览卡的「画 X」：与 TodayView.xaml.cs 相同的参数构造，走领域服务 TodaySlot
         controller.MutateVoid((svc, st) => svc.TodaySlot(st, new SlotInput
         {
-            ActivityId = JsonString(id)
+            ActivityId = JsonArgs.String(id)
         }));
 
         entry = Assert.Single(controller.State.Today.Committed);
@@ -207,29 +206,20 @@ public sealed class CapsuleGeometryTests : IDisposable
 
         controller.MutateVoid((svc, st) => svc.ActivitiesCreate(st, new ActivityInput
         {
-            Title = JsonString("可勾选"),
-            Estimate = JsonNumber(2)
+            Title = JsonArgs.String("可勾选"),
+            Estimate = JsonArgs.Number(2)
         }));
         string id = controller.State.ActivityList[0].Id;
-        controller.MutateVoid((svc, st) => svc.TodayCommit(st, new CommitInput { ActivityIds = JsonArray(id) }));
+        controller.MutateVoid((svc, st) => svc.TodayCommit(st, new CommitInput { ActivityIds = JsonArgs.Array(id) }));
 
         // 勾选 = 完成（TodayFinish）
-        controller.MutateVoid((svc, st) => svc.TodayFinish(st, new ActivityIdInput { ActivityId = JsonString(id) }));
+        controller.MutateVoid((svc, st) => svc.TodayFinish(st, new ActivityIdInput { ActivityId = JsonArgs.String(id) }));
         Assert.True(Assert.Single(controller.State.Today.Committed).Completed);
 
         // 取消勾选 = 撤销完成（TodayUndoFinish）
-        controller.MutateVoid((svc, st) => svc.TodayUndoFinish(st, new ActivityIdInput { ActivityId = JsonString(id) }));
+        controller.MutateVoid((svc, st) => svc.TodayUndoFinish(st, new ActivityIdInput { ActivityId = JsonArgs.String(id) }));
         Assert.False(Assert.Single(controller.State.Today.Committed).Completed);
     }
 
     // ---------------- 工具 ----------------
-
-    private static JsonElement JsonString(string value) =>
-        JsonDocument.Parse("\"" + value.Replace("\"", "\\") + "\"").RootElement.Clone();
-
-    private static JsonElement JsonNumber(int value) =>
-        JsonDocument.Parse(value.ToString()).RootElement.Clone();
-
-    private static JsonElement JsonArray(params string[] values) =>
-        JsonDocument.Parse("[" + string.Join(",", values.Select(v => "\"" + v + "\"")) + "]").RootElement.Clone();
 }

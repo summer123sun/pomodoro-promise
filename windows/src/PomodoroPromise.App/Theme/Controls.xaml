@@ -3,7 +3,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- 控件样式（SPEC §15.2 / §15.5 / §15.6）。
-         颜色一律 DynamicResource：运行时换主题字典时必须跟着变（SPEC §15.3）。 -->
+         颜色一律 DynamicResource：资源字典被替换时必须跟着变。 -->
 
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />

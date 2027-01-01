@@ -15,19 +15,11 @@ public sealed class MonitorInfo
     /// <summary>该显示器的物理工作区（像素）。</summary>
     public Rect WorkAreaPx { get; }
 
-    /// <summary>该显示器的物理边界（像素）。</summary>
-    public Rect BoundsPx { get; }
-
     /// <summary>该显示器对当前进程生效的 DPI 缩放（DPI / 96）。</summary>
     public double DpiScale { get; }
 
-    /// <summary>显示器句柄。</summary>
-    public IntPtr Handle { get; }
-
-    private MonitorInfo(IntPtr handle, Rect boundsPx, Rect workAreaPx, double dpiScale)
+    private MonitorInfo(Rect workAreaPx, double dpiScale)
     {
-        Handle = handle;
-        BoundsPx = boundsPx;
         WorkAreaPx = workAreaPx;
         DpiScale = dpiScale;
     }
@@ -41,10 +33,9 @@ public sealed class MonitorInfo
         var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
         if (!GetMonitorInfo(handle, ref info)) return Primary();
 
-        Rect bounds = ToRect(info.rcMonitor);
         Rect work = ToRect(info.rcWork);
         double scale = DpiScaleOf(handle);
-        return new MonitorInfo(handle, bounds, work, scale);
+        return new MonitorInfo(work, scale);
     }
 
     /// <summary>取指针当前所在显示器。</summary>
@@ -54,12 +45,12 @@ public sealed class MonitorInfo
     public static MonitorInfo Primary()
     {
         IntPtr handle = MonitorFromPoint(new POINT { X = 0, Y = 0 }, 2);
-        if (handle == IntPtr.Zero) return new MonitorInfo(IntPtr.Zero, new Rect(0, 0, 1920, 1080), new Rect(0, 0, 1920, 1080), 1.0);
+        if (handle == IntPtr.Zero) return new MonitorInfo(new Rect(0, 0, 1920, 1080), 1.0);
 
         var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-        if (!GetMonitorInfo(handle, ref info)) return new MonitorInfo(IntPtr.Zero, new Rect(0, 0, 1920, 1080), new Rect(0, 0, 1920, 1080), 1.0);
+        if (!GetMonitorInfo(handle, ref info)) return new MonitorInfo(new Rect(0, 0, 1920, 1080), 1.0);
 
-        return new MonitorInfo(handle, ToRect(info.rcMonitor), ToRect(info.rcWork), DpiScaleOf(handle));
+        return new MonitorInfo(ToRect(info.rcWork), DpiScaleOf(handle));
     }
 
     /// <summary>当前指针位置（物理像素）。</summary>

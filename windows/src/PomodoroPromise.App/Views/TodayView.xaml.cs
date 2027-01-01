@@ -53,7 +53,7 @@ public partial class TodayView : UserControl
         int total = Math.Max(1, timer.Minutes) * 60;
         int left = _controller.RemainingSeconds;
         Ring.Ratio = Math.Clamp((double)left / total, 0d, 1d);
-        Ring.ClockText = FormatClock(left);
+        Ring.ClockText = UiText.FormatClock(left);
         Ring.KindText = KindLabel(timer.Kind);
         Ring.Active = timer.Status is "running" or "paused";
 
@@ -164,8 +164,8 @@ public partial class TodayView : UserControl
                 }
                 _controller.MutateVoid((svc, st) => svc.TodaySlot(st, new SlotInput
                 {
-                    ActivityId = JsonString(entry.ActivityId),
-                    ReestimateCount = JsonNumber(n)
+                    ActivityId = JsonArgs.String(entry.ActivityId),
+                    ReestimateCount = JsonArgs.Number(n)
                 }));
             }));
             box.Children.Add(row);
@@ -174,9 +174,9 @@ public partial class TodayView : UserControl
 
         var actions = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         actions.Children.Add(Button("完成活动", "PrimaryButton", "BtnFinishActivity", () =>
-            _controller.MutateVoid((svc, st) => svc.TodayFinish(st, new ActivityIdInput { ActivityId = JsonString(entry.ActivityId) }))));
+            _controller.MutateVoid((svc, st) => svc.TodayFinish(st, new ActivityIdInput { ActivityId = JsonArgs.String(entry.ActivityId) }))));
         actions.Children.Add(Button("撤销完成", null, "BtnUndoFinish", () =>
-            _controller.MutateVoid((svc, st) => svc.TodayUndoFinish(st, new ActivityIdInput { ActivityId = JsonString(entry.ActivityId) }))));
+            _controller.MutateVoid((svc, st) => svc.TodayUndoFinish(st, new ActivityIdInput { ActivityId = JsonArgs.String(entry.ActivityId) }))));
         CurrentPanel.Children.Add(actions);
 
         // R7/R8/R9 中断标记：内联输入 + 两个按钮
@@ -202,9 +202,9 @@ public partial class TodayView : UserControl
         }
         _controller.MutateVoid((svc, st) => svc.TodayMark(st, new MarkInput
         {
-            Type = JsonString(type),
-            Title = JsonString(title),
-            Place = JsonString("today")
+            Type = JsonArgs.String(type),
+            Title = JsonArgs.String(title),
+            Place = JsonArgs.String("today")
         }));
         if (input is not null) input.Text = "";
     }
@@ -236,7 +236,7 @@ public partial class TodayView : UserControl
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
 
             var pick = Button(isCurrent ? "●" : "○", isCurrent ? "PrimaryButton" : null, "BtnPick_" + entry.ActivityId, () =>
-                _controller.MutateVoid((svc, st) => svc.TodayPick(st, new ActivityIdInput { ActivityId = JsonString(entry.ActivityId) })));
+                _controller.MutateVoid((svc, st) => svc.TodayPick(st, new ActivityIdInput { ActivityId = JsonArgs.String(entry.ActivityId) })));
             pick.Width = 32;
             pick.Margin = new Thickness(0, 0, 10, 0);
             pick.Padding = new Thickness(0);
@@ -347,13 +347,6 @@ public partial class TodayView : UserControl
         _ => "专注"
     };
 
-    private static string FormatClock(int totalSeconds)
-    {
-        int s = Math.Max(0, totalSeconds);
-        int m = Math.Min(99, s / 60);
-        return m.ToString("00") + ":" + (s % 60).ToString("00");
-    }
-
     private static StackPanel MarksRow(CommittedEntry entry)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 0, 0) };
@@ -402,15 +395,5 @@ public partial class TodayView : UserControl
         System.Windows.Automation.AutomationProperties.SetAutomationId(button, automationId);
         button.Click += (_, _) => onClick();
         return button;
-    }
-
-    private static System.Text.Json.JsonElement JsonString(string value)
-    {
-        return System.Text.Json.JsonDocument.Parse("\"" + value.Replace("\"", "\\") + "\"").RootElement.Clone();
-    }
-
-    private static System.Text.Json.JsonElement JsonNumber(int value)
-    {
-        return System.Text.Json.JsonDocument.Parse(value.ToString()).RootElement.Clone();
     }
 }

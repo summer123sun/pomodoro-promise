@@ -245,9 +245,7 @@ public sealed class AppController
     public JsonObject ApplyPeerSnapshot(JsonObject merged)
     {
         var stateObj = StateNode();
-        var paths = new List<string>();
-        foreach (var kv in merged) paths.Add(kv.Key);
-        paths.Sort(StringComparer.Ordinal);
+        List<string> paths = SortedKeys(merged);
 
         foreach (string path in paths)
         {
@@ -284,9 +282,7 @@ public sealed class AppController
     {
         JsonObject live = SyncMerger.ExtractEntities(stateNode);
         var output = new JsonObject();
-        var paths = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var kv in merged) paths.Add(kv.Key);
-        foreach (string path in paths)
+        foreach (string path in SortedKeys(merged))
         {
             if (merged[path] is not JsonObject env) continue;
             string? updatedAt = env["updatedAt"] is JsonValue uv && uv.TryGetValue<string>(out string? uts) ? uts : null;

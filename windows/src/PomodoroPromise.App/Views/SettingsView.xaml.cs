@@ -24,31 +24,10 @@ public partial class SettingsView : UserControl
         _controller = controller;
         _sync = sync;
         InitializeComponent();
-        ApplyThemeSelection();
         _controller.StateChanged += (_, _) => Render();
         if (_sync is not null) _sync.StatusChanged += (_, _) => Render();
         Loaded += (_, _) => Render();
         Render();
-    }
-
-    /// <summary>把当前主题回填到三个单选按钮。</summary>
-    private void ApplyThemeSelection()
-    {
-        ThemeSystemRadio.IsChecked = ThemeManager.Current == AppTheme.System;
-        ThemeLightRadio.IsChecked = ThemeManager.Current == AppTheme.Light;
-        ThemeDarkRadio.IsChecked = ThemeManager.Current == AppTheme.Dark;
-    }
-
-    /// <summary>主题切换（浅色 / 深色 / 跟随系统）。运行时立即生效（DynamicResource）。</summary>
-    private void OnThemeChanged(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        AppTheme theme = ThemeSystemRadio.IsChecked == true
-            ? AppTheme.System
-            : (ThemeLightRadio.IsChecked == true ? AppTheme.Light : AppTheme.Dark);
-        if (theme == ThemeManager.Current) return;
-        ThemeManager.Set(theme);
-        _controller.SetStatus("主题已切换：" + (theme == AppTheme.System ? "跟随系统" : theme == AppTheme.Light ? "浅色" : "深色"));
     }
 
     public void Render()
@@ -98,9 +77,7 @@ public partial class SettingsView : UserControl
             ["bufferDays"] = ParseNumber(BufferDaysInput.Text, s => s.BufferDays),
             ["soundEnabled"] = SoundCheck.IsChecked == true
         };
-        var payload = JsonDocument.Parse(body.ToJsonString()).RootElement.Clone();
-
-        _controller.MutateVoid((svc, st) => svc.SettingsUpdate(st, JsonSerializer.Deserialize<SettingsInput>(payload.GetRawText(), StateJson.Options)));
+        _controller.MutateVoid((svc, st) => svc.SettingsUpdate(st, body.Deserialize<SettingsInput>(StateJson.Options)));
         _controller.SetStatus("设置已保存");
     }
 
@@ -148,9 +125,9 @@ public partial class SettingsView : UserControl
         {
             string text = File.ReadAllText(dialog.FileName);
             AppState incoming = StateJson.Deserialize(text);
-            var payload = JsonDocument.Parse(JsonSerializer.Serialize(incoming)).RootElement.Clone();
-            var wrapper = JsonDocument.Parse("{\"state\":" + payload.GetRawText() + "}").RootElement.Clone();
-            _controller.MutateVoid((svc, st) => svc.SettingsImport(st, JsonSerializer.Deserialize<ImportInput>(wrapper.GetRawText(), StateJson.Options)));
+            // 载荷由领域层统一生成：必须用 StateJson.Options，否则 SlotKind 枚举会写成数字导致导入失败。
+            JsonElement payload = AppService.ToImportPayload(incoming);
+            _controller.MutateVoid((svc, st) => svc.SettingsImport(st, new ImportInput { State = payload }));
             _controller.SetStatus("导入完成");
         }
         catch (RuleError ex)

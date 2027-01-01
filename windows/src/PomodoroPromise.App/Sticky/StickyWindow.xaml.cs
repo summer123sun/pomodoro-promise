@@ -72,9 +72,6 @@ public partial class StickyWindow : Window
         };
     }
 
-    /// <summary>当前是否处于胶囊（折叠）态。</summary>
-    public bool IsCollapsed => _collapsed;
-
     /// <summary>当前贴边方向（胶囊态有效）。</summary>
     public DockEdge DockEdge => _dockEdge;
 
@@ -146,11 +143,11 @@ public partial class StickyWindow : Window
         int total = Math.Max(1, state.Timer.Minutes) * 60;
         int left = _controller.RemainingSeconds;
         StickyRing.Ratio = Math.Clamp((double)left / total, 0d, 1d);
-        StickyRing.ClockText = FormatClock(left);
-        StickyRing.KindText = KindLabel(state.Timer.Kind);
+        StickyRing.ClockText = UiText.FormatClock(left);
+        StickyRing.KindText = UiText.KindLabel(state.Timer.Kind);
         StickyRing.Active = state.Timer.Status is "running" or "paused";
-        StickyClock.Text = FormatClock(left);
-        CapsuleClock.Text = FormatClock(left);
+        StickyClock.Text = UiText.FormatClock(left);
+        CapsuleClock.Text = UiText.FormatClock(left);
     }
 
     private void RenderActions()
@@ -448,21 +445,6 @@ public partial class StickyWindow : Window
         }
         return null;
     }
-
-    private static string FormatClock(int totalSeconds)
-    {
-        int s = Math.Max(0, totalSeconds);
-        int m = Math.Min(99, s / 60);
-        return m.ToString("00") + ":" + (s % 60).ToString("00");
-    }
-
-    private static string KindLabel(string kind) => kind switch
-    {
-        "shortBreak" => "短休息",
-        "longBreak" => "长休息",
-        "transaction" => "事务钟",
-        _ => "专注"
-    };
 
     private static Button SmallButton(string label, string automationId, Action onClick)
     {

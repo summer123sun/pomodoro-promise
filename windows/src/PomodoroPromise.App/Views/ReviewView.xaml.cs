@@ -160,8 +160,8 @@ public partial class ReviewView : UserControl
             string stageKey = key;
             btn.Click += (_, _) => _controller.MutateVoid((svc, st) => svc.Review(st, new ReviewInput
             {
-                Date = JsonString(state.Today.Date),
-                Stage = JsonString(stageKey)
+                Date = JsonArgs.String(state.Today.Date),
+                Stage = JsonArgs.String(stageKey)
             }));
             row.Children.Add(btn);
             row.Children.Add(new TextBlock { Text = desc, Style = (Style)Application.Current.Resources["MutedText"] });
@@ -213,10 +213,5 @@ public partial class ReviewView : UserControl
         grid.Children.Add(v);
         grid.Children.Add(h);
         return grid;
-    }
-
-    private static System.Text.Json.JsonElement JsonString(string value)
-    {
-        return System.Text.Json.JsonDocument.Parse("\"" + value.Replace("\"", "\\") + "\"").RootElement.Clone();
     }
 }

@@ -9,6 +9,19 @@ if (localPropsFile.exists()) {
     localProps.load(new FileInputStream(localPropsFile))
 }
 
+// release 签名凭证：优先读同名环境变量（CI 的仓库 Secrets 用同一组键名），
+// 其次读 local.properties（该文件已 gitignore，不入库）。
+// 两处都没有配齐时，assembleRelease 明确失败，不再静默产出未签名 APK
+// （见 docs/ASSESSMENT-2027-01-01.md P1-10）。
+def ppSigningKeys = ['PP_STORE_FILE', 'PP_STORE_PASSWORD', 'PP_KEY_ALIAS', 'PP_KEY_PASSWORD']
+def ppSigning = [:]
+ppSigningKeys.each { k ->
+    def v = System.getenv(k)
+    if (v == null || v.trim().isEmpty()) v = localProps.getProperty(k)
+    ppSigning[k] = (v == null) ? '' : v.trim()
+}
+def ppSigningMissing = ppSigningKeys.findAll { k -> ppSigning[k].isEmpty() }
+
 android {
     namespace 'com.xy.promisepromise'
     compileSdk {
@@ -28,11 +41,11 @@ android {
 
     signingConfigs {
         release {
-            if (localProps.getProperty('PP_STORE_FILE')) {
-                storeFile file(localProps.getProperty('PP_STORE_FILE'))
-                storePassword localProps.getProperty('PP_STORE_PASSWORD')
-                keyAlias localProps.getProperty('PP_KEY_ALIAS')
-                keyPassword localProps.getProperty('PP_KEY_PASSWORD')
+            if (ppSigningMissing.isEmpty()) {
+                storeFile file(ppSigning['PP_STORE_FILE'])
+                storePassword ppSigning['PP_STORE_PASSWORD']
+                keyAlias ppSigning['PP_KEY_ALIAS']
+                keyPassword ppSigning['PP_KEY_PASSWORD']
             }
         }
     }
@@ -42,8 +55,21 @@ android {
             optimization {
                 enable false
             }
-            if (localProps.getProperty('PP_STORE_FILE')) {
+            if (ppSigningMissing.isEmpty()) {
                 signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    // 缺签名凭证时明确失败：assembleRelease 必须报出缺哪几项，而不是安静地产出一个装不上的未签名包。
+    tasks.configureEach { task ->
+        if (task.name == 'packageRelease') {
+            task.doFirst {
+                if (!ppSigningMissing.isEmpty()) {
+                    throw new GradleException(
+                        '缺少 release 签名凭证，无法产出可安装的发布包。缺：' + ppSigningMissing.join('、') +
+                        '。请在 CI 里配置同名仓库 Secrets，或在本机 android/local.properties 写入同名键（该文件不入库）。')
+                }
             }
         }
     }
@@ -66,18 +92,32 @@ android {
 
 dependencies {
     implementation libs.appcompat
-    implementation libs.material
-    implementation libs.constraintlayout
-    implementation libs.recyclerview
-    implementation libs.cardview
+    implementation(libs.material) {
+        // recyclerview / viewpager2：全仓 0 引用（本项目只用 BottomNavigationView / MaterialButton /
+        // BottomSheetDialog / Snackbar，都不经过 RecyclerView），但 com.google.android.material 会把它们
+        // 当传递依赖带进来白占 APK 体积。这里只排除 material 的传递依赖，不新增任何依赖。
+        exclude group: 'androidx.recyclerview'
+        exclude group: 'androidx.viewpager2'
+    }
     implementation libs.fragment
     testImplementation libs.junit
+
+    // fragment 1.3.6 待升级：它是当年 core-ktx 版本钉死 hack 的起因（见 docs/ASSESSMENT-2027-01-01.md P1-8）。
+    // 本轮不升级：会牵动 Activity/Fragment API 与生命周期行为，验收成本高。
 
     constraints {
         // 离线构建：androidx.fragment 1.3.6 -> lifecycle-viewmodel-savedstate 2.6.1 会请求
         // androidx.core:core-ktx:1.2.0，而本机 Gradle 缓存里只有 1.9.0。
         // 这里只是把「已经存在的传递依赖」钉到缓存中的版本，不新增任何依赖。
         implementation('androidx.core:core-ktx:1.9.0') {
+            because '离线构建：固定到本机 Gradle 缓存中已存在的版本'
+        }
+        // 离线构建：com.google.android.material:1.10.0 请求 constraintlayout 2.0.1，
+        // 而本机 Gradle 缓存里只有 2.1.4。同样只是钉到缓存中已有的版本，不新增依赖。
+        // 注意：constraintlayout / cardview 不能整体排除 —— material 自己的
+        // Widget.Material3.CardView.* 样式与 material_timepicker*.xml 布局在 AAPT2 链接期
+        // 就需要它们的 attr（见 docs/ASSESSMENT-2027-01-01.md P1-8）。
+        implementation('androidx.constraintlayout:constraintlayout:2.1.4') {
             because '离线构建：固定到本机 Gradle 缓存中已存在的版本'
         }
     }

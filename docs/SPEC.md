@@ -2479,3 +2479,18 @@ Android 独有材质 token（同值写入 values 与 values-night；不进 Windo
 - **两端回放器同步扩 op 表**：Java `GoldenCoreTest` 与 C# `GoldenTests` 的 op 表各扩到 64 个且两侧完全一致；跨端逐字节一致由「两端都对同一份 Java 产出的期望文件」保证。
 - **验收**：Android JVM 单测 27 类 175 例 0 失败（+1 新增 golden 用例）；Windows 端 67 例全通过（Domain 47 = 46 + 1 新增 golden 用例；App 20 = 17 + 3 新增接线用例）；反向验证：临时摘掉 Windows 端的自动安排接线后，3 个新用例全部变红，恢复后全绿；对比度脚本退出码 0。
 - **遗留**：`/api/peer/ping` 仍免鉴权（写路径已受保护）；Windows 端的「今天板块」完整 UI（周刻度尺、历史日期浏览）仍只在 Android 端，Windows 端只到「今日待办」层；C# 侧导入只保留顶层未识别字段，嵌套未知字段会丢；`parseIso` 的宽容度两端仍有细微差别（Java 的 `SimpleDateFormat` 接受 1~2 位小数与尾随字符，C# 要求严格 3 位小数），只影响手工改坏的存档。
+
+## 43. 批次 3：Android 端单例化、主线程 IO 收口与轮询路径减负（2027-01-01 追加）
+
+- **AppController 进程内单例**：`AppController` 早就有 `sharedInstance` 与 `shared()`，但 `MainActivity.onCreate` 每次都 `new AppController(this)` —— 旋转 / 分屏一次就多一个实例，每个实例各带一条 `Executors.newSingleThreadExecutor()`（默认非守护、从不关闭）与一套自己的 1 Hz `pollTick`，于是「旋转 N 次 = N 条泄漏线程 + N 套并发轮询器」，而且每个轮询器都在做全量状态序列化。现在构造函数改为 private，新增 `AppController.get(Context)` 作为唯一入口：`MainActivity`、`TaskDetailActivity`、`DailyReflectionActivity` 统一走它，档案迁移 / 存储分区绑定 / 前台服务绑定只跑一次。单例不随 Activity 销毁，因此**没有**加 shutdown / dispose（加了反而会误杀共享实例）。
+- **主线程同步写盘改异步**：`LocalStore` 的 SharedPreferences 分支 4 处 `commit()`（save / saveMeta / clear / remove）改为 `apply()` —— `apply()` 同步更新内存态、异步落盘，同进程内随后的读取立刻拿到新值，因此「写完立刻读」的行为与 `commit()` 完全一致，差别只在进程被强杀时可能丢最后一次写。
+- **反思页不再逐卡片读盘**：`DailyReflectionActivity.undoneArchived()` 原来每次调用都 `localStore().loadState()`（读 SharedPreferences + 全量 JSON 解析），而它在渲染时被逐卡片调用。改为整页只读一次状态快照、渲染时复用；语义不变（往期日未完成数仍来自 `dayArchive` 当天快照）。
+- **轮询路径减负（每请求从「读盘 + 解析 + 序列化 + 深拷贝 + 再序列化 + 字符串比较」降为「一次序列化 + 比较」）**：`LocalEngine` 现在持有进程内唯一的状态真源 `cached` 与它的落盘基准 `cachedJson`：
+  - 请求之间复用缓存，不再每次读盘 + 全量 JSON 解析；
+  - dispatch 直接改缓存态，不再深拷贝（原来深拷贝是为了「磁盘状态不被半途改动污染」）；
+  - dispatch 之后只算一次 `JsonWriter.write(state)`，与基准比较：不同才落盘 + 重打账本时间戳，相同则什么都不做（保持「状态没变不落盘、不重打时间戳」的旧口径）；
+  - **异常安全**：dispatch 抛 `RuntimeException` 时把 `cached` / `cachedJson` 置 null（丢弃半途改动的内存态）后再抛出，下次请求从磁盘重新载入 —— 原来靠深拷贝保证的「磁盘不被污染」，现在靠异常时丢缓存保证，半途改动的状态绝不会写进磁盘。
+  - 所有会改状态文件或作用域的路径都同步更新或清空缓存：`switchProfile`（换档案 → scope 变了）、`importState`、`resetLocalData`、`applyPeerSnapshot`（合并来稿写回后同步缓存与基准），以及首次创建初始状态的分支。合并是低频重操作，`applyPeerSnapshot` 仍以磁盘上的最新状态为基准再合并写回。
+- **`dayArchive` 的处理口径（与评估报告 P1-3 有出入，说明如下）**：评估报告建议把 `dayArchive` 挪到 meta 键空间，但 `dayArchive` 是**引擎语义的一部分**（`Rules.archiveDay` 写进 state，共享 golden 夹具的 12 个状态里有 11 个带这个键），挪走会改引擎状态结构并让冻结的夹具失真。本轮因此**不动引擎与夹具**，改为从根上消掉它的成本：轮询路径不再每次全量序列化与深拷贝整份状态，`dayArchive` 只增不减带来的体积增长不再进入每秒的热路径。「挪出 state」作为独立议题保留待办（需同时改引擎、两端夹具与清单页历史日期渲染）。
+- **验收**：Android JVM 单测 28 类 **178 例** 0 失败（+3 新增 `LocalEngineCacheTest`：连续两次读取不重复写盘、请求抛异常后磁盘不被污染、`switchProfile` 后缓存正确失效）；Windows 端 67 例全通过（本轮未动 Windows 端）；对比度脚本退出码 0、未达标 0 项；模拟器实拍（Pixel_6 / 1080×2400）：新建任务「B3PERSIST」→ 杀进程重启后仍在清单里（写入落盘与引擎缓存口径一致）、横竖屏来回 5 次无 FATAL。**反向验证**：临时回退到批次 2b 的旧代码，旋转 5 次后进程线程数 23 → 32（每次旋转泄漏线程）；修复后同样旋转 5 次线程数 22 → 23（不增长）。
+- **遗留**：`ListFragment` / `ReviewFragment` 仍直读 `localStore().loadState()`（绕过引擎缓存，磁盘与缓存始终一致，无影响）；响应里的 `state` 与缓存是同一个 Map 对象（调用方只读，已在代码里注明）；`apply()` 的代价是进程被强杀时可能丢最后一次写；每日反思页的「明天计划」等写入路径仍由各自的存储负责，未纳入本轮。

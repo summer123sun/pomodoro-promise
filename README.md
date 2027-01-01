@@ -123,7 +123,7 @@ cd android
 | 项 | 值 |
 |---|---|
 | 包名 | `com.xy.promisepromise` |
-| 版本 | `1.2.0`（versionCode 3） |
+| 版本 | `1.2.1`（versionCode 4） |
 | Gradle / AGP | 9.8.0 / 9.3.0 |
 | compileSdk / minSdk / targetSdk | 37 / 30 / 37 |
 | 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
@@ -148,7 +148,7 @@ APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）。
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.2.0` |
+| 版本 | `1.2.1` |
 | 运行时 | .NET 10（`net10.0-windows`） |
 | 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
 | 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
@@ -295,7 +295,7 @@ Windows 快捷键：`空格` 开始/暂停计时，`Esc` 放弃当前钟（需�
 | Android debug APK | `cd android && .\gradlew.bat --offline :app:assembleDebug` | — |
 | Android 签名 release APK | `cd android && .\gradlew.bat --offline :app:assembleRelease` | 凭证在 `local.properties`（不入库） |
 | Windows 构建 | `dotnet build windows/PomodoroPromise.sln -c Release` | — |
-| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 69 例（Domain 49 + App 20） |
+| Windows 单测 | `dotnet test windows/PomodoroPromise.sln -c Release` | 72 例（Domain 49 + App 23） |
 | Windows 发布 | `dotnet publish windows/src/PomodoroPromise.App/PomodoroPromise.App.csproj -c Release` | 自包含单文件 exe（不要开 `PublishTrimmed`） |
 | WCAG 对比度实测 | `node tools/contrast-check.js` | 两端 token 对齐检查 + 对比度对照表（不达标即失败） |
 
@@ -304,7 +304,7 @@ CI（`.github/workflows/ci.yml`）为 **4 个 job**：
 | job | 内容 |
 |---|---|
 | `android` | JDK 25 + Android SDK 组件 → JVM 单测（174 例）→ debug APK → 上传 `pomodoro-promise-debug-apk` |
-| `windows` | .NET 10 → Release 构建 → xunit 单测（69 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
+| `windows` | .NET 10 → Release 构建 → xunit 单测（72 例）→ 发布自包含单文件 exe → 上传 `pomodoro-promise-windows-release` |
 | `visual` | `node tools/contrast-check.js` 对比度实测（不达标即失败） |
 | `release` | 安卓 release 包：仓库 Secrets 签名 + 体积门槛（8,000,000 字节）+ 上传 APK 产物 |
 
@@ -329,7 +329,7 @@ CI（`.github/workflows/ci.yml`）为 **4 个 job**：
 ## 构建产物与发布
 
 - CI Actions 页可直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
-- GitHub Release `v1.2.0` 为当前双端架构版本（资产：安卓签名 APK + Windows 单文件 exe）；`v1.1.0` 为旧三端架构的历史发布包（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §22）。
+- GitHub Release `v1.2.1` 为当前双端架构版本（资产：安卓签名 APK + Windows 单文件 exe）；`v1.2.0` / `v1.1.0` 为历史发布包（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §22 / §23）。
 - Android 签名沿用既有 keystore（证书不变，可覆盖安装 v1.1.0）；release 构建凭证只存本机 `android/local.properties`，不入库。
 
 ---

@@ -9,7 +9,7 @@ on:
 
 # 四个 job（双端本地优先 + 对称局域网同步架构，旧 Node 服务端 / Web / parity 已在阶段4移除）：
 #   android ：安卓端 JVM 单测（174 例，含 golden 夹具、对称合并/账本/对等协议回放、多档案隔离、AI 请求映射、分步引导、任务顺序与每日反思笔记）+ debug APK 构建
-#   windows ：Windows 端 Release 构建 + xunit 单测（69 例：Domain 49 + App 20）
+#   windows ：Windows 端 Release 构建 + xunit 单测（72 例：Domain 49 + App 23）
 #   visual  ：WCAG 对比度实测（SPEC §15.7，不达标即失败）
 #   release ：安卓 release 包（仓库 Secrets 签名 + 体积门槛 + 上传 APK 产物）
 #
@@ -202,14 +202,14 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleRelease
 
       # ===== 体积门槛 =====
-      # 依据（本机实测 2027-01-01，AGP 9.3.0，R8 + 资源压缩开启）：
-      #   release APK = 7,257,853 字节，其中
-      #     字体（4 个 MiSans 字重 + 3 个 Nunito 字重）压缩后 4,916,742 字节（67.7%）
-      #     classes.dex 1,085,416 字节 / resources.arsc 844,480 字节
-      #   对照：同样代码但关掉 R8 + 资源压缩是 15,558,277 字节。
-      # 阈值取 8,000,000 字节 = 实测值的 1.10 倍（留 10.2% 余量，够吸收字体/资源的正常波动），
-      # 同时能挡住「误关 R8 或误关资源压缩」这类让包体翻倍的回归（那样会到 15 MB，直接超标）。
-      - name: 体积门槛（release APK 不得超过 8,000,000 字节）
+      # 依据（本机实测 2027-01-02，AGP 9.3.0，R8 + 资源压缩开启 + 字体子集化）：
+      #   release APK = 2,834,594 字节，其中
+      #     字体（4 个 MiSans 字重 + 3 个 Nunito 字重，已按实际用字裁剪）压缩后 778,932 字节（27.5%）
+      #     classes.dex 1,084,820 字节 / resources.arsc 823,224 字节
+      #   对照：字体未子集化是 7,228,806 字节；再关掉 R8 + 资源压缩会到 15 MB 以上。
+      # 阈值取 3,200,000 字节 = 实测值的 1.13 倍（留 13% 余量，够吸收字体/资源的正常波动），
+      # 同时能挡住「误关 R8 或误关资源压缩」（15 MB 级）、「字体回退成全量」（7 MB 级）这两类回归。
+      - name: 体积门槛（release APK 不得超过 3,200,000 字节）
         run: |
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           if [ -z "$APK" ]; then
@@ -217,11 +217,11 @@ jobs:
             exit 1
           fi
           SIZE=$(stat -c%s "$APK")
-          LIMIT=8000000
+          LIMIT=3200000
           echo "APK: $APK"
           echo "实际体积: $SIZE 字节 / 门槛: $LIMIT 字节"
           if [ "$SIZE" -gt "$LIMIT" ]; then
-            echo "::error::release APK 体积 $SIZE 字节超过门槛 $LIMIT 字节（实测基线 7,257,853 字节）"
+            echo "::error::release APK 体积 $SIZE 字节超过门槛 $LIMIT 字节（实测基线 2,834,594 字节）"
             exit 1
           fi
 

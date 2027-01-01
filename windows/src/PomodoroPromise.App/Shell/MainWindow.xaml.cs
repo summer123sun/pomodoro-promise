@@ -28,6 +28,8 @@ public partial class MainWindow : Window
 
         _controller.StateChanged += (_, _) => Render();
         Show("today");
+        // 损坏提示必须在窗口显示前就位（Render() 在 IsLoaded 之前会直接返回）。
+        ApplyCorruptNotice();
         Render();
     }
 
@@ -69,10 +71,22 @@ public partial class MainWindow : Window
 
     public void Render()
     {
+        ApplyCorruptNotice();
         if (!IsLoaded) return;
         var state = _controller.State;
         HeaderInfo.Text = $"{state.Today.Date}　·　今日番茄 {state.Today.PomodorosCompleted}　·　作废 {state.Timer.VoidedCount}";
         StatusText.Text = _controller.StatusMessage;
+    }
+
+    /// <summary>
+    /// 状态文件损坏提示（SPEC §13.3 损坏恢复 → 界面明确提示）。
+    /// 只有检测到损坏备份时才显示，提示驻留整个会话，不被后续写操作清掉。
+    /// </summary>
+    private void ApplyCorruptNotice()
+    {
+        string notice = _controller.CorruptNotice;
+        CorruptNoticeText.Text = notice;
+        CorruptNoticeBar.Visibility = string.IsNullOrEmpty(notice) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnNavToday(object sender, RoutedEventArgs e) => Show("today");

@@ -46,6 +46,7 @@
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -68,9 +69,19 @@
                 </DockPanel>
             </Border>
 
-            <ContentControl x:Name="ContentHost" Grid.Row="1" />
+            <!-- 状态文件损坏提示（SPEC §13.3 损坏恢复）：仅在检测到损坏备份时出现，驻留整个会话 -->
+            <Border x:Name="CorruptNoticeBar" Grid.Row="1" Style="{StaticResource PaperPanel}"
+                    Margin="0,0,0,12" Padding="16,9" Visibility="Collapsed"
+                    Background="{DynamicResource TileAmberBrush}"
+                    BorderBrush="{DynamicResource AmberBrush}">
+                <TextBlock x:Name="CorruptNoticeText" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource WarnTextBrush}"
+                           automation:AutomationProperties.AutomationId="CorruptNotice" />
+            </Border>
 
-            <Border Grid.Row="2" Style="{StaticResource PaperPanel}" Margin="0,12,0,0" Padding="16,7" MinHeight="30">
+            <ContentControl x:Name="ContentHost" Grid.Row="2" />
+
+            <Border Grid.Row="3" Style="{StaticResource PaperPanel}" Margin="0,12,0,0" Padding="16,7" MinHeight="30">
                 <TextBlock x:Name="StatusText" Style="{StaticResource MutedText}"
                            automation:AutomationProperties.AutomationId="StatusMessage" />
             </Border>

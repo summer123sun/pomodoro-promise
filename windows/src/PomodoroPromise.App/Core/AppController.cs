@@ -32,6 +32,9 @@ public sealed class AppController
         _ledger = _ledgerStore.Load();
 
         AppState? loaded = _store.Load();
+        // 文件解析失败 → StateStore 已备份为 state.json.corrupt-<epochMs> 并以初始状态启动，
+        // 这里把备份路径转成界面提示文案（SPEC §13.3 损坏恢复的最后半句）。
+        CorruptNotice = UiText.CorruptNotice(_store.LastCorruptBackupPath);
         State = loaded ?? _rules.CreateInitialState();
         // 老状态补一个空的按天归档容器（与 Android 端 dispatch 的 ensureDayArchive 同口径）
         AppService.EnsureDayArchive(State);
@@ -57,6 +60,12 @@ public sealed class AppController
 
     /// <summary>状态文件损坏时的备份路径（供 UI 提示）。</summary>
     public string? CorruptBackupPath => _store.LastCorruptBackupPath;
+
+    /// <summary>
+    /// 状态文件损坏时的界面提示文案（SPEC §13.3：损坏恢复必须在界面明确提示）。
+    /// 启动时检测到损坏即写入，驻留整个会话（不会被后续写操作清掉）。
+    /// </summary>
+    public string CorruptNotice { get; private set; } = "";
 
     /// <summary>对等同步账本（含监听端口/令牌与各实体信封）。</summary>
     public PeerLedger Ledger => _ledger;

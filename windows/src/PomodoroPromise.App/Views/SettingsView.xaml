@@ -96,7 +96,7 @@
                                      automation:AutomationProperties.Name="监听端口" />
                         </StackPanel>
                         <StackPanel Margin="0,0,10,6">
-                            <TextBlock Text="配对令牌（留空则不校验）" Style="{StaticResource MutedText}" />
+                            <TextBlock Text="配对令牌（必填；留空则拒绝同步）" Style="{StaticResource MutedText}" />
                             <TextBox x:Name="SyncTokenInput" Width="160"
                                      automation:AutomationProperties.AutomationId="InputSyncToken"
                                      automation:AutomationProperties.Name="配对令牌" />

@@ -83,7 +83,7 @@ public partial class SettingsView : UserControl
         if (_sync is null) return;
         int port = int.TryParse(SyncPortInput.Text, out int parsed) ? parsed : _sync.Port;
         _sync.ApplyConfig(port, SyncTokenInput.Text, SyncListenCheck.IsChecked == true);
-        _controller.SetStatus("同步设置已保存");
+        _controller.SetStatus(_sync.Enabled && !_sync.Listening ? _sync.Status : "同步设置已保存");
     }
 
     private void OnSave(object sender, RoutedEventArgs e)

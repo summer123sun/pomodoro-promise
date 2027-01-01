@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using PomodoroPromise.Domain;
 
@@ -77,20 +78,45 @@ public sealed class SyncCoordinator : IDisposable
             SetStatus("局域网同步已关闭（两端各自独立离线使用）");
             return;
         }
+        // 未设置配对令牌 = 不开放写入权限：直接不开启监听。
+        // 否则用户会看到「正在监听」却怎么都同步不上，是个误导性状态。
+        if (string.IsNullOrWhiteSpace(Ledger.Token))
+        {
+            _addressSummary = "未监听";
+            const string noToken = "未设置配对令牌，已拒绝开启监听（请先在「设置 → 局域网同步」里填写配对令牌）";
+            SetStatus(noToken);
+            _controller.SetStatus(noToken);
+            return;
+        }
         try
         {
             var server = new PeerHttpServer(Ledger.Port, () => _controller.Ledger.Token, HandleIncomingSync);
             server.Start();
             _server = server;
-            _addressSummary = string.Join(" ｜ ", PeerHttpServer.LocalAddresses(server.Port));
+            _addressSummary = FormatAddresses(server);
             SetStatus("正在监听：" + _addressSummary);
         }
         catch (Exception ex)
         {
             _server = null;
             _addressSummary = "未监听";
-            SetStatus("局域网监听失败（端口 " + Ledger.Port + "）：" + ex.Message);
+            string reason = "开启监听失败：" + ex.Message;
+            SetStatus(reason);
+            _controller.SetStatus(reason);
         }
+    }
+
+    /// <summary>实际绑定到的局域网地址（手机端可访问的），排除仅本机可达的回环地址。</summary>
+    private static string FormatAddresses(PeerHttpServer server)
+    {
+        var urls = new List<string>();
+        foreach (IPAddress address in server.BoundAddresses)
+        {
+            if (IPAddress.IsLoopback(address)) continue;
+            urls.Add("http://" + address + ":" + server.Port);
+        }
+        if (urls.Count == 0) urls.AddRange(PeerHttpServer.LocalAddresses(server.Port));
+        return string.Join(" ｜ ", urls);
     }
 
     private void StopListener()

@@ -249,7 +249,7 @@ public class PeerSyncTests : IDisposable
         var controller = new AppController(Path.Combine(dir, "state.json"));
         using var coordinator = new SyncCoordinator(controller, action => action());
         int port = FreePort();
-        coordinator.ApplyConfig(port, "", true);
+        coordinator.ApplyConfig(port, "pair-token", true);
         Assert.True(coordinator.Listening);
 
         var requests = new List<JsonObject>
@@ -261,7 +261,7 @@ public class PeerSyncTests : IDisposable
             new() { ["settings/soundEnabled"] = Envelope(new JsonObject { ["soundEnabled"] = false }, RemoteTs) }
         };
 
-        var tasks = requests.Select(snapshot => PostSyncAsync(port, null, snapshot)).ToArray();
+        var tasks = requests.Select(snapshot => PostSyncAsync(port, "pair-token", snapshot)).ToArray();
         var results = await Task.WhenAll(tasks);
         foreach (var result in results)
         {
@@ -282,24 +282,43 @@ public class PeerSyncTests : IDisposable
     public void Server_PortInUse_ReportsFailureWithoutThrowing_AndDisabledClosesListener()
     {
         string dir = NewDir();
-        var blocker = new TcpListener(IPAddress.Any, 0);
-        blocker.Start();
-        int port = ((IPEndPoint)blocker.LocalEndpoint).Port;
+        int port = FreePort();
+        var blockers = new List<TcpListener>();
         try
         {
+            // 监听改为逐个私有网段地址绑定，因此占用要落在实际候选地址上
+            foreach (IPAddress address in PeerHttpServer.BindCandidates())
+            {
+                var blocker = new TcpListener(address, port);
+                try
+                {
+                    blocker.Start();
+                    blockers.Add(blocker);
+                }
+                catch (SocketException)
+                {
+                    // 该地址上端口不可用，忽略
+                }
+            }
+            Assert.NotEmpty(blockers);
+
             var controller = new AppController(Path.Combine(dir, "state.json"));
             using var coordinator = new SyncCoordinator(controller, action => action());
-            coordinator.ApplyConfig(port, "", true);
+            coordinator.ApplyConfig(port, "pair-token", true);
             Assert.False(coordinator.Listening);
-            Assert.Contains("局域网监听失败", coordinator.Status);
+            Assert.Contains("开启监听失败", coordinator.Status);
+            Assert.Equal("未监听", coordinator.AddressSummary());
 
-            coordinator.ApplyConfig(FreePort(), "", false);
+            coordinator.ApplyConfig(FreePort(), "pair-token", false);
             Assert.False(coordinator.Listening);
             Assert.Contains("已关闭", coordinator.Status);
         }
         finally
         {
-            blocker.Stop();
+            foreach (var blocker in blockers)
+            {
+                try { blocker.Stop(); } catch (Exception) { }
+            }
         }
     }
 }

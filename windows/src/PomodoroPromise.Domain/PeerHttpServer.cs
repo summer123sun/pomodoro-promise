@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -32,16 +33,20 @@ public sealed class PeerHttpServer : IDisposable
     private readonly int _requestedPort;
     private readonly Func<string> _tokenProvider;
     private readonly Func<JsonObject, JsonObject> _onSync;
+    private readonly IPAddress[]? _explicitBindAddresses;
     private readonly object _gate = new();
-    private TcpListener? _listener;
+    private readonly List<TcpListener> _listeners = new();
+    private readonly List<IPAddress> _boundAddresses = new();
     private CancellationTokenSource? _cts;
     private bool _running;
 
-    public PeerHttpServer(int port, Func<string> tokenProvider, Func<JsonObject, JsonObject> onSync)
+    /// <param name="bindAddresses">显式指定绑定地址（测试/诊断用）。为 null 时按本机私有网段地址自动选择。</param>
+    public PeerHttpServer(int port, Func<string> tokenProvider, Func<JsonObject, JsonObject> onSync, IEnumerable<IPAddress>? bindAddresses = null)
     {
         _requestedPort = port;
         _tokenProvider = tokenProvider;
         _onSync = onSync;
+        _explicitBindAddresses = bindAddresses?.ToArray();
     }
 
     /// <summary>实际监听端口（构造传 0 时由系统分配）。</summary>
@@ -52,64 +57,173 @@ public sealed class PeerHttpServer : IDisposable
         get { lock (_gate) return _running; }
     }
 
+    /// <summary>实际绑定成功的本地监听地址（逐个私有网段地址绑定，不含 0.0.0.0 通配地址）。</summary>
+    public IReadOnlyList<IPAddress> BoundAddresses
+    {
+        get { lock (_gate) return _boundAddresses.ToArray(); }
+    }
+
     public void Start()
     {
         lock (_gate)
         {
             if (_running) return;
-            var listener = new TcpListener(IPAddress.Any, _requestedPort);
-            listener.Start();
-            _listener = listener;
-            Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            List<IPAddress> candidates = ResolveBindAddresses();
+            var listeners = new List<TcpListener>();
+            int port = _requestedPort;
+            try
+            {
+                foreach (IPAddress address in candidates)
+                {
+                    var listener = new TcpListener(address, port);
+                    TrySetExclusiveAddressUse(listener);
+                    try
+                    {
+                        listener.Start();
+                    }
+                    catch (SocketException)
+                    {
+                        // 该地址上的端口被占用或不可用：跳过它，不影响其它地址
+                        continue;
+                    }
+                    listeners.Add(listener);
+                    int actual = ((IPEndPoint)listener.LocalEndpoint).Port;
+                    if (port <= 0) port = actual; // 端口由系统分配时，其余地址统一使用同一个实际端口
+                }
+            }
+            catch
+            {
+                foreach (TcpListener listener in listeners)
+                {
+                    try { listener.Stop(); } catch (Exception) { }
+                }
+                throw;
+            }
+
+            if (listeners.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "端口 " + _requestedPort + " 在本机的局域网地址上都无法绑定（可能已被其他程序占用）");
+            }
+
+            _listeners.AddRange(listeners);
+            foreach (TcpListener listener in listeners)
+            {
+                _boundAddresses.Add(((IPEndPoint)listener.LocalEndpoint).Address);
+            }
+            Port = ((IPEndPoint)listeners[0].LocalEndpoint).Port;
             _cts = new CancellationTokenSource();
             _running = true;
             CancellationToken token = _cts.Token;
-            _ = Task.Run(() => AcceptLoopAsync(listener, token));
+            _ = Task.Run(() => AcceptLoopAsync(listeners, token));
         }
+    }
+
+    /// <summary>确定要绑定的地址集合：显式指定优先，否则取本机私有网段地址（无则拒绝监听）。</summary>
+    private List<IPAddress> ResolveBindAddresses()
+    {
+        if (_explicitBindAddresses is not null)
+        {
+            return new List<IPAddress>(_explicitBindAddresses);
+        }
+        List<IPAddress> result = BindCandidates();
+        if (!result.Any(ip => IsPrivateIPv4(ip)))
+        {
+            throw new InvalidOperationException(
+                "本机没有可用的局域网地址，无法开启监听；请先接入局域网（Wi-Fi 或有线网络）后在「设置 → 局域网同步」里重试");
+        }
+        return result;
+    }
+
+    private static void TrySetExclusiveAddressUse(TcpListener listener)
+    {
+        try { listener.ExclusiveAddressUse = true; } catch (Exception) { }
     }
 
     public void Stop()
     {
-        TcpListener? listener;
+        List<TcpListener> listeners;
         CancellationTokenSource? cts;
         lock (_gate)
         {
             if (!_running) return;
             _running = false;
-            listener = _listener;
+            listeners = new List<TcpListener>(_listeners);
+            _listeners.Clear();
+            _boundAddresses.Clear();
             cts = _cts;
-            _listener = null;
             _cts = null;
         }
         try { cts?.Cancel(); } catch (Exception) { }
-        try { listener?.Stop(); } catch (Exception) { }
+        foreach (TcpListener listener in listeners)
+        {
+            try { listener.Stop(); } catch (Exception) { }
+        }
         cts?.Dispose();
     }
 
-    private async Task AcceptLoopAsync(TcpListener listener, CancellationToken token)
+    private async Task AcceptLoopAsync(List<TcpListener> listeners, CancellationToken token)
     {
+        var pending = new List<Task<AcceptResult>>();
+        foreach (TcpListener listener in listeners)
+        {
+            pending.Add(AcceptOneAsync(listener, token));
+        }
         while (!token.IsCancellationRequested)
         {
-            TcpClient client;
-            try
+            Task<AcceptResult> finished = await Task.WhenAny(pending).ConfigureAwait(false);
+            pending.Remove(finished);
+            AcceptResult result = await finished.ConfigureAwait(false);
+            if (result.Client is not null)
             {
-                client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
+                TcpClient client = result.Client;
+                _ = Task.Run(() => HandleClientAsync(client), CancellationToken.None);
             }
-            catch (OperationCanceledException)
+            if (!result.Failed)
             {
-                break;
+                // 单次 accept 失败（SocketException）后重新挂上该监听器
+                pending.Add(AcceptOneAsync(result.Listener, token));
             }
-            catch (ObjectDisposedException)
+            else if (pending.Count == 0)
             {
-                break;
+                break; // 全部监听器都已失效
             }
-            catch (SocketException)
-            {
-                if (token.IsCancellationRequested) break;
-                continue;
-            }
-            _ = Task.Run(() => HandleClientAsync(client), CancellationToken.None);
         }
+    }
+
+    private async Task<AcceptResult> AcceptOneAsync(TcpListener listener, CancellationToken token)
+    {
+        try
+        {
+            TcpClient client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
+            return new AcceptResult(listener, client, false);
+        }
+        catch (OperationCanceledException)
+        {
+            return new AcceptResult(listener, null, true);
+        }
+        catch (ObjectDisposedException)
+        {
+            return new AcceptResult(listener, null, true);
+        }
+        catch (SocketException)
+        {
+            return new AcceptResult(listener, null, token.IsCancellationRequested);
+        }
+    }
+
+    private readonly struct AcceptResult
+    {
+        public AcceptResult(TcpListener listener, TcpClient? client, bool failed)
+        {
+            Listener = listener;
+            Client = client;
+            Failed = failed;
+        }
+
+        public TcpListener Listener { get; }
+        public TcpClient? Client { get; }
+        public bool Failed { get; }
     }
 
     private async Task HandleClientAsync(TcpClient client)
@@ -213,7 +327,11 @@ public sealed class PeerHttpServer : IDisposable
     private void EnsureAuthorized(Request request)
     {
         string token = (_tokenProvider() ?? "").Trim();
-        if (token.Length == 0) return;
+        if (token.Length == 0)
+        {
+            // 未设置配对令牌 = 不开放写入权限：拒绝所有来稿
+            throw new PeerHttpException(401, "电脑端尚未设置配对令牌，请在「设置 → 局域网同步」里填写后再开启监听");
+        }
         if (!request.Headers.TryGetValue("Authorization", out string? header))
         {
             throw new PeerHttpException(401, "需要配对令牌");
@@ -225,7 +343,11 @@ public sealed class PeerHttpServer : IDisposable
             throw new PeerHttpException(401, "配对令牌格式不正确");
         }
         string supplied = value.Substring(prefix.Length).Trim();
-        if (!string.Equals(supplied, token, StringComparison.Ordinal))
+        byte[] expected = Encoding.UTF8.GetBytes(token);
+        byte[] actual = Encoding.UTF8.GetBytes(supplied);
+        // 定长比较避免时序侧信道；长度不同也走同一条拒绝路径
+        bool matched = expected.Length == actual.Length && CryptographicOperations.FixedTimeEquals(expected, actual);
+        if (!matched)
         {
             throw new PeerHttpException(401, "配对令牌不正确");
         }
@@ -393,10 +515,56 @@ public sealed class PeerHttpServer : IDisposable
         stream.Flush();
     }
 
-    /// <summary>本机可用于局域网访问的地址列表（无局域网地址时回退 127.0.0.1）。</summary>
+    /// <summary>本机可用于局域网访问的地址列表（无局域网地址时回退 127.0.0.1）。对外行为保持不变。</summary>
     public static List<string> LocalAddresses(int port)
     {
         var result = new List<string>();
+        foreach (IPAddress address in EnumerateUpIpv4Addresses())
+        {
+            string ip = address.ToString();
+            if (ip.StartsWith("169.254.", StringComparison.Ordinal)) continue;
+            string url = "http://" + ip + ":" + port;
+            if (!result.Contains(url)) result.Add(url);
+        }
+        if (result.Count == 0) result.Add("http://127.0.0.1:" + port);
+        result.Sort(StringComparer.Ordinal);
+        return result;
+    }
+
+    /// <summary>本机私有网段（10.0.0.0/8、172.16.0.0/12、192.168.0.0/16）的 IPv4 地址。</summary>
+    public static List<IPAddress> PrivateLocalAddresses()
+    {
+        var result = new List<IPAddress>();
+        foreach (IPAddress address in EnumerateUpIpv4Addresses())
+        {
+            if (IsPrivateIPv4(address)) result.Add(address);
+        }
+        return result;
+    }
+
+    /// <summary>监听时尝试绑定的地址集合：私有网段地址 + 本机回环（回环仅本机可达，不对外暴露）。</summary>
+    public static List<IPAddress> BindCandidates()
+    {
+        List<IPAddress> result = PrivateLocalAddresses();
+        result.Add(IPAddress.Loopback);
+        return result;
+    }
+
+    /// <summary>是否为 RFC1918 私有网段 IPv4 地址（10/8、172.16-31/12、192.168/16）。</summary>
+    public static bool IsPrivateIPv4(IPAddress address)
+    {
+        if (address.AddressFamily != AddressFamily.InterNetwork) return false;
+        byte[] bytes = address.GetAddressBytes();
+        if (bytes[0] == 10) return true;
+        if (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) return true;
+        if (bytes[0] == 192 && bytes[1] == 168) return true;
+        return false;
+    }
+
+    /// <summary>枚举处于 Up 状态、非回环接口的 IPv4 单播地址。</summary>
+    private static List<IPAddress> EnumerateUpIpv4Addresses()
+    {
+        var result = new List<IPAddress>();
         try
         {
             foreach (NetworkInterface ni in NetworkInterface.GetAllNetworkInterfaces())
@@ -406,19 +574,14 @@ public sealed class PeerHttpServer : IDisposable
                 foreach (UnicastIPAddressInformation ua in ni.GetIPProperties().UnicastAddresses)
                 {
                     if (ua.Address.AddressFamily != AddressFamily.InterNetwork) continue;
-                    string ip = ua.Address.ToString();
-                    if (ip.StartsWith("169.254.", StringComparison.Ordinal)) continue;
-                    string url = "http://" + ip + ":" + port;
-                    if (!result.Contains(url)) result.Add(url);
+                    if (!result.Contains(ua.Address)) result.Add(ua.Address);
                 }
             }
         }
         catch (Exception)
         {
-            // 网络接口枚举失败时回退本机地址
+            // 网络接口枚举失败时按空列表处理
         }
-        if (result.Count == 0) result.Add("http://127.0.0.1:" + port);
-        result.Sort(StringComparer.Ordinal);
         return result;
     }
 

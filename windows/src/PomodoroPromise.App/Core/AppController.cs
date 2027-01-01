@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using PomodoroPromise.Domain;
@@ -32,6 +33,8 @@ public sealed class AppController
 
         AppState? loaded = _store.Load();
         State = loaded ?? _rules.CreateInitialState();
+        // 老状态补一个空的按天归档容器（与 Android 端 dispatch 的 ensureDayArchive 同口径）
+        AppService.EnsureDayArchive(State);
         if (loaded is null)
         {
             _rules.EnsureCurrentDay(State);
@@ -95,11 +98,13 @@ public sealed class AppController
         if (UpdateLedger(seedMissingAsBaseline)) _ledgerStore.Save(_ledger);
     }
 
-    /// <summary>读路径：惰性日切 + 惰性结算。</summary>
+    /// <summary>读路径：惰性日切 + 惰性结算 + 系统自动安排今天。</summary>
     private bool Prepare()
     {
         bool dirty = false;
+        if (AppService.EnsureDayArchive(State)) dirty = true;
         if (_rules.EnsureCurrentDay(State)) dirty = true;
+        if (ApplyAutoArrange()) dirty = true;
         if (_timer.SettleIfDue(State))
         {
             dirty = true;
@@ -115,6 +120,39 @@ public sealed class AppController
         return dirty;
     }
 
+    /// <summary>
+    /// 系统自动安排今天（对齐 Android LocalEndpoints.handle：每次请求处理完都重排今天的承诺表）。
+    /// 返回状态是否被改动；改动才需要落盘并给账本打时间戳。
+    /// </summary>
+    private bool ApplyAutoArrange()
+    {
+        string before = AutoArrangeSignature(State);
+        _rules.AutoArrangeToday(State);
+        return !string.Equals(before, AutoArrangeSignature(State), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 自动安排会动的字段的指纹：今天的承诺表（顺序 + 完成态 + 已消耗格）、当前活动、活动的归属日期。
+    /// 只比这些字段，不必每次都为整份状态算一次 JSON。
+    /// </summary>
+    private static string AutoArrangeSignature(AppState state)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(state.Today?.CurrentActivityId ?? "").Append('|');
+        foreach (CommittedEntry e in state.Today?.Committed ?? new List<CommittedEntry>())
+        {
+            sb.Append(e.ActivityId).Append(':')
+              .Append(e.Completed ? '1' : '0').Append(':')
+              .Append(e.Used).Append(',');
+        }
+        sb.Append('#');
+        foreach (ActivityItem a in state.ActivityList ?? new List<ActivityItem>())
+        {
+            sb.Append(a.Id).Append(':').Append(a.CommittedOn ?? "").Append(',');
+        }
+        return sb.ToString();
+    }
+
     /// <summary>写操作：执行 → 刷新今日记录 → 原子落盘 → 账本打时间戳 → 通知视图。</summary>
     public T? Mutate<T>(Func<AppService, AppState, T> action)
     {
@@ -122,6 +160,7 @@ public sealed class AppController
         {
             Prepare();
             T? result = action(_service, State);
+            ApplyAutoArrange();
             Rules.RefreshTodayRecord(State);
             _store.Save(State);
             RecordLedger(false);

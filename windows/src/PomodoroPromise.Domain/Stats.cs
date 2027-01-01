@@ -86,8 +86,12 @@ public sealed class Stats
         return BuildRope(state, AvgDailyPomodoros(state, 7));
     }
 
-    private RopeStats BuildRope(AppState state, double drum)
+    /// <summary>
+    /// 鼓-缓冲区-绳子（鼓的取值显式传入）。对齐 Java Stats.buildRope(state, drum)。
+    /// </summary>
+    public RopeStats BuildRope(AppState state, double drum)
     {
+        if (double.IsNaN(drum) || double.IsInfinity(drum)) drum = 0;
         Settings settings = state.Settings ?? new Settings();
         int buffer = 0;
         foreach (ActivityItem a in state.ActivityList)
@@ -112,6 +116,15 @@ public sealed class Stats
             TodayPomodoros = state.Today.PomodorosCompleted,
             HasHistory = state.Records.Count > 0
         };
+    }
+
+    /// <summary>
+    /// 日流量（最近 6 个已完成自然日（不含当日）的日均产能，保留 1 位小数）。
+    /// 对齐 Java Stats.dailyFlow(state)。
+    /// </summary>
+    public double DailyFlow(AppState state)
+    {
+        return JsMath.Round(AvgDailyPomodoros(state, 7) * 10) / 10;
     }
 
     /// <summary>累计完成番茄钟数（含今日，不重复计今日记录）。</summary>
@@ -167,13 +180,9 @@ public sealed class Stats
         };
     }
 
-    /// <summary>ISO 字符串 → Unix 毫秒（对齐 JavaScript new Date(iso).getTime()）。</summary>
-    public static long ParseIsoMs(string iso)
-    {
-        DateTimeOffset dto = DateTimeOffset.Parse(
-            iso,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
-        return dto.ToUnixTimeMilliseconds();
-    }
+    /// <summary>
+    /// ISO 字符串 → Unix 毫秒（对齐 JavaScript new Date(iso).getTime()）。
+    /// 解析失败返回 0（与 Java Rules.parseIso 同口径，不再抛 FormatException）。
+    /// </summary>
+    public static long ParseIsoMs(string iso) => Rules.ParseIso(iso);
 }

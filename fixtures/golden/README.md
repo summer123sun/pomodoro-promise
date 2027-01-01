@@ -19,6 +19,15 @@
   `a`/`b` 为信封或 `null`，`expected` 为对称合并结果信封。冻结时已断言交换律与幂等性。
 - `snapshot-vectors.json`：快照级对称合并向量，每项 `{ id, local, remote, expected }`；
   `local`/`remote`/`expected` 为 `{ path: envelope }` 映射。冻结时同样断言交换律与幂等性。
+- `core-cases-autoarrange.json`：批次2b 追加的业务用例（输入）。
+  - 结构与 `core-cases.json` 相同；36 例 / 12 个状态，`clock` 固定为 `2026-12-30T04:00:00.000Z`。
+  - 覆盖 op：`rules.autoArrangeToday`、`rules.sortedCommitted`、`rules.categoryOf`、`rules.archiveDay`、
+    `rules.snapshotCommitted`、`rules.archivedCommitted`、`rules.consumedSlots`、`rules.reservedSlots`、
+    `api.todayDay`、`stats.buildRope`、`stats.dailyFlow`、`stats.shiftDate`、`stats.totalPomodoros`、
+    `api.settingsImport`。
+  - 12 个状态里 11 个带 `dayArchive` 键、1 个不带（覆盖「没有归档键就不写入」的分支）。
+- `core-expected-autoarrange.json`：`core-cases-autoarrange.json` 逐例的期望输出数组。
+  **期望值由 Android（Java）侧产出，Java 是权威语义**；C# 必须逐字节一致。
 - 各 JSON 文件内的 `_comment` 为阶段0 生成时写入的历史说明（含旧生成脚本名），属冻结内容，不回改。
 
 ## 归一化规则（比较前对 C# / Java 实际输出执行）
@@ -75,12 +84,16 @@
 ## 生成与维护（阶段4 起：静态冻结）
 
 - 生成链已随阶段4 移除：`tools/golden/generate.js`、`tools/golden/symmetric-merge.js`、
-  `windows/tools/parity/` 与旧 `server/` 均不在仓库中。本目录四类夹具**只读冻结**，不再由脚本重新生成；
+  `windows/tools/parity/` 与旧 `server/` 均不在仓库中。本目录四类冻结夹具**只读冻结**，不再由脚本重新生成；
+  批次2b 起新增的 `core-cases-autoarrange.json` / `core-expected-autoarrange.json` 是一对**只追加**的用例
+  （期望值由 Java 侧产出），既有四个文件零字节改动；
   如需查阅旧生成链，可从阶段0~3 的 git 历史（提交 `9ceb9d5`、`b226f21`、`89805d3`、`eaa4a04`）取回。
 - 回放方：
-  - Windows：`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs` 回放 `core-cases.json` + `core-expected.json`；
+  - Windows：`windows/tests/PomodoroPromise.Domain.Tests/GoldenTests.cs` 回放 `core-cases.json` + `core-expected.json`
+    与 `core-cases-autoarrange.json` + `core-expected-autoarrange.json`（两个用例集各一个测试方法）；
     `SymmetricMergeTests.cs` 回放 `merge-vectors.json` 与 `snapshot-vectors.json`。
-  - Android：`android/app/src/test/java/com/xy/promisepromise/GoldenCoreTest.java` 回放 68 个业务用例；
+  - Android：`android/app/src/test/java/com/xy/promisepromise/GoldenCoreTest.java` 回放 68 个业务用例
+    与批次2b 追加的 36 个用例（两个用例集各一个测试方法）；
     `sync/SymmetricMergeTest.java` 回放 25 条合并向量 + 4 条快照向量，并单独验证 canonical 决胜与数值 deepEqual。
 - 两个平台单测通过 `android/app/build.gradle` 的测试资源目录直接引用 `fixtures/golden`（Android）与仓库相对路径（Windows），
   **不得修改夹具内容以迁就实现**；夹具变更只允许追加新用例文件，不动既有向量。

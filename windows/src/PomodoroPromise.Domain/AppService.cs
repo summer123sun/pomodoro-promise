@@ -130,6 +130,21 @@ public sealed class TodayRecordRow
     [JsonPropertyName("live")] public bool Live { get; set; }
 }
 
+/// <summary>
+/// 某一天的承诺明细与聚合量（只读）。对齐 Java LocalEndpoints.todayDay(state, date)。
+/// 今天取活数据（today.committed），历史取 dayArchive 里的快照，未来没有归档即为空。
+/// </summary>
+public sealed class TodayDayResult
+{
+    [JsonPropertyName("ok")] public bool Ok { get; set; } = true;
+    [JsonPropertyName("date")] public string Date { get; set; } = "";
+    [JsonPropertyName("committed")] public List<ArchivedEntry> Committed { get; set; } = new();
+    [JsonPropertyName("isToday")] public bool IsToday { get; set; }
+    [JsonPropertyName("pomodoros")] public int Pomodoros { get; set; }
+    [JsonPropertyName("estimateError")] public int EstimateError { get; set; }
+    [JsonPropertyName("reestimates")] public int Reestimates { get; set; }
+}
+
 public sealed class RecordsListResult
 {
     [JsonPropertyName("ok")] public bool Ok { get; set; } = true;
@@ -448,7 +463,63 @@ public sealed class AppService
     /// <summary>日流量（最近 6 个已完成自然日（不含当日）的日均产能，保留 1 位小数）。</summary>
     public double DailyFlow(AppState state)
     {
-        return JsMath.Round(_stats.AvgDailyPomodoros(state, 7) * 10) / 10;
+        return _stats.DailyFlow(state);
+    }
+
+    /// <summary>
+    /// 老状态升级：补一个空的按天归档容器（本地扩展字段，不参与同步）。
+    /// 对齐 Java LocalEndpoints.dispatch 里的 ensureDayArchive。
+    /// </summary>
+    public static bool EnsureDayArchive(AppState state)
+    {
+        if (state.DayArchive is not null) return false;
+        state.DayArchive = new Dictionary<string, List<ArchivedEntry>>();
+        return true;
+    }
+
+    /// <summary>
+    /// 取某一天的承诺明细与聚合量（只读）：
+    /// 今天取活数据（today.committed 的快照），历史取 dayArchive 里的快照，未来没有归档即为空。
+    /// 对齐 Java LocalEndpoints.todayDay(state, date)。
+    /// </summary>
+    public TodayDayResult TodayDay(AppState state, string? date)
+    {
+        string day = string.IsNullOrEmpty(date) || date.Trim().Length == 0
+            ? _rules.LocalDate()
+            : date.Trim();
+        bool isToday = day == _rules.LocalDate();
+
+        List<ArchivedEntry> committed;
+        int pomodoros;
+        int estimateError;
+        int reestimates;
+        if (isToday)
+        {
+            var live = state.Today?.Committed;
+            committed = Rules.SnapshotCommitted(state, live, day);
+            pomodoros = state.Today?.PomodorosCompleted ?? 0;
+            estimateError = Rules.ComputeEstimateError(live);
+            reestimates = Rules.CountReestimates(live);
+        }
+        else
+        {
+            committed = Rules.ArchivedCommitted(state, day);
+            RecordRow? record = Rules.RecordFor(state, day);
+            pomodoros = record?.Pomodoros ?? 0;
+            estimateError = record?.EstimateError ?? 0;
+            reestimates = record?.Reestimates ?? 0;
+        }
+
+        return new TodayDayResult
+        {
+            Ok = true,
+            Date = day,
+            Committed = committed,
+            IsToday = isToday,
+            Pomodoros = pomodoros,
+            EstimateError = estimateError,
+            Reestimates = reestimates
+        };
     }
 
     // ---------------- timer ----------------
@@ -675,6 +746,10 @@ public sealed class AppService
         if (parsed.Today is not null) fresh.Today = parsed.Today;
         fresh.Records = parsed.Records ?? new List<RecordRow>();
         if (parsed.Timer is not null) fresh.Timer = parsed.Timer;
+        // 按天归档（本机扩展字段）与未识别的顶层字段都要原样带过来：
+        // 导入是「整体覆盖」，丢掉字段会让两端往返备份后形状不同。
+        fresh.DayArchive = parsed.DayArchive;
+        fresh.ExtensionData = parsed.ExtensionData;
         _rules.EnsureCurrentDay(fresh);
 
         state.Version = fresh.Version;
@@ -683,6 +758,8 @@ public sealed class AppService
         state.Today = fresh.Today;
         state.Records = fresh.Records;
         state.Timer = fresh.Timer;
+        state.DayArchive = fresh.DayArchive;
+        state.ExtensionData = fresh.ExtensionData;
 
         return new ImportResult { Ok = true, Imported = true };
     }

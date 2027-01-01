@@ -12,6 +12,7 @@ import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.json.Json;
 import com.xy.promisepromise.json.JsonWriter;
 import com.xy.promisepromise.local.LocalEndpoints;
+import com.xy.promisepromise.model.J;
 
 import org.junit.Test;
 
@@ -80,11 +81,21 @@ public class GoldenCoreTest {
         }
     }
 
-    @SuppressWarnings("unchecked")
     @Test
     public void 核心用例与共享golden夹具逐字节一致() throws Exception {
-        Map<String, Object> doc = Json.parseObject(readResource("/golden/core-cases.json"));
-        List<Object> expectedList = (List<Object>) Json.parse(readResource("/golden/core-expected.json"));
+        runGolden("/golden/core-cases.json", "/golden/core-expected.json");
+    }
+
+    /** 批次2b 新增：自动安排 / 按天归档 / 分类 / 展示排序 / TodayDay / 统计入口。 */
+    @Test
+    public void 自动安排与归档用例与共享golden夹具逐字节一致() throws Exception {
+        runGolden("/golden/core-cases-autoarrange.json", "/golden/core-expected-autoarrange.json");
+    }
+
+    @SuppressWarnings("unchecked")
+    private void runGolden(String casesResource, String expectedResource) {
+        Map<String, Object> doc = Json.parseObject(readResource(casesResource));
+        List<Object> expectedList = (List<Object>) Json.parse(readResource(expectedResource));
         Map<String, Object> expectedById = new HashMap<String, Object>();
         for (Object o : expectedList) {
             Map<String, Object> e = Values.asMap(o);
@@ -322,6 +333,75 @@ public class GoldenCoreTest {
         if ("api.settingsUpdate".equals(op)) return stripState(ctx.endpoints.settingsUpdate(state, bodyOf(args)));
         if ("api.settingsImport".equals(op)) return stripState(ctx.endpoints.settingsImport(state, bodyOf(args)));
 
+        if ("rules.archiveDay".equals(op)) {
+            ctx.rules.archiveDay(state, Values.strOrNull(args, "date"));
+            return UNDEFINED;
+        }
+        if ("rules.snapshotCommitted".equals(op)) {
+            return ctx.rules.snapshotCommitted(state, committedOf(state), Values.strOrNull(args, "date"));
+        }
+        if ("rules.categoryOf".equals(op)) {
+            return Rules.categoryOf(Values.truthy(args.get("unplanned")),
+                    Values.strOrNull(args, "deadline"), Values.strOrNull(args, "refDate"));
+        }
+        if ("rules.archivedCommitted".equals(op)) {
+            return Rules.archivedCommitted(state, Values.strOrNull(args, "date"));
+        }
+        if ("rules.autoArrangeToday".equals(op)) {
+            ctx.rules.autoArrangeToday(state);
+            return UNDEFINED;
+        }
+        if ("rules.sortedCommitted".equals(op)) {
+            List<Object> ids = new ArrayList<Object>();
+            for (com.xy.promisepromise.model.CommittedEntry e
+                    : Rules.sortedCommitted(modelEntries(state), modelActivities(state))) {
+                ids.add(e.activityId);
+            }
+            return ids;
+        }
+        if ("rules.consumedSlots".equals(op)) {
+            return Values.L(Rules.consumedSlots(Values.asMap(args.get("entry"))));
+        }
+        if ("rules.reservedSlots".equals(op)) {
+            return Values.L(Rules.reservedSlots(Values.asMap(args.get("entry"))));
+        }
+        if ("stats.buildRope".equals(op)) return ctx.stats.buildRope(state, args.get("drum"));
+        if ("stats.dailyFlow".equals(op)) return ctx.stats.dailyFlow(state);
+        if ("stats.shiftDate".equals(op)) {
+            return Stats.shiftDate(Values.str(args, "date", ""), (int) Values.lng(args, "deltaDays", 0));
+        }
+        if ("api.todayDay".equals(op)) {
+            return stripState(ctx.endpoints.todayDay(state, Values.strOrNull(args, "date")));
+        }
+
         throw new IllegalArgumentException("unknown op in golden: " + op);
+    }
+
+    /** 状态里的今日承诺 → 展示层模型（供 sortedCommitted 用）。 */
+    private static List<com.xy.promisepromise.model.CommittedEntry> modelEntries(Map<String, Object> state) {
+        List<com.xy.promisepromise.model.CommittedEntry> out =
+                new ArrayList<com.xy.promisepromise.model.CommittedEntry>();
+        List<Object> raw = committedOf(state);
+        if (raw != null) {
+            for (Object o : raw) {
+                Map<String, Object> m = Values.asMap(o);
+                if (m != null) out.add(com.xy.promisepromise.model.CommittedEntry.fromJson(J.of(m)));
+            }
+        }
+        return out;
+    }
+
+    /** 状态里的活动清单 → 展示层模型（供 sortedCommitted 用）。 */
+    private static List<com.xy.promisepromise.model.ActivityItem> modelActivities(Map<String, Object> state) {
+        List<com.xy.promisepromise.model.ActivityItem> out =
+                new ArrayList<com.xy.promisepromise.model.ActivityItem>();
+        List<Object> raw = Values.asList(state.get("activityList"));
+        if (raw != null) {
+            for (Object o : raw) {
+                Map<String, Object> m = Values.asMap(o);
+                if (m != null) out.add(com.xy.promisepromise.model.ActivityItem.fromJson(J.of(m)));
+            }
+        }
+        return out;
     }
 }

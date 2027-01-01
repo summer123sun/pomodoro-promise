@@ -1,0 +1,4781 @@
+[
+  {
+    "id": "archive-day-writes-snapshot",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {
+        "2026-12-30": [
+          {
+            "activityId": "<ID#1>",
+            "category": "today",
+            "completed": false,
+            "deadline": "2026-12-30",
+            "reserved": 2,
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "category": "unplanned",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "整理桌面",
+            "used": 0
+          }
+        ]
+      },
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "archive-day-keeps-other-days",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {
+        "2026-12-29": [
+          {
+            "activityId": "<ID#5>",
+            "category": "today",
+            "completed": true,
+            "deadline": "2026-12-29",
+            "reserved": 3,
+            "title": "上周周报",
+            "used": 2
+          },
+          {
+            "activityId": "<ID#6>",
+            "category": "anytime",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "随手记",
+            "used": 0
+          }
+        ],
+        "2026-12-30": [
+          {
+            "activityId": "<ID#1>",
+            "category": "today",
+            "completed": false,
+            "deadline": "2026-12-30",
+            "reserved": 2,
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "category": "unplanned",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "整理桌面",
+            "used": 0
+          }
+        ]
+      },
+      "records": [
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "archive-day-no-container-no-write",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "archive-day-empty-date-noop",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "snapshot-committed-fields",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      {
+        "activityId": "<ID#1>",
+        "category": "today",
+        "completed": false,
+        "deadline": "2026-12-30",
+        "reserved": 2,
+        "title": "写周报",
+        "used": 1
+      },
+      {
+        "activityId": "<ID#2>",
+        "category": "unplanned",
+        "completed": false,
+        "deadline": null,
+        "reserved": 1,
+        "title": "整理桌面",
+        "used": 0
+      }
+    ]
+  },
+  {
+    "id": "snapshot-committed-categories",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "b_1",
+          "title": "今天到期",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "b_2",
+          "title": "下月到期",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "b_3",
+          "title": "计划外插单",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "b_4",
+          "title": "已经逾期",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "b_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "今天到期",
+            "used": 0
+          },
+          {
+            "activityId": "b_2",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "下月到期",
+            "used": 0
+          },
+          {
+            "activityId": "b_3",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "计划外插单",
+            "used": 0
+          },
+          {
+            "activityId": "b_4",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "已经逾期",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      {
+        "activityId": "b_1",
+        "category": "today",
+        "completed": false,
+        "deadline": "2026-12-30",
+        "reserved": 2,
+        "title": "今天到期",
+        "used": 0
+      },
+      {
+        "activityId": "b_2",
+        "category": "planned",
+        "completed": false,
+        "deadline": "2026-12-31",
+        "reserved": 1,
+        "title": "下月到期",
+        "used": 0
+      },
+      {
+        "activityId": "b_3",
+        "category": "unplanned",
+        "completed": false,
+        "deadline": null,
+        "reserved": 1,
+        "title": "计划外插单",
+        "used": 0
+      },
+      {
+        "activityId": "b_4",
+        "category": "anytime",
+        "completed": false,
+        "deadline": "2026-12-29",
+        "reserved": 1,
+        "title": "已经逾期",
+        "used": 0
+      }
+    ]
+  },
+  {
+    "id": "snapshot-committed-empty",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": []
+  },
+  {
+    "id": "category-of-unplanned",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "unplanned"
+  },
+  {
+    "id": "category-of-deadline-is-today",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "today"
+  },
+  {
+    "id": "category-of-deadline-later",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "planned"
+  },
+  {
+    "id": "category-of-deadline-earlier",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "anytime"
+  },
+  {
+    "id": "category-of-no-deadline",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "anytime"
+  },
+  {
+    "id": "archived-committed-hit",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {
+        "2026-12-29": [
+          {
+            "activityId": "<ID#5>",
+            "category": "today",
+            "completed": true,
+            "deadline": "2026-12-29",
+            "reserved": 3,
+            "title": "上周周报",
+            "used": 2
+          },
+          {
+            "activityId": "<ID#6>",
+            "category": "anytime",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "随手记",
+            "used": 0
+          }
+        ]
+      },
+      "records": [
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      {
+        "activityId": "<ID#5>",
+        "category": "today",
+        "completed": true,
+        "deadline": "2026-12-29",
+        "reserved": 3,
+        "title": "上周周报",
+        "used": 2
+      },
+      {
+        "activityId": "<ID#6>",
+        "category": "anytime",
+        "completed": false,
+        "deadline": null,
+        "reserved": 1,
+        "title": "随手记",
+        "used": 0
+      }
+    ]
+  },
+  {
+    "id": "archived-committed-miss",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {
+        "2026-12-29": [
+          {
+            "activityId": "<ID#5>",
+            "category": "today",
+            "completed": true,
+            "deadline": "2026-12-29",
+            "reserved": 3,
+            "title": "上周周报",
+            "used": 2
+          },
+          {
+            "activityId": "<ID#6>",
+            "category": "anytime",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "随手记",
+            "used": 0
+          }
+        ]
+      },
+      "records": [
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": []
+  },
+  {
+    "id": "archived-committed-no-container",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": []
+  },
+  {
+    "id": "auto-arrange-adds-candidates",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": "2026-12-30",
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "c_1",
+          "title": "今天到期",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-30",
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "c_2",
+          "title": "计划外插单",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "c_3",
+          "title": "明天到期",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "c_4",
+          "title": "没有期限",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "c_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "今天到期",
+            "used": 0
+          },
+          {
+            "activityId": "c_2",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "计划外插单",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "c_1",
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "auto-arrange-keeps-progress",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": "2026-12-30",
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          },
+          {
+            "activityId": "<ID#3>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "交报表",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "<ID#3>",
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "auto-arrange-removes-outdated",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": "2026-12-30",
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "d_1",
+          "title": "今天到期",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "d_2",
+          "title": "推到明天",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "d_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "今天到期",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "d_1",
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "auto-arrange-timer-running-keeps-current",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "e_1",
+          "title": "推到明天",
+          "unplanned": false
+        },
+        {
+          "committedOn": "2026-12-30",
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "e_2",
+          "title": "今天到期",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "running",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "e_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "推到明天",
+            "used": 0
+          },
+          {
+            "activityId": "e_2",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "今天到期",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "e_1",
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "auto-arrange-keeps-completed-and-used",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "g_1",
+          "title": "推到明天",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "g_2",
+          "title": "已经做完",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "g_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              }
+            ],
+            "title": "推到明天",
+            "used": 1
+          },
+          {
+            "activityId": "g_2",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "已经做完",
+            "used": 0
+          }
+        ],
+        "currentActivityId": "g_1",
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    }
+  },
+  {
+    "id": "sorted-committed-order",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "f_1",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "f_2",
+          "title": "下周再说",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "f_3",
+          "title": "整理桌面",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "f_4",
+          "title": "随时可做",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "f_5",
+          "title": "AAA 优先",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "f_6",
+          "title": "已经做完",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "f_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 0
+          },
+          {
+            "activityId": "f_2",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "下周再说",
+            "used": 0
+          },
+          {
+            "activityId": "f_3",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          },
+          {
+            "activityId": "f_4",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "随时可做",
+            "used": 0
+          },
+          {
+            "activityId": "f_5",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "AAA 优先",
+            "used": 0
+          },
+          {
+            "activityId": "f_6",
+            "completed": true,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "已经做完",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      "f_5",
+      "f_3",
+      "f_1",
+      "f_2",
+      "f_4",
+      "f_6"
+    ]
+  },
+  {
+    "id": "sorted-committed-missing-activity",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "h_1",
+          "title": "今天到期",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "h_1",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "今天到期",
+            "used": 0
+          },
+          {
+            "activityId": "h_gone",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "活动已删除",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": [
+      "h_1",
+      "h_gone"
+    ]
+  },
+  {
+    "id": "today-day-today",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "committed": [
+        {
+          "activityId": "<ID#1>",
+          "category": "today",
+          "completed": false,
+          "deadline": "2026-12-30",
+          "reserved": 2,
+          "title": "写周报",
+          "used": 1
+        },
+        {
+          "activityId": "<ID#2>",
+          "category": "unplanned",
+          "completed": false,
+          "deadline": null,
+          "reserved": 1,
+          "title": "整理桌面",
+          "used": 0
+        }
+      ],
+      "date": "2026-12-30",
+      "estimateError": 0,
+      "isToday": true,
+      "ok": true,
+      "pomodoros": 3,
+      "reestimates": 0
+    }
+  },
+  {
+    "id": "today-day-history",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {
+        "2026-12-29": [
+          {
+            "activityId": "<ID#5>",
+            "category": "today",
+            "completed": true,
+            "deadline": "2026-12-29",
+            "reserved": 3,
+            "title": "上周周报",
+            "used": 2
+          },
+          {
+            "activityId": "<ID#6>",
+            "category": "anytime",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "随手记",
+            "used": 0
+          }
+        ]
+      },
+      "records": [
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "committed": [
+        {
+          "activityId": "<ID#5>",
+          "category": "today",
+          "completed": true,
+          "deadline": "2026-12-29",
+          "reserved": 3,
+          "title": "上周周报",
+          "used": 2
+        },
+        {
+          "activityId": "<ID#6>",
+          "category": "anytime",
+          "completed": false,
+          "deadline": null,
+          "reserved": 1,
+          "title": "随手记",
+          "used": 0
+        }
+      ],
+      "date": "2026-12-29",
+      "estimateError": 1,
+      "isToday": false,
+      "ok": true,
+      "pomodoros": 5,
+      "reestimates": 0
+    }
+  },
+  {
+    "id": "today-day-future",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {
+        "2026-12-29": [
+          {
+            "activityId": "<ID#5>",
+            "category": "today",
+            "completed": true,
+            "deadline": "2026-12-29",
+            "reserved": 3,
+            "title": "上周周报",
+            "used": 2
+          },
+          {
+            "activityId": "<ID#6>",
+            "category": "anytime",
+            "completed": false,
+            "deadline": null,
+            "reserved": 1,
+            "title": "随手记",
+            "used": 0
+          }
+        ]
+      },
+      "records": [
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 5,
+          "reestimates": 0,
+          "reviewed": true,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "committed": [],
+      "date": "2026-12-31",
+      "estimateError": 0,
+      "isToday": false,
+      "ok": true,
+      "pomodoros": 0,
+      "reestimates": 0
+    }
+  },
+  {
+    "id": "settings-import-preserves-unknown-fields",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "i_1",
+          "title": "导入的活动",
+          "unplanned": false
+        }
+      ],
+      "customField": "保留我",
+      "dayArchive": {
+        "2026-12-29": [
+          {
+            "activityId": "i_9",
+            "category": "today",
+            "completed": true,
+            "deadline": "2026-12-29",
+            "reserved": 2,
+            "title": "导入的归档",
+            "used": 1
+          }
+        ]
+      },
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 0,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "imported": true,
+      "ok": true
+    }
+  },
+  {
+    "id": "stats-total-pomodoros",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [
+        {
+          "date": "2026-12-28",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": false,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 6,
+          "reestimates": 1,
+          "reviewed": false,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 13
+  },
+  {
+    "id": "stats-total-pomodoros-no-records",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 3
+  },
+  {
+    "id": "stats-build-rope-surplus",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "buffer": 7,
+      "bufferDays": 10,
+      "drum": 0.5,
+      "hasHistory": false,
+      "status": "surplus",
+      "target": 5,
+      "todayPomodoros": 3
+    }
+  },
+  {
+    "id": "stats-build-rope-scarce",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": {
+      "buffer": 7,
+      "bufferDays": 10,
+      "drum": 1,
+      "hasHistory": false,
+      "status": "scarce",
+      "target": 10,
+      "todayPomodoros": 3
+    }
+  },
+  {
+    "id": "stats-daily-flow",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [
+        {
+          "date": "2026-12-28",
+          "estimateError": 0,
+          "pomodoros": 4,
+          "reestimates": 0,
+          "reviewed": false,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "estimateError": 1,
+          "pomodoros": 6,
+          "reestimates": 1,
+          "reviewed": false,
+          "stages": {
+            "processed": true,
+            "recorded": true,
+            "tracked": true,
+            "visualized": true
+          }
+        }
+      ],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 5
+  },
+  {
+    "id": "stats-daily-flow-no-history",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 3
+  },
+  {
+    "id": "stats-shift-date-forward",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "2027-01-02"
+  },
+  {
+    "id": "stats-shift-date-backward",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": "2026-11-29"
+  },
+  {
+    "id": "rules-consumed-slots",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 1
+  },
+  {
+    "id": "rules-reserved-slots",
+    "ok": true,
+    "state": {
+      "activityList": [
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-30",
+          "done": false,
+          "doneAt": null,
+          "estimate": 2,
+          "id": "<ID#1>",
+          "title": "写周报",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": null,
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#2>",
+          "title": "整理桌面",
+          "unplanned": true
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-29",
+          "done": false,
+          "doneAt": null,
+          "estimate": 3,
+          "id": "<ID#3>",
+          "title": "交报表",
+          "unplanned": false
+        },
+        {
+          "committedOn": null,
+          "createdAt": "2026-12-30T04:00:00.000Z",
+          "deadline": "2026-12-31",
+          "done": false,
+          "doneAt": null,
+          "estimate": 1,
+          "id": "<ID#4>",
+          "title": "下周再说",
+          "unplanned": false
+        }
+      ],
+      "dayArchive": {},
+      "records": [],
+      "settings": {
+        "bufferDays": 10,
+        "longBreakEvery": 4,
+        "longBreakMinutes": 20,
+        "pomodoroMinutes": 25,
+        "shortBreakMinutes": 5,
+        "soundEnabled": true,
+        "userName": ""
+      },
+      "timer": {
+        "activityId": null,
+        "endsAt": null,
+        "kind": "focus",
+        "minutes": 25,
+        "remainingSeconds": 0,
+        "ringing": false,
+        "settled": null,
+        "startedAt": null,
+        "status": "idle",
+        "voidedCount": 0
+      },
+      "today": {
+        "committed": [
+          {
+            "activityId": "<ID#1>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": true,
+                "kind": "box"
+              },
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "写周报",
+            "used": 1
+          },
+          {
+            "activityId": "<ID#2>",
+            "completed": false,
+            "externalMarks": [],
+            "internalMarks": [],
+            "needsSplit": false,
+            "pendingReestimate": null,
+            "reestimateLevel": 0,
+            "slots": [
+              {
+                "filled": false,
+                "kind": "box"
+              }
+            ],
+            "title": "整理桌面",
+            "used": 0
+          }
+        ],
+        "currentActivityId": null,
+        "date": "2026-12-30",
+        "pomodorosByMinutes": {},
+        "pomodorosCompleted": 3,
+        "unplannedUrgent": []
+      },
+      "version": 1
+    },
+    "value": 1
+  }
+]

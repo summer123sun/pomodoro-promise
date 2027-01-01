@@ -17,6 +17,36 @@ public sealed class AppState
     [JsonPropertyName("today")] public TodayState Today { get; set; } = new();
     [JsonPropertyName("records")] public List<RecordRow> Records { get; set; } = new();
     [JsonPropertyName("timer")] public TimerState Timer { get; set; } = new();
+
+    /// <summary>
+    /// 按天归档的承诺明细（**本机扩展字段**，不参与对等同步；对应 Java Rules.KEY_DAY_ARCHIVE）。
+    /// 键 = 自然日 YYYY-MM-DD，值 = 当天承诺明细的渲染快照。
+    /// 缺省为 null（键不存在）：与 Java 侧一致——只有状态里已经存在该键时才写入归档。
+    /// </summary>
+    [JsonPropertyName("dayArchive")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<ArchivedEntry>>? DayArchive { get; set; }
+
+    /// <summary>
+    /// 未识别的顶层字段原样保留（导入备份时形状不变，避免往返后与对端不同形）。
+    /// System.Text.Json 把这些字段写在**已声明属性之后**，既有键的相对顺序不变。
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? ExtensionData { get; set; }
+}
+
+/// <summary>
+/// 按天归档里的单条承诺快照（只保留渲染需要的字段，对齐 Java Rules.snapshotCommitted）。
+/// </summary>
+public sealed class ArchivedEntry
+{
+    [JsonPropertyName("activityId")] public string ActivityId { get; set; } = "";
+    [JsonPropertyName("title")] public string Title { get; set; } = "";
+    [JsonPropertyName("completed")] public bool Completed { get; set; }
+    [JsonPropertyName("used")] public int Used { get; set; }
+    [JsonPropertyName("reserved")] public int Reserved { get; set; }
+    [JsonPropertyName("category")] public string Category { get; set; } = "";
+    [JsonPropertyName("deadline")] public string? Deadline { get; set; }
 }
 
 public sealed class Settings

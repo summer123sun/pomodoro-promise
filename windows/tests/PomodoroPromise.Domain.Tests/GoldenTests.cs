@@ -37,11 +37,23 @@ public class GoldenTests
     [Fact]
     public void Golden_核心用例与共享夹具逐字节一致()
     {
+        RunGolden("core-cases.json", "core-expected.json");
+    }
+
+    /// <summary>批次2b 新增：自动安排 / 按天归档 / 分类 / 展示排序 / TodayDay / 统计入口。</summary>
+    [Fact]
+    public void Golden_自动安排与归档用例与共享夹具逐字节一致()
+    {
+        RunGolden("core-cases-autoarrange.json", "core-expected-autoarrange.json");
+    }
+
+    private static void RunGolden(string casesFile, string expectedFile)
+    {
         string goldenDir = Path.Combine(AppContext.BaseDirectory, "golden");
         using JsonDocument doc = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(goldenDir, "core-cases.json"), Encoding.UTF8));
+            File.ReadAllText(Path.Combine(goldenDir, casesFile), Encoding.UTF8));
         using JsonDocument expectedDoc = JsonDocument.Parse(
-            File.ReadAllText(Path.Combine(goldenDir, "core-expected.json"), Encoding.UTF8));
+            File.ReadAllText(Path.Combine(goldenDir, expectedFile), Encoding.UTF8));
 
         var expectedById = new Dictionary<string, JsonElement>();
         foreach (JsonElement item in expectedDoc.RootElement.EnumerateArray())
@@ -233,6 +245,24 @@ public class GoldenTests
         return fallback;
     }
 
+    /// <summary>字符串参数：缺失或不是字符串时返回 null（对齐 Java Values.strOrNull）。</summary>
+    private static string? ArgStringOrNull(JsonElement args, string name)
+    {
+        if (args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out JsonElement v)
+            && v.ValueKind == JsonValueKind.String)
+        {
+            return v.GetString();
+        }
+        return null;
+    }
+
+    /// <summary>真值参数：缺失按 false（对齐 Java Values.truthy）。</summary>
+    private static bool ArgTruthy(JsonElement args, string name)
+    {
+        object? v = Arg(args, name);
+        return v is JsonElement e && JsValue.Truthy(e);
+    }
+
     private static double ArgNumber(JsonElement args, string name, double fallback = 0)
     {
         object? v = Arg(args, name);
@@ -339,6 +369,21 @@ public class GoldenTests
                 return Rules.ConsumedSlots(EntryArg(args));
             case "rules.reservedSlots":
                 return Rules.ReservedSlots(EntryArg(args));
+            case "rules.archiveDay":
+                ctx.Rules.ArchiveDay(state, ArgStringOrNull(args, "date"));
+                return Undefined.Instance;
+            case "rules.snapshotCommitted":
+                return Rules.SnapshotCommitted(state, state.Today?.Committed, ArgStringOrNull(args, "date"));
+            case "rules.categoryOf":
+                return Rules.CategoryOf(ArgTruthy(args, "unplanned"), ArgStringOrNull(args, "deadline"), ArgStringOrNull(args, "refDate"));
+            case "rules.archivedCommitted":
+                return Rules.ArchivedCommitted(state, ArgStringOrNull(args, "date"));
+            case "rules.autoArrangeToday":
+                ctx.Rules.AutoArrangeToday(state);
+                return Undefined.Instance;
+            case "rules.sortedCommitted":
+                return Rules.SortedCommitted(state.Today?.Committed, state.ActivityList)
+                    .Select(e => e.ActivityId).ToList();
 
             case "stats.avgDailyPomodoros":
                 return ctx.Stats.AvgDailyPomodoros(state, (int)ArgNumber(args, "days"));
@@ -352,6 +397,12 @@ public class GoldenTests
                 return ctx.Stats.AvgLeadTimeDays(state);
             case "stats.buildStats":
                 return ctx.Stats.BuildStats(state);
+            case "stats.buildRope":
+                return ctx.Stats.BuildRope(state, ArgNumber(args, "drum"));
+            case "stats.dailyFlow":
+                return ctx.Stats.DailyFlow(state);
+            case "stats.shiftDate":
+                return Stats.ShiftDate(ArgString(args, "date"), (int)ArgNumber(args, "deltaDays"));
 
             case "timer.startTimer":
                 return ctx.Timer.StartTimer(state, Body<TimerInput>(args, "payload") ?? new TimerInput());
@@ -416,6 +467,8 @@ public class GoldenTests
                 return ctx.Service.SettingsUpdate(state, Body<SettingsInput>(args, "body"));
             case "api.settingsImport":
                 return ctx.Service.SettingsImport(state, Body<ImportInput>(args, "body"));
+            case "api.todayDay":
+                return ctx.Service.TodayDay(state, ArgStringOrNull(args, "date"));
 
             default:
                 throw new InvalidOperationException("unknown op: " + op);

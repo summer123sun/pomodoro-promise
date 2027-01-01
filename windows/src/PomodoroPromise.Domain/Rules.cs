@@ -101,6 +101,27 @@ public sealed class Rules
     /// <summary>ISO 字符串，对齐 rules.js 的 nowIso()（new Date().toISOString()）。</summary>
     public string NowIso() => _clock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// ISO 字符串 → Unix 毫秒。**解析失败返回 0 且不抛异常**（对齐 Java Rules.parseIso）。
+    /// Java 侧 parseIso 失败时返回 0L，Windows 侧原来会抛 FormatException，两端口径不一致。
+    /// </summary>
+    public static long ParseIso(string? iso)
+    {
+        if (string.IsNullOrEmpty(iso)) return 0;
+        string[] formats = { "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", "yyyy-MM-dd'T'HH:mm:ss'Z'" };
+        foreach (string format in formats)
+        {
+            if (DateTimeOffset.TryParseExact(
+                    iso, format, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out DateTimeOffset parsed))
+            {
+                return parsed.ToUnixTimeMilliseconds();
+            }
+        }
+        return 0;
+    }
+
     /// <summary>对齐 rules.js 的 uid(prefix)。</summary>
     public string Uid(string prefix)
     {
@@ -602,6 +623,7 @@ public sealed class Rules
 
     public static RecordRow? RecordFor(AppState state, string date)
     {
+        if (state.Records is null) return null;
         return state.Records.FirstOrDefault(r => r.Date == date);
     }
 
@@ -627,7 +649,8 @@ public sealed class Rules
     /// <summary>对齐 rules.js 的 upsertRecord：按 date 覆盖合并，不存在则追加。</summary>
     public static RecordRow UpsertRecord(AppState state, RecordRow record)
     {
-        List<RecordRow> list = state.Records;
+        List<RecordRow> list = state.Records ?? new List<RecordRow>();
+        state.Records = list;
         int idx = list.FindIndex(r => r.Date == record.Date);
         if (idx >= 0)
         {
@@ -650,12 +673,15 @@ public sealed class Rules
     /// <summary>关闭一天：把当日数据固化成一条记录（保留已有的 reviewed / stages）。</summary>
     public RecordRow FinalizeDay(AppState state)
     {
-        TodayState day = state.Today;
-        RecordRow? existing = RecordFor(state, day.Date);
-        RecordRow record = existing ?? NewRecord(day.Date);
-        record.Pomodoros = day.PomodorosCompleted;
-        record.EstimateError = ComputeEstimateError(day.Committed);
-        record.Reestimates = CountReestimates(day.Committed);
+        TodayState? day = state.Today;
+        string date = day?.Date ?? "";
+        // 关闭一天前先按天归档（只有状态里已有 dayArchive 键时才写）
+        ArchiveDay(state, date);
+        RecordRow? existing = RecordFor(state, date);
+        RecordRow record = existing ?? NewRecord(date);
+        record.Pomodoros = day?.PomodorosCompleted ?? 0;
+        record.EstimateError = ComputeEstimateError(day?.Committed);
+        record.Reestimates = CountReestimates(day?.Committed);
         UpsertRecord(state, record);
         return record;
     }
@@ -672,10 +698,10 @@ public sealed class Rules
         if (state.Today.Date == today) return false;
 
         FinalizeDay(state);
-        string prevDate = state.Today.Date;
+        string prevDate = state.Today.Date ?? "";
         state.Today = NewTodayState(today);
-        state.Timer.VoidedCount = 0;
-        foreach (ActivityItem a in state.ActivityList)
+        if (state.Timer is not null) state.Timer.VoidedCount = 0;
+        foreach (ActivityItem a in state.ActivityList ?? new List<ActivityItem>())
         {
             if (a.CommittedOn == prevDate) a.CommittedOn = null;
         }
@@ -685,12 +711,282 @@ public sealed class Rules
     /// <summary>今天的记录行（若已建立则同步最新数据）。</summary>
     public static RecordRow? RefreshTodayRecord(AppState state)
     {
-        string date = state.Today.Date;
+        if (state.Today is null) return null;
+        string date = state.Today.Date ?? "";
         RecordRow? existing = RecordFor(state, date);
         if (existing is null) return null;
         existing.Pomodoros = state.Today.PomodorosCompleted;
         existing.EstimateError = ComputeEstimateError(state.Today.Committed);
         existing.Reestimates = CountReestimates(state.Today.Committed);
         return existing;
+    }
+
+    // ---------------- 按天归档（本机扩展字段，不参与对等同步） ----------------
+
+    /// <summary>按天归档的承诺明细在状态里的键（对齐 Java Rules.KEY_DAY_ARCHIVE）。</summary>
+    public const string KeyDayArchive = "dayArchive";
+
+    /// <summary>承诺明细的分类标记（对齐 Java Rules.CAT_*）。</summary>
+    public const string CatUnplanned = "unplanned";
+    public const string CatToday = "today";
+    public const string CatPlanned = "planned";
+    public const string CatAnytime = "anytime";
+
+    /// <summary>
+    /// 按天归档当天的承诺明细（快照）。
+    /// 只有状态里已经存在 dayArchive 键时才写入：归档是本机扩展字段，
+    /// 共享 golden 夹具等其它来源的状态没有这个键，写进去会破坏与参考引擎一致的 state 形状。
+    /// 对齐 Java Rules.archiveDay(state, date)。
+    /// </summary>
+    public void ArchiveDay(AppState state, string? date)
+    {
+        if (state is null || string.IsNullOrEmpty(date)) return;
+        if (state.DayArchive is null) return;
+        state.DayArchive[date] = SnapshotCommitted(state, state.Today?.Committed, date);
+    }
+
+    /// <summary>
+    /// 承诺明细快照：activityId / title / completed / used / reserved / category / deadline。
+    /// 只留渲染需要的字段，且每项都是新对象，不持有 today.committed 里的可变引用。
+    /// 对齐 Java Rules.snapshotCommitted(state, committed, date)。
+    /// </summary>
+    public static List<ArchivedEntry> SnapshotCommitted(AppState state, IReadOnlyList<CommittedEntry>? committed, string? date)
+    {
+        var snap = new List<ArchivedEntry>();
+        if (committed is null) return snap;
+        foreach (CommittedEntry entry in committed)
+        {
+            string activityId = entry.ActivityId ?? "";
+            ActivityItem? activity = state.ActivityList?.FirstOrDefault(a => a.Id == activityId);
+            bool unplanned = activity is not null && activity.Unplanned;
+            string? deadline = activity is null ? null : StrOrNull(activity.Deadline);
+            snap.Add(new ArchivedEntry
+            {
+                ActivityId = activityId,
+                Title = entry.Title ?? "",
+                Completed = entry.Completed,
+                Used = ConsumedSlots(entry),
+                Reserved = ReservedSlots(entry),
+                Category = CategoryOf(unplanned, deadline, date),
+                Deadline = deadline
+            });
+        }
+        return snap;
+    }
+
+    /// <summary>
+    /// 分类标记：计划外 → 当日（期限等于参照日）→ 计划（期限晚于参照日）→ 随时。
+    /// 对齐 Java Rules.categoryOf(unplanned, deadline, refDate)。
+    /// </summary>
+    public static string CategoryOf(bool unplanned, string? deadline, string? refDate)
+    {
+        if (unplanned) return CatUnplanned;
+        if (StrOrNull(deadline) is null) return CatAnytime;
+        if (refDate is null) return CatAnytime;
+        string d = deadline!.Trim();
+        if (d == refDate) return CatToday;
+        if (string.CompareOrdinal(d, refDate) > 0) return CatPlanned;
+        return CatAnytime;
+    }
+
+    /// <summary>取某日归档的承诺明细快照（没有归档时返回空列表）。对齐 Java Rules.archivedCommitted。</summary>
+    public static List<ArchivedEntry> ArchivedCommitted(AppState state, string? date)
+    {
+        if (state is null || date is null) return new List<ArchivedEntry>();
+        if (state.DayArchive is null) return new List<ArchivedEntry>();
+        return state.DayArchive.TryGetValue(date, out List<ArchivedEntry>? list) && list is not null
+            ? list
+            : new List<ArchivedEntry>();
+    }
+
+    // ---------------- 自动安排今天 ----------------
+
+    /// <summary>
+    /// 自动安排今天要做的事（清单页「今天」板块的数据来源）。对齐 Java Rules.autoArrangeToday。
+    ///
+    /// 口径：
+    ///   - 候选（今天要做）= 未完成 且（计划外 或 期限已到；期限早于今天的算逾期，仍归今天）；
+    ///   - 候选自动进入 today.committed：已有条目原样保留（slots / used / marks / completed 都不动），
+    ///     新条目的字段结构与 commitActivities 一致，活动的 committedOn 记为今天；
+    ///   - 不再属于今天的条目在「未完成 + 没有消耗过 + 不是当前活动」时移出承诺表；
+    ///   - 承诺表保持既有顺序（引擎只回答「谁属于今天」，展示顺序由清单页按期限与预估排）；
+    ///   - 没有当前活动且计时空闲时，当前活动自动设为按期限与预估排在最前的未完成条目；
+    ///   - 计时进行中（running / paused）绝不改当前活动。
+    /// </summary>
+    public void AutoArrangeToday(AppState state)
+    {
+        if (state is null) return;
+        TodayState? todayMap = state.Today;
+        if (todayMap is null) return;
+        string today = (todayMap.Date ?? "").Trim();
+        if (today.Length == 0) today = LocalDate();
+
+        List<ActivityItem> activities = state.ActivityList ?? new List<ActivityItem>();
+        var byId = new Dictionary<string, ActivityItem>();
+        foreach (ActivityItem a in activities)
+        {
+            if (!string.IsNullOrEmpty(a.Id)) byId[a.Id] = a;
+        }
+
+        List<CommittedEntry> committed = todayMap.Committed ?? new List<CommittedEntry>();
+        string currentId = (todayMap.CurrentActivityId ?? "").Trim();
+
+        // 候选自动进入承诺表：只补新条目，已有条目的进度一律不动
+        var ids = new HashSet<string>();
+        foreach (CommittedEntry e in committed)
+        {
+            if (!string.IsNullOrEmpty(e.ActivityId)) ids.Add(e.ActivityId);
+        }
+        foreach (ActivityItem a in activities)
+        {
+            if (string.IsNullOrEmpty(a.Id) || ids.Contains(a.Id)) continue;
+            if (!BelongsToToday(a, today)) continue;
+            committed.Add(NewCommittedEntry(a));
+            ids.Add(a.Id);
+            a.CommittedOn = today;
+        }
+
+        // 不再属于今天的条目移出承诺表（已完成 / 已消耗 / 计时中的当前活动保留）
+        bool timerBusy = !TimerIdle(state);
+        var kept = new List<CommittedEntry>();
+        foreach (CommittedEntry e in committed)
+        {
+            string id = e.ActivityId ?? "";
+            bool keep = e.Completed
+                        || ConsumedSlots(e) > 0
+                        || (timerBusy && id == currentId)
+                        || StillToday(byId.TryGetValue(id, out ActivityItem? act) ? act : null, today);
+            if (keep) kept.Add(e);
+        }
+        todayMap.Committed = kept;
+
+        // 当前活动已经不在承诺表里（期限改了 / 活动删了）：先置空，再按下面的规则重选
+        if (currentId.Length > 0 && !kept.Any(e => e.ActivityId == currentId))
+        {
+            currentId = "";
+            todayMap.CurrentActivityId = "";
+        }
+
+        // 没有当前活动且计时空闲时，自动选按期限与预估排在最前的未完成条目
+        if (currentId.Length == 0 && TimerIdle(state))
+        {
+            foreach (CommittedEntry e in SortedCommitted(kept, activities))
+            {
+                if (e.Completed) continue;
+                currentId = e.ActivityId ?? "";
+                break;
+            }
+            if (currentId.Length > 0) todayMap.CurrentActivityId = currentId;
+        }
+    }
+
+    /// <summary>
+    /// 清单页「今天」板块的展示顺序（纯函数，不改状态）。
+    /// 未完成在前：期限先后 → 预估由小到大 → 标题；已完成排最后并保持相对顺序。
+    /// 对齐 Java Rules.sortedCommitted(entries, activities)。
+    /// </summary>
+    public static List<CommittedEntry> SortedCommitted(IReadOnlyList<CommittedEntry>? entries, IReadOnlyList<ActivityItem>? activities)
+    {
+        var result = new List<CommittedEntry>();
+        if (entries is null) return result;
+
+        var byId = new Dictionary<string, ActivityItem>();
+        if (activities is not null)
+        {
+            foreach (ActivityItem a in activities)
+            {
+                if (a is not null) byId[a.Id] = a;
+            }
+        }
+
+        var open = new List<CommittedEntry>();
+        var done = new List<CommittedEntry>();
+        foreach (CommittedEntry e in entries)
+        {
+            if (e is null) continue;
+            if (e.Completed) done.Add(e); else open.Add(e);
+        }
+
+        // OrderBy 是稳定排序（与 Java Collections.sort 的稳定性一致）
+        var sortedOpen = open
+            .OrderBy(e => DeadlineOf(byId, e) is null ? 1 : 0)
+            .ThenBy(e => DeadlineOf(byId, e) ?? "", StringComparer.Ordinal)
+            .ThenBy(e => EstimateOf(byId, e))
+            .ThenBy(e => e.Title ?? "", StringComparer.Ordinal)
+            .ToList();
+
+        result.AddRange(sortedOpen);
+        result.AddRange(done);
+        return result;
+    }
+
+    /// <summary>活动的期限文本（活动不存在或没有期限时为 null）。</summary>
+    private static string? DeadlineOf(IReadOnlyDictionary<string, ActivityItem> byId, CommittedEntry entry)
+    {
+        ActivityItem? a = byId.TryGetValue(entry.ActivityId ?? "", out ActivityItem? found) ? found : null;
+        if (a is null) return null;
+        string? d = StrOrNull(a.Deadline);
+        return d is null ? null : d.Trim();
+    }
+
+    /// <summary>预估番茄数：优先取活动自身预估，活动不在了退回条目预留格数。</summary>
+    private static int EstimateOf(IReadOnlyDictionary<string, ActivityItem> byId, CommittedEntry entry)
+    {
+        ActivityItem? a = byId.TryGetValue(entry.ActivityId ?? "", out ActivityItem? found) ? found : null;
+        if (a is not null) return a.Estimate;
+        return entry is null ? 0 : ReservedSlots(entry);
+    }
+
+    /// <summary>候选（今天要做）：未完成 且（计划外 或 期限已到，含逾期）。</summary>
+    private static bool BelongsToToday(ActivityItem? activity, string today)
+    {
+        if (activity is null) return false;
+        if (activity.Done) return false;
+        if (activity.Unplanned) return true;
+        string? deadline = StrOrNull(activity.Deadline);
+        if (deadline is null) return false;
+        return string.CompareOrdinal(deadline.Trim(), today) <= 0;
+    }
+
+    /// <summary>条目是否仍算今天的事：活动已删除 → 不算；期限排在今天之后 → 不算；今天到期 / 逾期 / 随时 → 算。</summary>
+    private static bool StillToday(ActivityItem? activity, string today)
+    {
+        if (activity is null) return false;
+        string? deadline = StrOrNull(activity.Deadline);
+        if (deadline is null) return true;
+        return string.CompareOrdinal(deadline.Trim(), today) <= 0;
+    }
+
+    /// <summary>新承诺条目：字段结构与 commitActivities 的新条目保持一致。</summary>
+    private CommittedEntry NewCommittedEntry(ActivityItem activity)
+    {
+        return new CommittedEntry
+        {
+            ActivityId = activity.Id,
+            Title = activity.Title,
+            Slots = BuildSlots(activity.Estimate),
+            Completed = false,
+            Used = 0,
+            InternalMarks = new List<Mark>(),
+            ExternalMarks = new List<Mark>(),
+            ReestimateLevel = 0,
+            PendingReestimate = null,
+            NeedsSplit = false
+        };
+    }
+
+    /// <summary>计时空闲（没有 running / paused 的番茄钟）。</summary>
+    private static bool TimerIdle(AppState state)
+    {
+        TimerState? t = state.Timer;
+        if (t is null) return true;
+        string status = t.Status ?? "idle";
+        return status != "running" && status != "paused";
+    }
+
+    /// <summary>JS 的 (x || null)：空串折叠为 null。</summary>
+    private static string? StrOrNull(string? value)
+    {
+        return string.IsNullOrEmpty(value) ? null : value;
     }
 }

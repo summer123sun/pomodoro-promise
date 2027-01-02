@@ -50,6 +50,13 @@
             android:theme="@style/Theme.PomodoroPromise"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 月 / 年总结 + 成就徽章墙（回顾页里的独立入口页） -->
+        <activity
+            android:name=".ui.SummaryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PomodoroPromise"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 首次启动引导（完成或跳过后进入主界面；重看引导也复用此页面） -->
         <activity
             android:name=".ui.OnboardingActivity"

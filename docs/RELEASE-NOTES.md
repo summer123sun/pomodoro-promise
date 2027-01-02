@@ -824,3 +824,40 @@ CI 产物（Actions 页可下载）：
 ### 23.4 文档
 
 - 追加：§docs/SPEC.md§ §46，本节 §23，§docs/PLAN/PLAN-33.md§。
+
+## 24. 批次 7：月 / 年总结 + 成就徽章系统 + v1.3.0 发布（2027-01-02）
+
+### 24.1 变更清单
+
+| 端 | 内容 |
+|---|---|
+| Android 领域层 | 新增 `engine/Summary.java`（月 / 年聚合）、`engine/Achievements.java`（27 枚徽章规则引擎）、`local/AchievementStore.java`（事件型成就的本机 sidecar）、`model/SummaryData.java`、`model/Achievement.java`。**纯读派生：不落引擎状态、不进同步白名单**，解锁进度零存储零同步 |
+| Android 展示层 | 新增 `ui/SummaryActivity.java`、`ui/SummaryAiCard.java`、`ui/AchievementBadgeView.java`、`res/layout/activity_summary.xml`；回顾页加入口卡（`ui/ReviewFragment.java` + `res/layout/fragment_review.xml`）；`ui/AppController.java` 加 `rules()` 只读 getter 并记「首次导入」事件；`local/LocalEngine.java` 加 `rules()` 只读 getter；`ui/AiReviewCard.java` 记「首次 AI 复盘」事件；`AndroidManifest.xml` 注册新页；`res/values/strings.xml` +75 行文案 |
+| 版本 | `versionName` 1.2.1 → **1.3.0**、`versionCode` 4 → **5**，Windows `<Version>` 同步 1.3.0 |
+| Windows | 本轮未改代码（总结页与成就墙只在 Android 端落地，下一轮补齐） |
+
+### 24.2 口径与边界
+
+- **日均番茄 = 番茄总数 ÷ 有记录天数**（`avgPerRecordDay`），与既有 `engine/Stats.avgDailyPomodoros` 同公式；自然日日均另设 `avgPerCalendarDay`，界面默认显示前者并标注「有记录日」。
+- **任务口径**：今天的承诺取活数据（`today.committed`），往期取 `dayArchive` 快照 —— 与回顾页 `promisesOf` / `renderPerformance` 同口径；归档里已有今天时以归档为准，不重复计数。
+- **今天恒算一条记录行**（对齐 `/api/records` 的 today 行恒存在）：番茄数取活数据、预估偏差与重估取活承诺、回顾状态取记录行。
+- **两种连做**：「最长连做」是所选范围内最长，「当前连做」是全量历史里以今天结尾的那一段（不随所看范围变化）。徽章里 `streak*` 记「连续有产出」，`week_full` 记「连续有记录」，两者刻意不同。
+- **解锁日期回溯**：每枚徽章取「最早满足条件的那天」，老用户能看到带历史日期的已解锁徽章；只有「首次 AI 复盘 / 首次导入」这类一次性事件由本机 sidecar 记首次时间（只记一次）。
+- **不动的东西**：引擎状态结构、共享 golden 夹具、同步白名单（`sync/SyncEntities.java`）、底栏 4 个 Tab、Gradle 依赖、既有文件既有逻辑（对既有文件只做增量：+181 行 / −0 行）。
+- **已知限制**：`dayArchive` 不在同步白名单 → 任务类指标与任务类徽章只反映本机归档历史，两台设备可能不一致；Windows 端本轮未做。
+
+### 24.3 本轮验证记录
+
+| 项 | 结果 |
+|---|---|
+| Android JVM 单测 | 30 个测试类 / **239 例**全通过（基线 27 类 174 例 → 新增 SummaryTest / AchievementsTest / AchievementStoreTest 三类共 65 例） |
+| 反向验证（主控独立执行） | 打断「今天的活承诺计入任务口径」→ `SummaryTest > 今天的活承诺计入任务口径`、`AchievementsTest > 今天完成的任务立刻解锁第一个任务` 转红；打断「日均分母」→ `SummaryTest > 单日汇总`、`SummaryTest > 日均番茄数有两个分母` 转红；还原后全绿 |
+| release APK | **2,892,214 字节**（v1.2.1 的 2,834,586 → +2.0%），仍在 CI 门槛 3,200,000 之内 |
+| 对比度 | `node tools/contrast-check.js` 退出码 0，55 行配对 / 31 token，未达标 0 项 |
+| 模拟器实拍 | 9 张：回顾页入口卡、年视图 ×2、月视图、成就墙 ×3、空态、AI 未配置；种子数据 364 天记录 + 364 天归档；logcat **FATAL = 0** |
+| 实拍数字核对 | 2026 年视图：1749 番茄 / 43725 分钟 / 363 活跃天 / 80% 完成率 / 日均 4.8 / 最长连做 134 / 当前连做 107 / 单日最多 12（2026-01-09），与种子数据逐项吻合 |
+| 未实测项 | AI 总结的**真实联网生成**路径（设备上未配置模型接口，只验到「未配置 → 提示 + 打开设置」这一档） |
+
+### 24.4 文档
+
+- 追加：§docs/SPEC.md§ §47，本节 §24，§docs/PLAN/PLAN-35.md§；同步 §README.md§ 版本与功能、§docs/USER-MANUAL.md§ §7.9 与 §8 / §11、§.github/workflows/ci.yml§ 的用例数与体积基线注释。

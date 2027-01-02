@@ -67,6 +67,15 @@ public final class LocalEngine {
         return store;
     }
 
+    /**
+     * 引擎规则对象（只读引用）。
+     *
+     * 总结页与成就墙的聚合要走同一套口径，所以规则对象从这里取，不另建一份。
+     */
+    public Rules rules() {
+        return endpoints.rules();
+    }
+
     private PeerLedger ensureLedger() {
         if (!ledgerLoaded) {
             String raw = store.loadMeta(KEY_LEDGER);

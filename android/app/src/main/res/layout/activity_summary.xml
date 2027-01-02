@@ -1,0 +1,727 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 总结 · 成就页（批次 7）：顶部返回 + 总结 / 成就分段；总结段是年 / 月聚合与 AI 总结，成就段是 27 枚徽章墙。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/summary_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ScrollView
+        android:id="@+id/summary_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:paddingBottom="48dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/summary_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="18dp"
+            android:paddingEnd="20dp">
+
+            <!-- 顶部：返回 -->
+            <TextView
+                android:id="@+id/btn_summary_back"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_glass_circle"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/misans"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="@color/ink"
+                android:textSize="22sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:fontFamily="@font/misans"
+                android:text="@string/summary_page_title"
+                android:textColor="@color/ink"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/misans"
+                android:text="@string/summary_page_subtitle"
+                android:textColor="@color/muted_ink"
+                android:textSize="13sp" />
+
+            <!-- 总结 / 成就 切换 -->
+            <LinearLayout
+                android:id="@+id/row_segment"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btn_seg_summary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reflect_chip_on"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/misans"
+                    android:gravity="center"
+                    android:paddingTop="9dp"
+                    android:paddingBottom="9dp"
+                    android:text="@string/summary_seg_summary"
+                    android:textColor="@color/tomato_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btn_seg_achievement"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_reflect_chip_off"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/misans"
+                    android:gravity="center"
+                    android:paddingTop="9dp"
+                android:paddingBottom="9dp"
+                    android:text="@string/summary_seg_achievement"
+                    android:textColor="@color/muted_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- ===================== 总结段 ===================== -->
+            <LinearLayout
+                android:id="@+id/segment_summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 年 / 月切换 -->
+                <LinearLayout
+                    android:id="@+id/row_mode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btn_mode_year"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_reflect_chip_on"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/misans"
+                        android:paddingStart="18dp"
+                        android:paddingTop="7dp"
+                        android:paddingEnd="18dp"
+                        android:paddingBottom="7dp"
+                        android:text="@string/summary_mode_year"
+                        android:textColor="@color/tomato_text"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btn_mode_month"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_reflect_chip_off"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/misans"
+                        android:paddingStart="18dp"
+                        android:paddingTop="7dp"
+                        android:paddingEnd="18dp"
+                        android:paddingBottom="7dp"
+                        android:text="@string/summary_mode_month"
+                        android:textColor="@color/muted_ink"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- 年份胶囊（年视图） -->
+                <HorizontalScrollView
+                    android:id="@+id/scroll_years"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/container_years"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- 月份切换（月视图，跨年时月份里带年份） -->
+                <LinearLayout
+                    android:id="@+id/row_month_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btn_summary_month_prev"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_glass_circle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/misans"
+                        android:gravity="center"
+                        android:text="‹"
+                        android:textColor="@color/ink"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:id="@+id/tv_summary_month_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/misans"
+                        android:gravity="center"
+                        android:textColor="@color/ink"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_summary_month_next"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_glass_circle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/misans"
+                        android:gravity="center"
+                        android:text="›"
+                        android:textColor="@color/ink"
+                        android:textSize="20sp" />
+                </LinearLayout>
+
+                <!-- 空态（区间内没有任何记录时占位，不显示 0 值卡片） -->
+                <LinearLayout
+                    android:id="@+id/summary_empty_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_glass_capsule"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/misans"
+                        android:text="@string/summary_empty_title"
+                        android:textColor="@color/ink"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/misans"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/summary_empty_hint"
+                        android:textColor="@color/muted_ink"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- 有数据的部分：概览 / 副数据 / 趋势 / 提示 / AI -->
+                <LinearLayout
+                    android:id="@+id/summary_data_box"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- 概览：完成番茄 / 专注分钟 / 活跃天数 / 完成率 -->
+                    <com.xy.promisepromise.ui.GlassCardView
+                        android:id="@+id/card_overview"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tv_sum_pomodoros"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/tomato"
+                                    android:textSize="24sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="40dp"
+                                    android:background="@color/line" />
+
+                                <TextView
+                                    android:id="@+id/tv_sum_minutes"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/stat_green"
+                                    android:textSize="24sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="40dp"
+                                    android:background="@color/line" />
+
+                                <TextView
+                                    android:id="@+id/tv_sum_active_days"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/stat_blue"
+                                    android:textSize="24sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="40dp"
+                                    android:background="@color/line" />
+
+                                <TextView
+                                    android:id="@+id/tv_sum_rate"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/stat_text"
+                                    android:textSize="24sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center"
+                                    android:text="@string/summary_stat_pomodoros"
+                                    android:textColor="@color/muted_ink"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center"
+                                    android:text="@string/summary_stat_minutes"
+                                    android:textColor="@color/muted_ink"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center"
+                                    android:text="@string/summary_stat_active_days"
+                                    android:textColor="@color/muted_ink"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center"
+                                    android:text="@string/summary_stat_rate"
+                                    android:textColor="@color/muted_ink"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.xy.promisepromise.ui.GlassCardView>
+
+                    <!-- 第二排：日均番茄（有记录日）/ 最长连做（本区间）/ 当前连做（至今）/ 单日最多 -->
+                    <com.xy.promisepromise.ui.GlassCardView
+                        android:id="@+id/card_stats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tv_sum_avg"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/ink"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="38dp"
+                                    android:background="@color/line" />
+
+                                <TextView
+                                    android:id="@+id/tv_sum_longest"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/ink"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="38dp"
+                                    android:background="@color/line" />
+
+                                <TextView
+                                    android:id="@+id/tv_sum_current"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/ink"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold" />
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="38dp"
+                                    android:background="@color/line" />
+
+                                <TextView
+                                    android:id="@+id/tv_sum_best"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:fontFamily="@font/misans"
+                                    android:gravity="center_horizontal"
+                                    android:text="0"
+                                    android:textColor="@color/ink"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_avg"
+                                        android:textColor="@color/muted_ink"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_avg_sub"
+                                        android:textColor="@color/muted"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_longest"
+                                        android:textColor="@color/muted_ink"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_longest_sub"
+                                        android:textColor="@color/muted"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_current"
+                                        android:textColor="@color/muted_ink"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_current_sub"
+                                        android:textColor="@color/muted"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:text="@string/summary_stat_best"
+                                        android:textColor="@color/muted_ink"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                        android:id="@+id/tv_sum_best_date"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:fontFamily="@font/misans"
+                                        android:textColor="@color/muted"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.xy.promisepromise.ui.GlassCardView>
+
+                    <!-- 趋势卡 -->
+                    <com.xy.promisepromise.ui.GlassCardView
+                        android:id="@+id/card_trend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <TextView
+                                android:id="@+id/tv_summary_trend_caption"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:textColor="@color/ink"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <com.xy.promisepromise.ui.TrendChartView
+                                android:id="@+id/chart_summary"
+                                android:layout_width="match_parent"
+                                android:layout_height="148dp"
+                                android:layout_marginTop="10dp" />
+                        </LinearLayout>
+                    </com.xy.promisepromise.ui.GlassCardView>
+
+                    <!-- 重点提示卡 -->
+                    <com.xy.promisepromise.ui.GlassCardView
+                        android:id="@+id/card_summary_tip"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp">
+
+                        <TextView
+                            android:id="@+id/tv_summary_tip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_perf_tip"
+                            android:fontFamily="@font/misans"
+                            android:lineSpacingExtra="3dp"
+                            android:padding="12dp"
+                            android:textColor="@color/tomato_text"
+                            android:textSize="13sp" />
+                    </com.xy.promisepromise.ui.GlassCardView>
+
+                    <!-- AI 总结卡 -->
+                    <com.xy.promisepromise.ui.GlassCardView
+                        android:id="@+id/card_summary_ai"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/misans"
+                                android:text="@string/summary_ai_title"
+                                android:textColor="@color/ink"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_summary_ai_status"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:fontFamily="@font/misans"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="13sp" />
+
+                            <LinearLayout
+                                android:id="@+id/summary_ai_content_container"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:orientation="vertical" />
+
+                            <TextView
+                                android:id="@+id/tv_summary_ai_generated_at"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:fontFamily="@font/misans"
+                                android:textColor="@color/muted_ink"
+                                android:textSize="11sp"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_summary_ai_generate"
+                                    style="@style/PP.Button.Pill"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="@string/summary_ai_generate" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_summary_ai_open_settings"
+                                    style="@style/PP.Button.Text"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:text="@string/summary_ai_open_settings"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.xy.promisepromise.ui.GlassCardView>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ===================== 成就段 ===================== -->
+            <LinearLayout
+                android:id="@+id/segment_achievement"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_ach_overview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/misans"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/container_ach_groups"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

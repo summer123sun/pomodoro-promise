@@ -16,6 +16,7 @@ import com.xy.promisepromise.engine.Rules;
 import com.xy.promisepromise.engine.SystemClock;
 import com.xy.promisepromise.engine.Values;
 import com.xy.promisepromise.json.JsonWriter;
+import com.xy.promisepromise.local.AchievementStore;
 import com.xy.promisepromise.local.LocalEngine;
 import com.xy.promisepromise.local.LocalStore;
 import com.xy.promisepromise.local.RingtoneStore;
@@ -216,6 +217,16 @@ public class AppController {
      */
     public LocalStore localStore() {
         return engine.store();
+    }
+
+    /**
+     * 引擎规则对象（只读引用）。
+     *
+     * 总结页与成就墙的聚合（Summary / Achievements）要与业务端点同口径，
+     * 所以规则对象从引擎取，不另建一份。
+     */
+    public Rules rules() {
+        return engine.rules();
     }
 
     // ---------------- 档案（设备内多档案） ----------------
@@ -520,6 +531,9 @@ public class AppController {
                     applyState(res);
                     syncForegroundServiceWithTimer();
                     postChanged(null);
+                    // 首次导入数据：记一次事件（只记首次，不覆盖已有时间），供「首次导入数据」成就使用
+                    new AchievementStore(engine.store()).record("first_import",
+                            Rules.isoFromMs(System.currentTimeMillis()));
                     main.post(new Runnable() {
                         @Override
                         public void run() {

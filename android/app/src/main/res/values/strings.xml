@@ -756,4 +756,79 @@
     <string name="reflection_save">完成今日反思</string>
     <string name="reflection_save_hint">不必追求完美，每天进步一点点就好。</string>
     <string name="reflection_saved">今日反思已保存</string>
+
+    <!-- ===== 批次 7：月 / 年总结 + 成就徽章墙 ===== -->
+    <string name="summary_page_title">总结 · 成就</string>
+    <string name="summary_page_subtitle">回看这段时间的专注，也看看走到了哪一步</string>
+    <string name="summary_seg_summary">总结</string>
+    <string name="summary_seg_achievement">成就</string>
+    <string name="summary_mode_year">年</string>
+    <string name="summary_mode_month">月</string>
+    <string name="summary_year_chip_fmt">%1$s · %2$d</string>
+    <string name="summary_scope_this_year">今年</string>
+    <string name="summary_scope_this_month">本月</string>
+    <string name="summary_scope_year_fmt">%1$d 年</string>
+    <string name="summary_scope_month_fmt">%1$d 年 %2$d 月</string>
+    <string name="summary_trend_caption_year_fmt">%1$s · 每月完成番茄数</string>
+    <string name="summary_trend_caption_month_fmt">%1$s · 每天完成番茄数</string>
+    <string name="summary_stat_pomodoros">完成番茄</string>
+    <string name="summary_stat_minutes">专注分钟</string>
+    <string name="summary_stat_active_days">活跃天数</string>
+    <string name="summary_stat_rate">完成率</string>
+    <string name="summary_stat_avg">日均番茄</string>
+    <string name="summary_stat_avg_sub">有记录日</string>
+    <string name="summary_stat_longest">最长连做</string>
+    <string name="summary_stat_longest_sub">本区间</string>
+    <string name="summary_stat_current">当前连做</string>
+    <string name="summary_stat_current_sub">至今</string>
+    <string name="summary_stat_best">单日最多</string>
+    <string name="summary_tip_scope_fmt">%1$s有 %2$d 天在专注，最长连续 %3$d 天，预估偏差平均 %4$s 个番茄，完成率 %5$d%%</string>
+    <string name="summary_tip_scope_no_task_fmt">%1$s有 %2$d 天在专注，最长连续 %3$d 天，预估偏差平均 %4$s 个番茄</string>
+    <string name="summary_empty_title">这个区间还没有可总结的记录</string>
+    <string name="summary_empty_hint">完成番茄钟并写下当天回顾后，这里会出现这个区间的总结。</string>
+    <string name="summary_ach_overview_fmt">已解锁 %1$d / %2$d</string>
+    <string name="summary_ach_tier_count_fmt">%1$d / %2$d</string>
+    <string name="summary_ach_progress_fmt">%1$s / %2$s</string>
+    <string name="summary_ach_unlocked_fmt">%1$s 解锁</string>
+    <string name="summary_ach_state_unlocked">已解锁</string>
+    <string name="summary_ach_state_locked">未解锁</string>
+    <string name="summary_ach_badge_desc_fmt">%1$s 徽章（%2$s）</string>
+    <string name="summary_ai_title">AI 总结</string>
+    <string name="summary_ai_status_empty">还没有生成本区间的总结。</string>
+    <string name="summary_ai_status_done">总结已生成</string>
+    <string name="summary_ai_status_loading">正在生成总结…</string>
+    <string name="summary_ai_generate">生成总结</string>
+    <string name="summary_ai_regenerate">重新生成</string>
+    <string name="summary_ai_open_settings">打开设置</string>
+    <string name="summary_ai_not_configured">还没有配置模型接口，请先到设置里填好接口地址与模型名。</string>
+    <string name="summary_ai_generated_at_fmt">生成于 %1$s</string>
+    <string name="summary_ai_plain_title">模型回复</string>
+    <string name="summary_ai_section_empty">（本段没有内容）</string>
+    <string name="summary_ai_error_generic">调用模型时出现意外错误</string>
+    <string name="summary_ai_system_prompt">你是一名番茄工作法总结助手。只依据用户给出的月 / 年统计摘要回答，不编造未给出的事实。\n严格按下面四段输出，每段一行标题加正文，不要输出其它内容：\n完成情况：这一段说明这个区间的执行情况。\n主要问题：这一段指出最主要的问题。\n改进建议：这一段给出可执行的改进办法。\n下一步行动：这一段列出下一步要做的具体动作。\n每段正文不超过 120 字，全文用中文。</string>
+
+    <!-- 回顾页入口卡（年度总结 · 成就） -->
+    <string name="summary_entry_title">年度总结 · 成就</string>
+    <string name="summary_entry_subtitle">看这段时间的专注数字与 27 枚成就徽章</string>
+    <!-- 总结 AI 的提示词模板：只带区间聚合数字，不带逐条记录原文（分两段是为了避开 aapt 的占位符个数限制） -->
+    <string name="summary_ai_prompt_head_fmt">以下是一个番茄工作法档案在 %1$s 的统计摘要（只有聚合数字与活动名称，不含任何逐条记录原文）。
+
+范围：%1$s（自然日 %2$d 天）
+完成番茄：%3$d 个
+专注分钟：%4$d 分钟
+活跃天数（当天至少完成 1 个番茄）：%5$d 天
+有记录天数：%6$d 天
+日均番茄（按有记录日）：%7$s 个
+最长连续专注（本区间）：%8$d 天
+当前连续专注（截至今天）：%9$d 天</string>
+    <string name="summary_ai_prompt_tail_fmt">单日最多：%1$d 个（%2$s）
+预估偏差合计：%3$s 个番茄（正为高估，负为低估）
+平均预估偏差：%4$s 个番茄
+追加预估：%5$d 次
+承诺条目：%6$d 条（完成 %7$d 条，完成率 %8$d%%）
+用时最多的活动：%9$s
+
+请据此输出四段复盘：完成情况 / 主要问题 / 改进建议 / 下一步行动。</string>
+    <string name="summary_ai_no_activity">暂无</string>
+    <string name="summary_ai_empty_scope">这个区间还没有可总结的数据。</string>
 </resources>

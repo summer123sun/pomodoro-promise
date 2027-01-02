@@ -2535,3 +2535,79 @@ Android 独有材质 token（只写入 values；不进 Windows 色板与 contras
 - **版本号与 CI 门槛同步**：`versionName` 1.2.0 → **1.2.1**、`versionCode` 3 → **4**，Windows `<Version>` 同步 1.2.1。**CI release job 的体积门槛由 8,000,000 收紧到 3,200,000 字节**（实测值 ×1.13，留 13% 余量）—— 旧门槛是按「字体全量 + R8」定的，现在字体已裁掉，门槛不收紧就等于失去这道闸；新门槛仍能挡住「误关 R8 / 误关资源压缩」（15 MB 级）与「字体回退成全量」（7 MB 级）两类回归。
 - **验收**：Android JVM 单测 27 类 **174 例** 0 失败；Windows 端 **72 例**（Domain 49 + App 23，新增 3 例：备份路径与提示文案、正常文件无提示、写操作后提示仍驻留）0 失败；`node tools/contrast-check.js` 退出码 0（55 行配对 / 31 token，未达标 0）；Android 实拍 5 页（含每日反思与 AI 复盘）渲染正常、**logcat FATAL = 0、ANR = 0**；**R8 release 包（2,834,586 字节）实机复验**同样正常；`apksigner verify` 通过（v2 方案）；Windows `ui-verify.ps1` 与新建的 `corrupt-notice.ps1` 均 **VERIFY_RESULT ALL_PASS**；字体脚本与仓库产物 **sha256 逐个一致**。
 - **遗留**：① 用户自输的**非常用**汉字会落到系统字体（字形略有差异，可读）；若要覆盖全部汉字，只能付「字体体积不降」的代价；② `dayArchive` 挪出引擎状态结构（需同改引擎、两端夹具与清单页历史日期渲染）；③ `/api/peer/ping` 仍免鉴权（承批次 2a）；④ 截图回归进 CI 尚未做；⑤ `MainWindow.Render()` 的 `!IsLoaded` 早退（首屏顶栏在状态变化前可能为空）本轮记录但未修 —— 实测首屏顶栏正常，暂按不影响使用处理。
+
+## 47. 月 / 年总结与成就徽章系统（批次 7）
+
+> 2027-01-02 落地。本轮只做 Android 端，Windows 端补齐列入下一轮。
+
+### 47.1 目标与入口
+
+给用户「一段时间的成果回看 + 攒徽章的正反馈」。
+
+- 入口：回顾页新增一张入口卡「年度总结 · 成就」，点按打开独立页面 `SummaryActivity`。
+- **底栏 4 个 Tab 不变**（清单 / 计时 / 回顾 / 设置）。
+- 页面两段切换：【总结】与【成就】。
+
+### 47.2 三层架构
+
+```
+数据底座(已有)          聚合层(新增·纯读)        展示层(新增)
+records / dayArchive → Summary.java            SummaryActivity
+activityList           Achievements.java       ├ 总结段：年/月切换 + 概览 + 趋势 + AI 文字
+settings               AchievementStore.java   └ 成就段：分层徽章墙 + 进度
+```
+
+- 聚合层只读引擎状态，**不落引擎状态、不进同步白名单**：两端各自用同一份 `records` 现算，数字自然一致。
+- 领域层文件：`engine/Summary.java`、`engine/Achievements.java`、`local/AchievementStore.java`、`model/SummaryData.java`、`model/Achievement.java`。
+- 展示层文件：`ui/SummaryActivity.java`、`ui/SummaryAiCard.java`、`ui/AchievementBadgeView.java`、`res/layout/activity_summary.xml`。
+
+### 47.3 口径（逐条与既有实现对齐）
+
+| 指标 | 口径 | 对齐对象 |
+|---|---|---|
+| 专注分钟 | 番茄数 × `settings.pomodoroMinutes` | 回顾页 `focusMinutes` 往期口径 |
+| 计划 / 实际 / 完成率 | 承诺明细快照的 `reserved` / `used` / `completed`；**今天取活承诺，往期取 `dayArchive`** | 回顾页 `promisesOf` + `renderPerformance` |
+| 日均番茄 | **`avgPerRecordDay`** = 番茄总数 ÷ 有记录天数 | 与 `engine/Stats.avgDailyPomodoros` 同公式（只差窗口） |
+| 自然日日均 | `avgPerCalendarDay` = 番茄总数 ÷ 自然日天数（28~31 / 365~366） | 单独命名，禁止与上一条混用 |
+| 活跃天数 | 当天至少完成 1 个番茄的天数 | 回顾页日历绿点 |
+| 有记录天数 | 有记录行的天数；**今天恒算一条** | `/api/records` 的 today 行恒存在 |
+| 最长连做 | **所选范围内**连续有产出的最长段 | 回顾页趋势口径 |
+| 当前连做 | **全量历史**里以今天结尾的那一段（不随所看范围变化） | 与徽章 streak2 / streak7 同口径 |
+| 预估偏差 | 汇总用带符号合计；均值用 `|偏差|` 的平均（衡量偏得有多远） | 与收敛徽章自洽 |
+| 四阶段天数 | `records.stages` 四键（tracked / recorded / processed / visualized）全为 true 的天数 | 每日反思页 |
+
+### 47.4 成就徽章（27 枚，三层递进）
+
+- **第一层 · 起步（8）**：first_pomodoro 第一次专注｜first_task 第一个完成的任务｜day4 一天的四个番茄｜pom10 累计十个番茄｜streak2 连续两天｜first_review 第一次完成回顾｜first_ai 首次生成 AI 复盘（事件型）｜first_import 首次导入数据（事件型）
+- **第二层 · 稳进（10）**：pom100｜pom300｜minutes600 专注 10 小时｜streak7｜streak14｜streak30｜day8 单日 8 个番茄｜task10 完成 10 个任务｜error_converge 预估收敛｜week_full 连续 7 天都有记录
+- **第三层 · 里程碑（9）**：pom500｜pom1000｜hours50 专注 50 小时｜hours100 专注 100 小时｜streak100｜year300 某年 300 个番茄｜day12 单日 12 个番茄｜task100 完成 100 个任务｜year_full 某年活跃 ≥ 300 天
+
+**解锁进度零存储、零同步**：累计番茄 / 分钟 / 单日峰值 / 连做 / 回顾天数 / 年度口径，全部从 `records` + `dayArchive` 现算；同步白名单里本来就有 `records`，所以两端自动一致。
+
+**解锁日期是回溯出来的**：对每枚徽章找**最早满足条件的那天**作为解锁日期，老用户装上就能看到带历史日期的已解锁徽章。
+
+**两种「连续」的区别（刻意不同）**：
+- `streak2 / 7 / 14 / 30 / 100`：**连续有产出**（当天至少完成 1 个番茄）。
+- `week_full`：**连续有记录**（当天留下了记录即可，做没做番茄都算）——衡量的是「一天没漏地打开过」。
+
+**年度活跃天数口径**：`year_full` 统计「当天至少完成 1 个番茄」的天数（与 `activeDays` 一致），不用「有记录行」的口径。
+
+### 47.5 事件型成就的本机 sidecar
+
+一次性事件（首次 AI 复盘 / 首次导入数据）没法从 `records` 反推，用本机 sidecar 记「成就 id → 首次发生 ISO 时间」。
+
+- 形态照抄 `ai/AiAnalysisStore`：`LocalStore` + `META_KEY` + `load / save / record / clear`。
+- `META_KEY = "achievement_events"`，按档案分区（切换档案后读到该档案自己的事件表）。
+- `record()` 只记首次，已存在不覆盖。
+- AI Key 与事件表都只在本机，不进同步。
+
+### 47.6 AI 文字总结
+
+- 复用 `AiClient` / `AiConfig` 骨架，另写月 / 年口径的 prompt 与**独立落盘键**（不覆盖每日反思的 `ai_analysis`）。
+- 交互：未生成 → 「生成总结」按钮；生成中 → loading；已生成 → 分段文本 + 重新生成；AI 未配置 → 引导去设置页。
+
+### 47.7 已知限制（本轮明确不做）
+
+1. **任务类指标与任务类徽章不参与对等同步**：`dayArchive` 不在同步白名单里（只有 `settings/*`、`activityList/*`、`today/committed/*`、`today/unplannedUrgent/*`、`records/<date>`、4 个 LWW 顶层字段）。所以 `first_task` / `task10` / `task100` 与总结里的「计划 / 实际 / 完成率」只反映本机的归档历史，两台设备可能不一致。这是既有设计（`dayArchive` 明确禁止进白名单），本轮不改动。
+2. **Windows 端本轮未做**：总结页与成就墙只在 Android 端落地，Windows 端补齐列入下一轮。
+3. **预估误差按当前番茄钟长度折算专注分钟**：历史日用今天的 `pomodoroMinutes` 换算，与回顾页往期口径一致，不回溯历史设置。

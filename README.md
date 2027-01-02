@@ -123,7 +123,7 @@ cd android
 | 项 | 值 |
 |---|---|
 | 包名 | `com.xy.promisepromise` |
-| 版本 | `1.2.1`（versionCode 4） |
+| 版本 | `1.3.0`（versionCode 5） |
 | Gradle / AGP | 9.8.0 / 9.3.0 |
 | compileSdk / minSdk / targetSdk | 37 / 30 / 37 |
 | 第三方依赖 | **零新增**（只用 appcompat / material / constraintlayout / recyclerview / cardview / fragment + junit 测试） |
@@ -134,6 +134,7 @@ cd android
 | 清单 | 卡片式清单页：**系统自动安排**今天做什么——只留「今天」一块（计划外 / 期限已到，含逾期），显示顺序按期限先后、预估由小到大，已完成的留在今天板块里划线弱化并沉到末尾；未到期的活动去「全部任务」里安排（改期限到今天即自动进今天）；没有「提交今日承诺」与人工勾选，完成由计时页驱动、清单页自动更新；计时空闲时系统自动把最该做的一条设为当前任务；顶部可左右滑动的日期条点某一天就地看那天的任务；任务卡为分类 chip / 期限 / 番茄胶囊，点行编辑，长按设为当前任务，⋮ 删除（二次确认） |
 | 数据 | 设置 → 数据：导出本机数据（`pomodoro-promise-android-<日期>.json`，与 Windows `state.json` 同构）/ 导入覆盖（二次确认）；账号页可「重置本地数据」（**只清当前档案**，保留账号与同步设置） |
 | 回顾 | 依《番茄工作法图解》的每日回顾流程排成六段：回顾日 → 今天的承诺（只读推导的计划）→ 今天的实况（跟踪 / 记录 / 处理 / 可视化四步 + 预估 vs 实际）→ 明天的改进（评估 + 今日收获 / 明日改进笔记）→ 长期基线 → 翻到别的日子（月历 + 每日记录） |
+| 总结 · 成就 | 回顾页底部入口卡「年度总结 · 成就」→ 独立页面两段：**总结**（年 / 月切换、概览数字、趋势柱状图、一句话小结、AI 文字总结）与**成就**（27 枚徽章按起步 / 稳进 / 里程碑三层分组，已解锁显示回溯出的历史解锁日期，未解锁显示进度）。徽章进度从历史记录现算，零存储零同步 |
 | 铃声 | 设置 → 计时设置 → 铃声：拉起系统铃声选择器挑到点提示音（可从「添加声音文件」导入本地音频）；选中即复制到本机私有目录，播放与显示不依赖媒体库授权；存本机扩展元数据，不参与同步 |
 | AI 复盘 | 设置 → AI 分析设置：填接口地址 / 模型 / API Key（只存本机、不参与同步）→ 回顾页「生成复盘」，按四段式输出并**按档案保存**；仅发送近 7 日统计摘要，不发送记录原文 | 
 | 同步 | 设置 → 局域网同步填电脑端地址与配对令牌后点「立即同步」；**只同步当前档案**的数据与账本；对端地址为 `http://<电脑局域网IP>:3017` |
@@ -148,7 +149,7 @@ APK 是构建产物，不入库（根 `.gitignore` 已忽略 `*.apk`）。
 
 | 项 | 值 |
 |---|---|
-| 版本 | `1.2.1` |
+| 版本 | `1.3.0` |
 | 运行时 | .NET 10（`net10.0-windows`） |
 | 依赖白名单 | `AvalonEdit` + `Hardcodet.NotifyIcon.Wpf`（SPEC §13.2），**零新增** |
 | 形态 | 主面板（左侧导航 + 内容区 + 顶栏 + 状态栏）+ 悬浮便签 + 托盘常驻 |
@@ -329,7 +330,7 @@ CI（`.github/workflows/ci.yml`）为 **4 个 job**：
 ## 构建产物与发布
 
 - CI Actions 页可直接下载：`pomodoro-promise-debug-apk`（debug APK）与 `pomodoro-promise-windows-release`（自包含单文件 exe）。
-- GitHub Release `v1.2.1` 为当前双端架构版本（资产：安卓签名 APK + Windows 单文件 exe）；`v1.2.0` / `v1.1.0` 为历史发布包（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §22 / §23）。
+- GitHub Release `v1.3.0` 为当前版本（资产：安卓签名 APK + Windows 单文件 exe；v1.3.0 的新功能只在 Android 端）；`v1.2.1` / `v1.2.0` / `v1.1.0` 为历史发布包（发布说明见 [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) §22 / §23 / §24）。
 - Android 签名沿用既有 keystore（证书不变，可覆盖安装 v1.1.0）；release 构建凭证只存本机 `android/local.properties`，不入库。
 
 ---
@@ -343,7 +344,7 @@ CI（`.github/workflows/ci.yml`）为 **4 个 job**：
 | [docs/PLAN/PLAN-21.md](docs/PLAN/PLAN-21.md) | 设备内多档案与数据分区（键规则 / 迁移策略 / 验收结果） |
 | [docs/USER-MANUAL.md](docs/USER-MANUAL.md) | 使用手册：两端安装、局域网同步配置、日常流程、常见问题与已知限制 |
 | [docs/DEMO.md](docs/DEMO.md) | 5 分钟演示脚本（双端对等同步 + 离线独立 + 回顾与规则） |
-| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录（§1~§8 历史，§9 v1.2.0） |
+| [docs/RELEASE-NOTES.md](docs/RELEASE-NOTES.md) | 版本与产物记录（§1~§23 历史，§24 v1.3.0） |
 | [docs/LIFECYCLE/06-stage-gate-verdict-and-remediation-ledger.md](docs/LIFECYCLE/06-stage-gate-verdict-and-remediation-ledger.md) | 生命周期台账与架构迁移记录（§7） |
 | [fixtures/golden/README.md](fixtures/golden/README.md) | 双端共享 golden 夹具与对称合并契约 |
 | [windows/README.md](windows/README.md) | Windows 端构建、目录、对等监听与验证 |

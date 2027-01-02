@@ -21,6 +21,7 @@ import com.xy.promisepromise.ai.AiConfigStore;
 import com.xy.promisepromise.ai.AiException;
 import com.xy.promisepromise.ai.AiPrompt;
 import com.xy.promisepromise.ai.AiSummary;
+import com.xy.promisepromise.local.AchievementStore;
 import com.xy.promisepromise.model.AppState;
 import com.xy.promisepromise.model.RecordRow;
 import com.xy.promisepromise.model.Stats;
@@ -201,6 +202,8 @@ public final class AiReviewCard {
                         AiAnalysis analysis = AiAnalysis.parse(reply, nowIso());
                         if (analysisStore != null && profileId.equals(currentProfileId())) {
                             analysisStore.save(analysis);
+                            // 首次生成 AI 复盘：记一次事件（只记首次，不覆盖已有时间），供「首次 AI 复盘」成就使用
+                            new AchievementStore(controller.localStore()).record("first_ai", nowIso());
                             renderAnalysis(analysis);
                         } else {
                             renderAnalysis(analysis);

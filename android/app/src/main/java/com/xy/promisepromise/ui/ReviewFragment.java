@@ -64,6 +64,8 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
     private TextView btnTrendMonth;
     private TextView tvReflectionState;
     private View rowReflection;
+    /** 年度总结 · 成就入口行。 */
+    private View rowSummaryEntry;
     /** 专注卡的标题：看今天叫「今日专注」，看往期日叫「当日专注」。 */
     private TextView tvFocusTitle;
     /** 每日反思入口的副标题：看今天叫「回顾今日表现」，往期日叫「回顾当日表现」。 */
@@ -98,6 +100,7 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         tvReflectionState = v.findViewById(R.id.tv_reflection_state);
         tvReflectionSub = v.findViewById(R.id.tv_reflection_sub);
         rowReflection = v.findViewById(R.id.row_reflection);
+        rowSummaryEntry = v.findViewById(R.id.row_summary_entry);
 
         backdrop = new ReviewBackdropDrawable(requireContext());
         v.setBackground(backdrop);
@@ -131,6 +134,12 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
             @Override
             public void onClick(View view) {
                 openReflection();
+            }
+        });
+        rowSummaryEntry.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openSummary();
             }
         });
         v.findViewById(R.id.btn_focus_detail).setOnClickListener(new View.OnClickListener() {
@@ -486,6 +495,11 @@ public class ReviewFragment extends Fragment implements AppController.Listener {
         Intent intent = new Intent(requireContext(), DailyReflectionActivity.class);
         intent.putExtra(DailyReflectionActivity.EXTRA_DATE, selectedDate.toString());
         startActivity(intent);
+    }
+
+    /** 年度总结 · 成就页（总结与成就徽章墙）。 */
+    private void openSummary() {
+        startActivity(new Intent(requireContext(), SummaryActivity.class));
     }
 
     private void bindGlassCard(View view) {
